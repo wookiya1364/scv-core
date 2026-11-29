@@ -287,7 +287,8 @@ if [[ "$_scv_kind" != "auto" && -f "$_scv_tc_sh" ]] && command -v jq >/dev/null 
     # 끝 표시와 바꾼 파일 수를 읽는다. 설정 SCV_CORRECTION_CHECK=off 면 싣지 않는다.
     _scv_cclib="$CORE_HOME/scripts/lib/correction-check.sh"
     if [[ -f "$_scv_cclib" && "$(_scv_read SCV_CORRECTION_CHECK | tr -d '"[:space:]' | tr -d "'" | tr '[:upper:]' '[:lower:]')" != off ]] \
-       && source "$_scv_cclib" 2>/dev/null && declare -F scv_show_real_is_correction >/dev/null 2>&1; then
+       && source "$_scv_cclib" 2>/dev/null && source "$CORE_HOME/scripts/lib/choices.sh" 2>/dev/null \
+       && declare -F scv_show_real_is_correction >/dev/null 2>&1; then
       _scv_ccs="$_scv_tdir/.turn-plan"; _scv_cce=0; [[ -e "$_scv_ccs/ended" ]] && _scv_cce=1
       _scv_ccn="$(grep -c . "$_scv_ccs/changed" 2>/dev/null || true)"
       _scv_ccl="$(scv_correction_notice "$(scv_show_real_is_correction "$_scv_tcp")" "$_scv_cce" "${_scv_ccn:-0}" \
