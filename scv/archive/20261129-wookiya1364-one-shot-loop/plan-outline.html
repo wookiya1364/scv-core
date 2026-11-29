@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><title>계획 한눈에 — 요구사항과 검증만 사람이</title></head>
+<body style="margin:0;padding:20px;background:#fff;font-family:-apple-system,'Apple SD Gothic Neo',sans-serif">
+<div id="plan" style="font-size:14px;line-height:1.5;color:var(--text-primary,#1f1f1d)">
+<style>
+#plan .flow{display:grid;grid-template-columns:1fr 18px 1fr 18px 1.25fr 18px 1fr;align-items:stretch;gap:4px;margin-bottom:18px}
+#plan .fb{border:0.5px solid var(--border-strong,#b4b2a9);border-radius:8px;padding:10px 10px;background:var(--surface-1,#faf9f5)}
+#plan .fb b{display:block;font-weight:500;font-size:14px}
+#plan .fb span{font-size:12px;color:var(--text-secondary,#5f5e5a)}
+#plan .me{background:#EEEDFE;border-color:#534AB7}
+#plan .me b{color:#26215C}#plan .me span{color:#534AB7}
+#plan .new{outline:2px solid #534AB7;outline-offset:1px}
+#plan .ar{align-self:center;text-align:center;color:var(--text-secondary,#5f5e5a);font-size:14px}
+#plan .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#plan .card{border:0.5px solid var(--border,#d3d1c7);border-radius:12px;padding:12px 14px}
+#plan .card h3{margin:0 0 6px;font-size:14px;font-weight:500}
+#plan .row{display:grid;grid-template-columns:22px 1fr 54px;gap:6px;font-size:13px;padding:2px 0}
+#plan .n{color:var(--text-secondary,#5f5e5a)}
+#plan .st{font-size:11px;text-align:center;border-radius:8px;padding:1px 0;align-self:start;margin-top:2px}
+#plan .dn{background:#E1F5EE;color:#085041}
+#plan .go{background:#FAEEDA;color:#633806}
+#plan .ad{background:#EEEDFE;color:#3C3489}
+#plan .foot{margin-top:12px;font-size:12px;color:var(--text-secondary,#5f5e5a)}
+</style>
+<div class="flow">
+  <div class="fb me"><b>요구사항</b><span>사람 · 한 번에 물음</span></div><div class="ar">→</div>
+  <div class="fb me new"><b>계획 확인</b><span>사람 · 방금 말씀 반영</span></div><div class="ar">→</div>
+  <div class="fb"><b>구현 · 시험 · 정리</b><span>SCV · 묻지 않고 끝까지</span></div><div class="ar">→</div>
+  <div class="fb me"><b>검증</b><span>사람 · 질문 한 번</span></div>
+</div>
+<div class="grid">
+  <div class="card"><h3>묻는 때</h3>
+    <div class="row"><span class="n">1</span><span>기본을 '처음과 끝에만 묻기'로</span><span class="st dn">구현됨</span></div>
+    <div class="row"><span class="n">2</span><span>규칙 글의 모든 질문 자리가 방식을 따름</span><span class="st dn">구현됨</span></div>
+    <div class="row"><span class="n">3</span><span>자동 안내가 시키는 질문도 방식을 따름</span><span class="st dn">구현됨</span></div>
+    <div class="row"><span class="n">4</span><span>일하는 중의 질문은 한 번 거절</span><span class="st dn">구현됨</span></div>
+    <div class="row"><span class="n">5</span><span>계획을 보여 주고 확인받은 뒤 끝까지 감</span><span class="st ad">고칠 것</span></div>
+  </div>
+  <div class="card"><h3>작은 요청</h3>
+    <div class="row"><span class="n">6</span><span>작은 일은 계획 파일 없이 한 줄 기록</span><span class="st dn">구현됨</span></div>
+    <div class="row"><span class="n">7</span><span>질문만 하는 턴은 바로 답함</span><span class="st dn">구현됨</span></div>
+    <div class="row"><span class="n">8</span><span>일 시작 때 '요청에 없는 일'과 '가장 싼 확인'을 적음</span><span class="st dn">구현됨</span></div>
+  </div>
+  <div class="card"><h3>끝낼 때 정리</h3>
+    <div class="row"><span class="n">9</span><span>안 쓰게 된 코드와 낡은 시험을 찾는 검사</span><span class="st dn">구현됨</span></div>
+    <div class="row"><span class="n">10</span><span>남아 있거나 함수 사전이 코드와 다르면 끝낼 수 없음</span><span class="st dn">구현됨</span></div>
+    <div class="row"><span class="n">11</span><span>묻지 않고 지우기 · 시험 맞추기 규칙</span><span class="st dn">구현됨</span></div>
+  </div>
+  <div class="card"><h3>마무리</h3>
+    <div class="row"><span class="n">12</span><span>프로젝트에 깔리는 글과 설정을 맞춤</span><span class="st dn">구현됨</span></div>
+    <div class="row"><span class="n">13</span><span>전체 시험과 작은 요청의 전후 비교</span><span class="st go">하는 중</span></div>
+  </div>
+</div>
+<div class="foot">하지 않는 것: 전부터 있던 안 쓰는 코드를 한꺼번에 지우기 · 다른 프로젝트 고치기 · 새 판 내기(끝 질문에서 정함). '구현됨'은 이 컴퓨터에만 있고 저장소에 올리지 않은 상태.</div>
+</div>
+</body></html>
