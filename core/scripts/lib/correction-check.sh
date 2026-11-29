@@ -12,9 +12,6 @@
 # 정정 판정은 결과 보여 주기 판정(같은 폴더의 show-real.sh)의 것을 그대로 쓴다.
 # shellcheck source=show-real.sh
 source "$(dirname "${BASH_SOURCE[0]}")/show-real.sh"
-# 묻기 모드 판정(처음과 끝만 묻는 방식에서는 묻게 하지 않는다)도 있는 것을 쓴다.
-# shellcheck source=choices.sh
-source "$(dirname "${BASH_SOURCE[0]}")/choices.sh"
 
 # @pure
 # 역할: 고쳐 달라는 말인지 · 직전 턴이 끝났는지 · 직전 턴이 바꾼 파일 수로, 검사로 남기기를 묻게 할 안내 한 줄을 낸다
@@ -31,7 +28,9 @@ source "$(dirname "${BASH_SOURCE[0]}")/choices.sh"
 scv_correction_notice() {
   local corr="${1:-0}" ended="${2:-0}" n="${3:-0}" lang="${4:-}" mode="${5:-all}"
   [[ "$corr" == 1 && "$ended" == 1 && "$n" =~ ^[1-9][0-9]*$ ]] || return 0
-  if [[ "$(scv_ask_policy "$mode" mid)" == "recommend" ]]; then
+  # 일하는 중의 질문은 ends 에서만 묻지 않는다(choices.sh 의 scv_ask_policy 와 같은 판정). 그 함수를 $( ) 로 부르면 하위 셸이 떠서
+  # 이 함수가 17배 느려졌다(턴 끝 재는 검사가 잡음) — 글자 비교 한 번으로 둔다.
+  if [[ "$mode" == "ends" ]]; then
     case "$lang" in
       korean|ko) printf '%s' "[SCV 정정] 직전 턴의 일을 고쳐 달라는 말로 보인다 — 고친 뒤, 같은 실수를 다시 막을 검사(시험 · 린트 · 훅)를 묻지 말고 남기고, 끝 보고의 '제가 대신 정한 것'에 적어라." ;;
       *) printf '%s' "[SCV correction] This reads as a correction of the last turn's work — after fixing it, keep a check (test · lint · hook) that stops the same mistake without asking, and list it in the end report's decisions-I-made." ;;
