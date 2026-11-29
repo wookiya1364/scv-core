@@ -1,6 +1,6 @@
-# scv/archive/INDEX.yaml — auto-managed by /scv:work --archive and scripts/archive-index.sh (v0.11.0+).
+# scv/archive/INDEX.yaml — auto-managed by action:work --archive and scripts/archive-index.sh (v0.11.0+).
 # Do not edit manually. Regenerated on every archive and on every obsolete marking.
-generated_at: 2026-11-28T01:09:28Z
+generated_at: 2026-11-29T15:02:16Z
 archives:
   - slug: 20260804-wookiya1364-team-journal
     title: "전면 기록화 — 작성자 귀속 journal + DECISIONS + TODO + 호스트 훅"
@@ -698,3 +698,7 @@ archives:
     title: "SCV 창이 움직이고, 내 차례를 카드로 알리고, 두 일을 동시에 보인다"
     kind: feature
     status: in_progress
+  - slug: 20261129-wookiya1364-one-shot-loop
+    title: "요구사항과 검증만 사람이 — 한 번 묻고 끝까지 가서, 정리된 채로 검증을 받는다"
+    kind: feature
+    status: planned
