@@ -96,13 +96,14 @@ echo "AUTHOR: $AUTHOR"
 # Until 0.92.x a change of a few lines could skip the plan by declaring itself here
 # (PROMOTE.md §1.6). The turn-end check (0.87.0+) already refused a turn that changed
 # files without a plan record, so the document allowed what the check blocked. The
-# path is closed: every change goes through a plan, whatever its size. Only a release
-# and a Core sync stay exempt (plan-link.sh exempt). The flag is kept so an old habit
+# path is closed: every change leaves a record — a plan, or one line when it is small
+# (0.107.0+, plan-link.sh exempt --kind small). A release and a Core sync stay exempt. The flag is kept so an old habit
 # gets told where to go instead of an "unknown flag".
 if [[ "$MODE" == "fast" ]]; then
   cat >&2 <<'REMOVED'
-FAST_REMOVED: the fast-path is gone — a change without a plan is not allowed, whatever its size.
-  Make a plan first (the promote action), then run the work action on it.
+FAST_REMOVED: the fast-path is gone — every change leaves a record.
+  A small change (a value, a line or two): plan-link.sh exempt --kind small --why "<what was changed>".
+  Anything larger: make a plan first (the promote action), then run the work action on it.
   Only a release and a Core sync need no plan: plan-link.sh exempt --kind release|sync --why "<one line>".
 REMOVED
   exit 2

@@ -18,7 +18,7 @@ Also offer the choice when:
 - 8+ turns have happened (sanity cap — don't let it drag on forever)
 - The user explicitly says "let's promote" / "make the plan"
 
-**Default ask mode (`SCV_ASK_MODE` unset or `ends`, 0.107.0+):** do not ask this. When goal, scope and one verifiable acceptance are clear, hand over as option [1] in the same turn and keep going — `action:promote` (it shows the plan outline for one yes before it writes a file), then `action:work`, to the one end question (`core/contracts/choices.md`, "Ask only at the ends"). What is still unclear is asked once, in one call, before the handoff. The question below is for `SCV_ASK_MODE=every`.
+**Default ask mode (`SCV_ASK_MODE` unset or `ends`):** do not ask this. When goal, scope and acceptance are clear, hand over as option [1] and keep going — `action:promote` (it shows the plan outline for one yes before it writes a file), then `action:work`, to the one end question. What is unclear is asked once, before the handoff. The question below is for `SCV_ASK_MODE=every`.
 
 Ask the user for confirmation:
 

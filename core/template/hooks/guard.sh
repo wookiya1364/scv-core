@@ -522,7 +522,7 @@ while IFS= read -r raw; do
   rel="${abs#$PROJECT_ROOT/}"
   is_exempt "$rel" && continue
   [[ -n "$STORE_DENY_SUFFIX" ]] && deny "$(store_deny_reason)"
-  deny "SCV guard: no SCV action has run in this session, so this edit to ${rel} is not accounted for. Make a plan (the promote action) and run the work action on it, and this write proceeds — a change without a plan is not allowed, whatever its size. Any SCV action clears the block for the session."
+  deny "SCV guard: no SCV action has run in this session, so this edit to ${rel} is not accounted for. Make a plan (the promote action) and run the work action on it, and this write proceeds — every change leaves a record: a plan, or one line when it is small. Any SCV action clears the block for the session."
 done < <(targets)
 
 allow
