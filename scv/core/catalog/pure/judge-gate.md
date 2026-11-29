@@ -1,6 +1,6 @@
 # 판정/gate — 훅이 막을지 · 넘길지 · 다시 물을지를 정한다
 
-> 생성물 — 원본은 각 함수 위 주석(역할 · 종류 · 예). 26개.
+> 생성물 — 원본은 각 함수 위 주석(역할 · 종류 · 예). 31개.
 
 ### scv_choice_gate
 - 역할: 묻는지 · 도구 이름 · 이미 전달 여부로 ok | block | warn 중 하나를 정한다 (도구가 없으면 늘 ok)
@@ -16,11 +16,28 @@
 - 예: `HEADLESS=1 0 → "0"`
 - 예: `"" 1 → "0"`
 
+### scv_dead_verdict
+- 역할: 한 이름이 지금 쓰이는지, 안 쓰이면 이번 일 때문인지 전부터인지 가른다
+- 위치: scripts/lib/dead-code.sh · @pure · sh
+- 예: `1 2 3 → "used"`
+- 예: `1 0 0 → "old"`
+- 예: `1 2 0 → "plan-made"`
+- 예: `0 0 0 → "plan-made"`
+- 예: `0 "" 1 → "used"`
+
 ### scv_drift_decide
 - 역할: 메아리 판정 · 린트 위반 · 스위치로 규약을 다시 실을지(1|0)와 다음 턴 경고 줄을 정한다
 - 위치: scripts/lib/help-state.sh · @pure · sh
 - 예: `missing "" on on → $'1\x1f[SCV 규약 지문] 직전 턴 기록에 이 세션의 규약 지문이 없다 — 규약이 컨텍스트에서 빠진 것으로 보고 이번 턴에 다시 싣는다.'`
 - 예: `ok "" on on → $'0\x1f'`
+
+### scv_finish_gate
+- 역할: 계획을 끝낼 때의 세 검사 결과로 보관해도 되는지 정한다 — 모두 깨끗하면 pass, 아니면 무엇이 남았는지 한 줄
+- 위치: scripts/lib/dead-code.sh · @pure · sh
+- 예: `0 0 ok → "pass"`
+- 예: `2 0 ok → "이번 일이 안 쓰게 만든 코드 2개가 남았다"`
+- 예: `0 1 fail → "없는 함수를 부르는 시험 1개가 남았다 · 순수 함수 사전이 코드와 다르다"`
+- 예: `0 0 none → "pass"`
 
 ### scv_finish_needed
 - 역할: 근거 목록으로 이번 턴 끝 보고에 무엇이 필요한지 판정한다 — 없음 · 한 줄 · 세 줄
@@ -87,6 +104,15 @@
 - 예: `tok1 "" "" 0 on → "0"`
 - 예: `tok1 "" "" 1 off → "0"`
 - 예: `"" "" "" 1 on → "0"`
+
+### scv_mp_not_asked
+- 역할: 등록 글의 '요청에 없는 일' 줄에서 보탠 일이 있는지 본다 — 비었거나 없음을 뜻하는 말이면 none, 그 밖은 added
+- 위치: scripts/lib/model-prompting.sh · @pure · sh
+- 예: `"없음" → "none"`
+- 예: `"none" → "none"`
+- 예: `" - " → "none"`
+- 예: `"" → "none"`
+- 예: `"전 스테이지 승률을 다시 측정" → "added"`
 
 ### scv_mp_principle_gate
 - 역할: 문제 표 · 스위치 · 이미 전달 여부로 종료를 허용할지(ok · block · warn) 정한다
@@ -163,6 +189,23 @@
 - 예: `$'cd sub && bash t/a.sh' → [1]`
 - 예: `$'out=$( cd "$X" && bash t/a.sh )\nbash t/b.sh' → [0]`
 - 예: `$'echo abcd' → [0]`
+
+### scv_small_fits
+- 역할: 바뀐 파일 수와 줄 수가 작은 일의 한도 안인지 본다 — 둘 다 한도 안이어야 fits
+- 위치: scripts/lib/turn-check.sh · @pure · sh
+- 예: `3 40 3 40 → "fits"`
+- 예: `4 10 3 40 → "too-big"`
+- 예: `1 41 3 40 → "too-big"`
+- 예: `1 x 3 40 → "too-big"`
+- 예: `2 5 "" "" → "fits"`
+
+### scv_tc_exempt_ok
+- 역할: 계획 없이 해도 되는 정한 예외 종류인지 가린다 — 릴리스 · 동기화 · 작은 일
+- 위치: scripts/lib/turn-check.sh · @pure · sh
+- 예: `"release" → "yes"`
+- 예: `"sync" → "yes"`
+- 예: `"small" → "yes"`
+- 예: `"misc" → "no"`
 
 ### scv_tc_judge
 - 역할: 턴 끝 판정 — 바뀐 파일 · 영수증 · 새 구조 줄 · 요청 번호 줄 · 예외 · 진행 중 계획 수 · 막힌 횟수 · 단계 보고 필요/횟수 · 되돌아갈 계획으로 통과 여부를 정한다

@@ -1,14 +1,24 @@
 # 판정/ask — 입력을 보고 예/아니오나 판정 이름 하나를 낸다
 
-> 생성물 — 원본은 각 함수 위 주석(역할 · 종류 · 예). 3개.
+> 생성물 — 원본은 각 함수 위 주석(역할 · 종류 · 예). 4개.
+
+### scv_ask_midwork
+- 역할: 일하는 중에 나온 질문 도구 호출을 거절할지 정한다 — 처음과 끝만 묻는 방식에서, 이번 요청이 이미 파일을 바꿨고 아직 거절한 적이 없을 때만 거절
+- 위치: scripts/lib/choices.sh · @pure · sh
+- 예: `ends 3 0 → "deny"`
+- 예: `ends 3 1 → "allow"`
+- 예: `ends 0 0 → "allow"`
+- 예: `all 3 0 → "allow"`
+- 예: `ends x 0 → "allow"`
 
 ### scv_ask_mode
-- 역할: 묻기 모드 설정 값을 all · ends 로 가른다 — ends(대소문자 무관)만 ends, 없거나 다른 값은 all(기본, 지금과 같음)
+- 역할: 묻기 모드 설정 값을 all · ends 로 가른다 — every(대소문자 무관)만 all(결정마다 묻기), 없거나 다른 값은 ends(기본: 처음과 끝만 묻기)
 - 위치: scripts/lib/choices.sh · @pure · sh
+- 예: `"every" → "all"`
+- 예: `" Every " → "all"`
+- 예: `"" → "ends"`
 - 예: `"ends" → "ends"`
-- 예: `" ENDS " → "ends"`
-- 예: `"" → "all"`
-- 예: `"start" → "all"`
+- 예: `"all" → "ends"`
 
 ### scv_ask_mode_next
 - 역할: 지금 묻기 모드와 명령 인자로 바꿀 모드를 고른다 — 인자가 ends · all 이면 그 값, 비었으면 뒤집기, 그 밖은 빈 값(잘못된 인자)

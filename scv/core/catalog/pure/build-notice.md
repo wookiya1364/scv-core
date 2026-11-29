@@ -10,6 +10,8 @@
 - 예: `1 0 3 korean → ""`
 - 예: `1 1 0 korean → ""`
 - 예: `0 1 3 korean → ""`
+- 예: `1 1 3 korean ends → "[SCV 정정] 직전 턴의 일을 고쳐 달라는 말로 보인다 — 고친 뒤, 같은 실수를 다시 막을 검사(시험 · 린트 · 훅)를 묻지 말고 남기고, 끝 보고의 '제가 대신 정한 것'에 적어라."`
+- 예: `1 1 3 english ends → "[SCV correction] This reads as a correction of the last turn's work — after fixing it, keep a check (test · lint · hook) that stops the same mistake without asking, and list it in the end report's decisions-I-made."`
 
 ### scv_workaround_note
 - 역할: 고른 임시방편 주석 줄들을 계획 끝 알림 글로 만든다 — 막지 않는다는 것과 할 일을 함께 적는다

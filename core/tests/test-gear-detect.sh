@@ -11,6 +11,7 @@
 # Run: bash core/tests/test-gear-detect.sh
 set -uo pipefail
 unset SCV_GEAR_DETECT SCV_GEAR_DETECT_SCORE SCV_GEAR_DETECT_MIN SCV_GEAR_DETECT_LINES SCV_GEARS_DIR SCV_JOURNAL_DIR SCV_GEAR_STATE_DIR 2>/dev/null || true
+export SCV_ASK_MODE=every   # 0.107.0+ 기본은 처음과 끝만 묻기다 — 이 시험은 결정마다 묻는 방식의 동작을 본다(기본 방식: test-one-shot-loop.sh)
 
 CORE="$( cd "$( dirname "${BASH_SOURCE[0]}" )/.." && pwd )"
 HOOK="$CORE/template/hooks/on-user-prompt.sh"; G="$CORE/scripts/gear.sh"; FIX="$CORE/tests/fixtures/model-prompting"
