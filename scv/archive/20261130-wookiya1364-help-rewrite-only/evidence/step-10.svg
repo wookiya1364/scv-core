@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="430" viewBox="0 0 720 430" font-family="-apple-system, 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif">
+  <title>같은 요청 여섯 개 — 고치기 전 판과 고친 판</title>
+  <desc>준비 호출 중앙값 9번에서 1번, 가이드 읽기를 뺀 분량 평균 55.4 KB에서 3.7 KB, 계획 쓰기까지 중앙값 97.5초에서 48초, 코드보다 계획 먼저 6개 중 6개에서 6개 중 6개.</desc>
+  <rect width="720" height="430" fill="#ffffff"/>
+  <text x="24" y="34" font-size="17" font-weight="600" fill="#1f2328">같은 요청 여섯 개 — 고치기 전 판과 고친 판 (판마다 한 번씩, 2026-11-30)</text>
+  <rect x="24" y="50" width="12" height="12" rx="2" fill="#9aa4b2"/><text x="42" y="61" font-size="12" fill="#57606a">고치기 전 (0.109.0)</text>
+  <rect x="170" y="50" width="12" height="12" rx="2" fill="#0f6e56"/><text x="188" y="61" font-size="12" fill="#57606a">고친 뒤</text>
+  <line x1="262" y1="56" x2="282" y2="56" stroke="#c2410c" stroke-width="2" stroke-dasharray="4 3"/><text x="288" y="61" font-size="12" fill="#57606a">목표</text>
+
+  <text x="24" y="104" font-size="14" font-weight="600" fill="#1f2328">준비 호출 (한 턴 중앙값)</text>
+  <rect x="24" y="114" width="540" height="20" rx="3" fill="#9aa4b2"/><text x="572" y="129" font-size="13" fill="#1f2328">9번</text>
+  <rect x="24" y="138" width="60" height="20" rx="3" fill="#0f6e56"/><text x="92" y="153" font-size="13" fill="#1f2328">1번</text>
+  <line x1="144" y1="110" x2="144" y2="162" stroke="#c2410c" stroke-width="2" stroke-dasharray="4 3"/><text x="150" y="176" font-size="11" fill="#c2410c">2번 이하</text>
+
+  <text x="24" y="206" font-size="14" font-weight="600" fill="#1f2328">가이드 읽기를 뺀 준비 분량 (한 턴 평균)</text>
+  <rect x="24" y="216" width="540" height="20" rx="3" fill="#9aa4b2"/><text x="572" y="231" font-size="13" fill="#1f2328">55.4 KB</text>
+  <rect x="24" y="240" width="36" height="20" rx="3" fill="#0f6e56"/><text x="68" y="255" font-size="13" fill="#1f2328">3.7 KB</text>
+  <line x1="92" y1="212" x2="92" y2="264" stroke="#c2410c" stroke-width="2" stroke-dasharray="4 3"/><text x="98" y="278" font-size="11" fill="#c2410c">7 KB 이하</text>
+
+  <text x="24" y="308" font-size="14" font-weight="600" fill="#1f2328">요청에서 계획 쓰기 시작까지 (중앙값)</text>
+  <rect x="24" y="318" width="540" height="20" rx="3" fill="#9aa4b2"/><text x="572" y="333" font-size="13" fill="#1f2328">97.5초</text>
+  <rect x="24" y="342" width="266" height="20" rx="3" fill="#0f6e56"/><text x="298" y="357" font-size="13" fill="#1f2328">48초</text>
+
+  <text x="24" y="396" font-size="13" fill="#1f2328">코드보다 계획 쓰기를 먼저 시작한 요청: 고치기 전 6개 중 6개 · 고친 뒤 6개 중 6개</text>
+  <text x="24" y="416" font-size="12" fill="#57606a">남은 문제: 고친 판은 가이드를 읽기 전에 요청을 다시 썼다(6번 모두). 가이드를 읽은 실행은 6번 중 1번(일부만)이었다.</text>
+</svg>

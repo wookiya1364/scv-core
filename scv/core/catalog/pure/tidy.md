@@ -1,6 +1,6 @@
 # 다듬기 — 글자를 정리한다 — 공백 · 대소문자 · 이스케이프 · 자르기
 
-> 생성물 — 원본은 각 함수 위 주석(역할 · 종류 · 예). 19개.
+> 생성물 — 원본은 각 함수 위 주석(역할 · 종류 · 예). 18개.
 
 ### record_kind_normalize
 - 역할: 기록 종류 이름의 앞뒤 공백을 떼고 소문자로 맞춘다 — 모르는 종류는 빈 값
@@ -13,12 +13,6 @@
 - 역할: 답에서 코드 블록(``` 울타리 안)과 인용 줄을 빼고 본문만 남긴다
 - 위치: scripts/lib/choices.sh · @pure · sh
 - 예: `$'a?\n> quoted?\n```\ncode?\n```\nb\n' → $'a?\nb'`
-
-### scv_as_excerpt
-- 역할: 아주 긴 줄에서 낱말이 맞은 자리 앞뒤만 남긴 대목을 낸다(짧으면 그대로)
-- 위치: scripts/lib/archive-search.sh · @deterministic · sh
-- 예: `'short line' short 100 → "short line"`
-- 예: `'aaaaaaaaaaaaaaaaaaaaTARGETbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb' TARGET 20 → "…aaaaaaTARGETbbbbbbbb…"`
 
 ### scv_force_trim_diagnosis
 - 역할: 표준입력 점검 출력에서 진단부터 끝까지만 남긴다(표지를 못 찾으면 전체 그대로)

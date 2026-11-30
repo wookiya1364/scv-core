@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="174" viewBox="0 0 720 174" font-family="-apple-system, sans-serif">
+<rect width="720" height="174" fill="#fcfcfb"/>
+<text x="20" y="34" font-size="17" font-weight="500" fill="#0b0b0b">줄어든 글</text>
+<text x="290" y="70" font-size="12" text-anchor="end" fill="#52514e">도움말 본문(전)</text>
+<rect x="300" y="56" width="300" height="16" rx="3" fill="#2a78d6"/>
+<text x="608" y="69" font-size="12" fill="#0b0b0b">5519</text>
+<text x="290" y="96" font-size="12" text-anchor="end" fill="#52514e">도움말 본문(후)</text>
+<rect x="300" y="82" width="104" height="16" rx="3" fill="#2a78d6"/>
+<text x="412" y="95" font-size="12" fill="#0b0b0b">1924</text>
+<text x="290" y="122" font-size="12" text-anchor="end" fill="#52514e">이어지는 턴의 글(전)</text>
+<rect x="300" y="108" width="121" height="16" rx="3" fill="#2a78d6"/>
+<text x="429" y="121" font-size="12" fill="#0b0b0b">2244</text>
+<text x="290" y="148" font-size="12" text-anchor="end" fill="#52514e">이어지는 턴의 글(후)</text>
+<rect x="300" y="134" width="90" height="16" rx="3" fill="#2a78d6"/>
+<text x="398" y="147" font-size="12" fill="#0b0b0b">1657</text>
+</svg>
