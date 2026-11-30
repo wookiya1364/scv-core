@@ -32,7 +32,7 @@ command -v jq >/dev/null 2>&1 || { echo "jq 없음 — 이 검사는 jq 가 필�
 WORK="$(mktemp -d "${TMPDIR:-/tmp}/scv-lintsrc.XXXXXX")"; trap 'rm -rf "$WORK"' EXIT
 mkproj() { local p="$WORK/$1"; mkdir -p "$p/scv/raw" "$p/scv/conversations"; [[ -n "${2:-}" ]] && printf '%s\n' "$2" > "$p/scv/scv_settings.json"; echo "$p"; }
 hook() { ( cd "$1" && printf '{"prompt":"안녕","session_id":"%s"}' "$2" | SCV_CORE_ROOT="$CORE" SCV_GUARD_STATE="$WORK/gs" bash "$PROMPT_HOOK" 2>/dev/null ); }
-mark() { ( cd "$1" && bash "$STATE_SH" mark ); }
+mark() { ( cd "$1" && bash "$STATE_SH" ctx ); }   # 맥락 지문을 만든다(가이드 읽음 표시가 하는 일)
 nonce_of() { ( cd "$1" && bash "$STATE_SH" read | grep -o '"nonce":"[0-9a-f]*"' | cut -d'"' -f4 ); }
 append() {  # <proj> <n> <지문|''>
   local fl="$1/scv/conversations/20260916-000000-src.md"
@@ -106,7 +106,7 @@ P=$(ready t3); TR="$WORK/t3.jsonl"; tr_write "$TR" "U:안녕" "A:$BAD4" "U:다�
 t0=$(now_ms); stop_in "$P" "$(jq -cn --arg p "$TR" '{transcript_path:$p}')" >/dev/null; t1=$(now_ms); L="$(drift_last "$P")"
 [[ "$L" == *"lint=0 reload=0 src=none" ]] && ok "lint=0 reload=0 src=none" || fail "T3 줄: $L"
 [[ ! -e "$P/scv/journal/.help-warn" ]] && ok "경고 없음 (낡은 답을 보지 않음)" || fail "경고 생김"
-grep -q '"protocol":1' "$P/scv/journal/.help-state" && ok "표식 protocol 그대로 1" || fail "표식 바뀜"
+grep -q '"nonce":"[0-9a-f]\{8\}"' "$P/scv/journal/.help-state" && ok "표식의 맥락 지문 그대로" || fail "표식 바뀜"
 # 벽시계 단언은 두지 않는다 — 위 test-graph 와 같은 이유. 시간은 기록만 한다.
 ok "훅 실행 완료 ($((t1 - t0))ms)"
 D3="$L"

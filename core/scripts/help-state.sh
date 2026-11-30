@@ -1,29 +1,31 @@
 #!/usr/bin/env bash
-# help-state.sh — "규약은 세션당 한 번" 표식의 효과부 (v0.49.0+). 읽기·쓰기는 여기서만.
+# help-state.sh — 세션 상태 표식의 효과부 (v0.49.0+). 읽기·쓰기는 여기서만.
 #
 #   help-state.sh read                       표식 JSON 한 줄 (없으면 빈 줄), exit 0
-#   help-state.sh prompt <session_id> [N]    매 턴 훅: 세션 비교·turn 증가·N턴 재읽기 → 저장, 새 JSON 출력
-#   help-state.sh reset                      되찾기 훅: protocol=0 → 저장
-#   help-state.sh mark                       help 가 규약 전체를 읽은 뒤: protocol=1 · 새 지문(nonce) → 저장, .help-nonce 에도
+#   help-state.sh prompt <session_id>        매 턴 훅: 세션 비교 · 턴 수 + 1(세션이 바뀌면 진단 해시와 맥락 지문을 비운다) → 저장, 새 JSON 출력
+#   help-state.sh reset                      세션 시작 훅(요약 · 비움 · 재개 뒤): 맥락 지문을 비우고, 맥락에 묶인 표시들을 지운다
+#   help-state.sh ctx                        모델별 가이드의 읽음 표시가 부른다: 맥락 지문이 없으면 새로 만들어 저장하고, 지문 한 줄을 낸다
 #   help-state.sh diag <hhmm> < 진단본문     해시 비교 → "full"|"brief <diag_at>" 출력, 저장
 #   help-state.sh stop [--lint on|off] [--cap N] [--now ISO] < 답본문   (v0.50.0+)
-#                                            종료 훅: 답 모양 린트 → 흐려짐이면 protocol=0
-#                                            + .help-warn(다음 턴 경고) 저장, .help-drift 에 한 줄. "lint=<n> reload=<0|1>" 출력.
-#                                            (0.109.0 까지는 이번 턴 대화 기록의 지문 줄도 견줬다 — 기록을 턴 끝 훅이 쓰게 되어 뺐다.
-#                                             옛 호출이 넘기는 --echo 는 받아서 버린다.)
+#                                            종료 훅: 답 모양 린트 → 벗어났으면 .help-warn(다음 턴 경고 — 그 턴에 규칙 전문이
+#                                            다시 실린다) 저장, .help-drift 에 한 줄. "lint=<n> reload=<0|1>" 출력.
+#                                            (옛 호출이 넘기는 --echo 는 받아서 버린다.)
 #   (v0.65.0+) stop · reset 은 --turn-dir <폴더> 를 받는다 — 이번 턴 상태(.help-warn · .help-guide-turn)를 두는 이 세션의 자리
 #   (종료 · 시작 훅이 model-prompting.sh session 으로 정한다). 없거나 모양이 다르면 저널 폴더(이 기능 전과 같다).
 #
+# 0.109.0 까지 있던 mark(도움말 규약 전문을 읽었다는 표시)와 N 턴마다 다시 읽기는 없다 — 그 전문이 없어졌다
+# (계획 20261130-wookiya1364-help-rewrite-only). 옛 표식의 protocol 칸은 읽지 않고, 다음 저장 때 사라진다.
+#
 # 파일: ${SCV_JOURNAL_DIR:-scv/journal}/.help-state — 훅이 쓰는 자리(scv/journal/, ignore 대상). 같은 폴더의
-#   .help-nonce(지문 한 줄 — 규약을 읽은 컨텍스트의 표, 모델별 가이드의 읽음 기록이 견준다) · .help-warn(다음 턴 훅이 싣고 지운다) · .help-drift(관찰 로그).
-# 어떤 실패도 exit 0 — 표식이 없거나 깨지면 "load + 전체 진단" 으로 떨어진다(이전 동작).
+#   .help-warn(다음 턴 훅이 싣고 지운다) · .help-drift(관찰 로그).
+# 어떤 실패도 exit 0 — 표식이 없거나 깨지면 전체 진단으로 떨어진다(이전 동작).
 set -u
 SCRIPT_DIR="$( cd "$( dirname "${BASH_SOURCE[0]}" )" 2>/dev/null && pwd )" || exit 0
 # shellcheck source=lib/help-state.sh
 source "$SCRIPT_DIR/lib/help-state.sh" 2>/dev/null || exit 0
 JOURNAL_DIR="${SCV_JOURNAL_DIR:-scv/journal}"
 STATE_FILE="$JOURNAL_DIR/.help-state"
-NONCE_FILE="$JOURNAL_DIR/.help-nonce"; WARN_FILE="$JOURNAL_DIR/.help-warn"; DRIFT_FILE="$JOURNAL_DIR/.help-drift"
+WARN_FILE="$JOURNAL_DIR/.help-warn"; DRIFT_FILE="$JOURNAL_DIR/.help-drift"
 
 _read() { [[ -f "$STATE_FILE" && ! -L "$STATE_FILE" ]] && head -c 4096 "$STATE_FILE" 2>/dev/null | head -1 || printf ''; }
 _write() {  # <json> — 임시 파일 뒤 mv. journal 디렉터리가 없으면 만든다(ignore 대상).
@@ -77,14 +79,14 @@ WARN_FILE="$TURN_DIR/.help-warn"
 st="$(scv_hstate_parse "$(_read)")"
 case "$cmd" in
   read)   _read; echo ;;
-  prompt) st="$(scv_hstate_reload "$st" "${1:-}" prompt "${2:-0}")"; json="$(scv_hstate_render "$st")"; _write "$json"; printf '%s\n' "$json" ;;
-  reset)  st="$(scv_hstate_reload "$st" "" reset 0)"; json="$(scv_hstate_render "$st")"; _write "$json"
-          # 지문은 컨텍스트에 묶인 값 — 컨텍스트가 비워졌으니 파일도 비운다. 예약된 경고도 의미를 잃는다.
-          # v0.59.0+: 모델별 가이드 읽음 기록도 컨텍스트에 묶인 값 — 비워서 다음 help 가 원문을 다시 읽게 한다.
+  prompt) st="$(scv_hstate_advance "$st" "${1:-}" prompt)"; json="$(scv_hstate_render "$st")"; _write "$json"; printf '%s\n' "$json" ;;
+  reset)  st="$(scv_hstate_advance "$st" "" reset)"; json="$(scv_hstate_render "$st")"; _write "$json"
+          # 맥락이 비워졌으니 맥락에 묶인 표시들도 지운다. 예약된 경고도 의미를 잃는다.
+          # v0.59.0+: 모델별 가이드 읽음 기록 — 지워서 다음 사람 턴이 원문을 다시 읽게 한다.
           # 0.97.1+: 규칙 전문을 이 맥락에 실었다는 표시(.rules-seen)도 — 다음 사람 턴이 규칙 전문을 다시 싣는다.
           # 0.104.0+: 원칙 전문을 실었다는 표시(.principle-seen)도 같다 — 다음 사람 턴이 원칙 전문을 다시 싣는다.
           # 낱말 사전의 안내 묶음을 실었다는 표시(.words-seen)도 같다 — 다음 사람 턴이 안내 묶음을 다시 싣는다(계획 20261125-wookiya1364-words).
-          for _f in "$NONCE_FILE" "$JOURNAL_DIR/.help-guide" "$TURN_DIR/.help-guide-turn" "$TURN_DIR/.rules-seen" "$TURN_DIR/.principle-seen" "$TURN_DIR/.words-seen"; do [[ -f "$_f" && ! -L "$_f" ]] && rm -f "$_f" 2>/dev/null; done
+          for _f in "$JOURNAL_DIR/.help-guide" "$TURN_DIR/.help-guide-turn" "$TURN_DIR/.rules-seen" "$TURN_DIR/.principle-seen" "$TURN_DIR/.words-seen"; do [[ -f "$_f" && ! -L "$_f" ]] && rm -f "$_f" 2>/dev/null; done
           # v0.60.1+: 경고는 가이드 경고 블록만 남긴다 — 원문을 건너뛴 사실은 초기화로 사라지지 않는다(재개마다 지워져
           # 다음 턴 모델에게 닿지 않던 0.60.0 실측). 남길 것이 없거나 라이브러리가 없으면 이전처럼 지운다.
           if [[ -f "$WARN_FILE" && ! -L "$WARN_FILE" ]]; then
@@ -95,32 +97,20 @@ case "$cmd" in
             if [[ "$_kept" == *[![:space:]]* ]]; then _put "$WARN_FILE" "$_kept"; else rm -f "$WARN_FILE" 2>/dev/null; fi
           fi
           printf '%s\n' "$json" ;;
-  mark)   _old="$(scv_hstate_nonce "$st")"
-          _n="$(_nonce_new)"; st="$(scv_hstate_mark "$st" "$_n")"; json="$(scv_hstate_render "$st")"; _write "$json"
-          _put "$NONCE_FILE" "$_n"
-          # v0.59.0+: 같은 턴(같은 컨텍스트)에 모델별 가이드 원문을 먼저 읽고 표시했다면, 그 읽음 기록을 새 지문으로 옮긴다.
-          _gf="$JOURNAL_DIR/.help-guide"; _mplib="$SCRIPT_DIR/lib/model-prompting.sh"
-          if [[ -f "$_gf" && ! -L "$_gf" && -f "$_mplib" ]] && source "$_mplib" 2>/dev/null; then
-            _gl="$(head -c 4096 "$_gf" 2>/dev/null | head -1)"; _nl="$(scv_mp_restamp "$_gl" "$_old" "$_n")"
-            [[ -n "$_nl" ]] && _put "$_gf" "$_nl"
+  ctx)    # 맥락 지문이 없으면 새로 만든다 — 가이드 읽음 기록이 이 값을 함께 적어 '같은 맥락에서 읽었나'를 가린다.
+          _n="$(scv_hstate_nonce "$st")"
+          if [[ -z "$_n" ]]; then
+            st="$(scv_hstate_with_nonce "$st" "$(_nonce_new)")"; _write "$(scv_hstate_render "$st")"
+            _n="$(scv_hstate_nonce "$(scv_hstate_parse "$(_read)")")"   # 저장을 다시 읽는다 — 못 남겼으면 빈 값(증거가 아니다)
           fi
-          # v0.60.0+: 이번 턴 기록(종료 훅의 판정 근거)도 새 지문으로 옮긴다 — 안 옮기면 판정이 옛 지문을 본다.
-          _gt="$TURN_DIR/.help-guide-turn"
-          if [[ -f "$_gt" && ! -L "$_gt" && -f "$_mplib" ]] && { declare -F scv_mp_turn_restamp >/dev/null 2>&1 || source "$_mplib" 2>/dev/null; }; then
-            _tl="$(head -c 4096 "$_gt" 2>/dev/null | head -1)"; _tnl="$(scv_mp_turn_restamp "$_tl" "$_old" "$_n")"
-            # v0.60.2: 첫 줄(지문)만 바꾸고 둘째 줄부터(원문 경로 · 표시 명령)는 그대로 둔다 — 0.60.1 은 첫 줄만 다시 써서
-            # 같은 턴에 규약을 다시 읽으면 경고에서 경로 · 명령이 빠졌다(설치본 실측).
-            _trest="$(head -c 4096 "$_gt" 2>/dev/null | tail -n +2)"
-            [[ -n "$_tnl" ]] && _put "$_gt" "$_tnl${_trest:+$'\n'$_trest}"
-          fi
-          printf '%s\n' "$json" ;;
+          printf '%s\n' "$_n" ;;
   stop)   # 인자: --lint on|off · --cap N · --now ISO · --src host|transcript|none. stdin = 직전 답 본문(없으면 린트 생략).
           _lsw=on; _cap=0; _now=""; _src=""; _lang=""; _ltf=""; _psw=off; _dc=""; _dk=""
           while [[ $# -gt 0 ]]; do
             case "$1" in
               --src)  _src="${2:-}"; shift 2 ;;   # v0.51.0+: 본문 출처 host|transcript|none — 드리프트 줄 끝에 남긴다
               --echo) shift 2 ;;                  # 옛 인자(지문 메아리 스위치) — 받아서 버린다
-              --lint) _lsw="$(scv_hstate_switch "${2:-}")"; shift 2 ;;
+              --lint) _lsw="$(scv_switch "${2:-}")"; shift 2 ;;
               --cap)  _cap="${2:-0}"; shift 2 ;;
               --lang) _lang="${2:-}"; shift 2 ;;   # 0.77.0+: 설정 SCV_LANG — 답 언어 검사
               --lang-text) _ltf="${2:-}"; shift 2 ;;   # 0.78.0+: 이번 턴 글 전체가 든 파일 — 언어 검사는 중간 보고까지 본다
@@ -135,7 +125,7 @@ case "$cmd" in
           [[ "$_lsw" == "off" && "$_psw" == "off" ]] && exit 0
           [[ -n "$_now" ]] || _now="$(date -Iseconds 2>/dev/null || date +%Y-%m-%dT%H:%M:%S)"
           _text="$(head -c 65536 2>/dev/null || true)"
-          IFS=$'\x1f' read -r _s _p _t _d _at _n <<<"$st"
+          IFS=$'\x1f' read -r _s _t _d _at _n <<<"$st"
           _viol=""
           if [[ "$_lsw" == "on" && "$_text" == *[![:space:]]* ]]; then
             # 0.96.0+ — 불릿 길이 기준을 넘기지 않는다(숫자 상한 없음, 계획 rules-once-no-caps).
@@ -149,11 +139,10 @@ case "$cmd" in
             fi
           fi
           _dec="$(scv_drift_decide "$_viol" "$_lsw" "$_lang")"; _reload="${_dec%%$'\x1f'*}"; _warn="${_dec#*$'\x1f'}"
-          if [[ "$_reload" == "1" ]]; then
-            st="$(scv_hstate_reload "$st" "" reset 0)"   # protocol=0 · 지문 비움 — 다음 mark 가 새 지문을 만든다
-            _write "$(scv_hstate_render "$st")"; _put "$WARN_FILE" "$_warn"
-          fi
-          # 0.101.0+ — 긴 순서 글인데 그림도 화살표 한 줄도 표도 없었으면 다음 턴에 한 줄로 알린다. 규약은 다시 싣지 않는다(알림일 뿐).
+          # 벗어났으면 다음 턴 경고만 남긴다 — 경고가 남은 턴에 매 턴 규칙 글이 전문으로 다시 실린다. 표식은 건드리지 않는다
+          # (0.109.0 까지는 도움말 규약 전문을 다시 읽게 하려고 표식을 되돌렸다).
+          [[ "$_reload" == "1" ]] && _put "$WARN_FILE" "$_warn"
+          # 0.101.0+ — 긴 순서 글인데 그림도 화살표 한 줄도 표도 없었으면 다음 턴에 한 줄로 알린다. 규칙 전문은 다시 싣지 않는다(알림일 뿐).
           _pic=""
           if [[ "$_psw" == "on" && "$_text" == *[![:space:]]* ]] && declare -F scv_hs_picture_due >/dev/null 2>&1; then
             _pic="$(scv_hs_picture_due "$(scv_hs_seq_prose "$_text")" "$_dc" "$(scv_hs_picture_shown "$_text")")"
@@ -176,7 +165,7 @@ case "$cmd" in
           printf 'lint=%s reload=%s%s\n' "$_nv" "$_reload" "${_pic:+ $_pic}" ;;
   diag)   text="$(cat 2>/dev/null || true)"; r="$(scv_hstate_diag "$st" "$text" "${1:-}")"; mode="${r%%$'\x1f'*}"; st="${r#*$'\x1f'}"
           json="$(scv_hstate_render "$st")"; _write "$json"
-          if [[ "$mode" == "brief" ]]; then IFS=$'\x1f' read -r _s _p _t _d _at _n <<<"$st"; printf 'brief %s\n' "${_at:-}"; else printf 'full\n'; fi ;;
-  *) echo "usage: help-state.sh read|prompt <session_id> [N]|reset|mark|diag <hhmm>|stop [--lint on|off] [--cap N] [--now ISO] [--src host|transcript|none]" >&2 ;;
+          if [[ "$mode" == "brief" ]]; then IFS=$'\x1f' read -r _s _t _d _at _n <<<"$st"; printf 'brief %s\n' "${_at:-}"; else printf 'full\n'; fi ;;
+  *) echo "usage: help-state.sh read|prompt <session_id>|reset|ctx|diag <hhmm>|stop [--lint on|off] [--cap N] [--now ISO] [--src host|transcript|none]" >&2 ;;
 esac
 exit 0

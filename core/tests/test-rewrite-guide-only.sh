@@ -38,7 +38,6 @@ new_repo() {  # <이름> [<언어>] → 빈 scv 저장소 경로 (세션 s1 의 
 tf() { printf '%s/scv/journal/.help-turns/s1/%s' "$1" "$2"; }
 hook() {  # <저장소> [<프로필>] → 매 턴 훅 출력 (help 를 부른 턴으로 둔다)
   (cd "$1" && jq -cn '{prompt:"로그인 고쳐",session_id:"s1"}' | SCV_CORE_ROOT="$CORE" SCV_HOST_PROFILE="${2:-$WORK/profile.env}" bash "$HOOK" 2>/dev/null)
-  (cd "$1" && SCV_HOST_PROFILE="${2:-$WORK/profile.env}" bash "$MP" helped --session s1 >/dev/null 2>&1) || true
 }
 reg() {  # <저장소> <제출 글> → 등록 출력
   (cd "$1" && printf '%s\n' "$2" | SCV_HOST_PROFILE="$WORK/profile.env" bash "$MP" register --model vendor-model-a --session s1 2>/dev/null)
@@ -120,7 +119,7 @@ if [[ "$e1" == "rc=0" && "$e2" == "rc=0" ]]; then ok "OK [T8] a leftover switch 
 echo "T9. 다시 쓴 요청에 SCV 원칙 표식이 붙지 않는다"
 R="$(new_repo t9 korean)"; hook "$R" >/dev/null
 o="$(reg "$R" "$TWO")"
-if grep -qx 'REWRITE: Fix the login bug until the login test passes' <<<"$o" && ! grep -q 'SCV 원칙' <<<"$o" && ! grep -q '^PRINCIPLE' <<<"$o" && [[ "$(grep -c . <<<"$o")" == 2 ]]; then
+if grep -qx 'REWRITE: Fix the login bug until the login test passes' <<<"$o" && ! grep -q 'SCV 원칙' <<<"$o" && ! grep -q '^PRINCIPLE' <<<"$o" && [[ "$(grep -vc '^GUIDE' <<<"$o")" == 2 ]]; then   # 가이드를 아직 읽지 않은 맥락이면 GUIDE 줄이 뒤따른다
   ok "OK [T9] the REWRITE line is the text as given; no principle in the register output"; else fail "[T9] $o"; fi
 
 echo "T10. SCV 원칙의 내용이 매 턴 안내에 글자 그대로 있다"

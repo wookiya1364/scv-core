@@ -1,6 +1,6 @@
 # 조립 — 조각을 받아 정해진 모양의 글을 만든다 — 줄 · 표 · 메시지
 
-> 생성물 — 원본은 각 함수 위 주석(역할 · 종류 · 예). 60개.
+> 생성물 — 원본은 각 함수 위 주석(역할 · 종류 · 예). 57개.
 
 ### env_settings_unset_args
 - 역할: SCV_ENV_LOADED_KEYS 의 키마다 "-u 키" 두 줄을 내 env 명령에 넘길 인자를 만든다(환경변수 필요)
@@ -23,11 +23,6 @@
 - 위치: scripts/lib/run-manifest.sh · @pure · sh
 - 예: `my-plan → "test-results/.scv/my-plan.manifest"`
 - 예: `my-plan out → "out/.scv/my-plan.manifest"`
-
-### scv_as_render
-- 역할: 묶음 줄들을 사람이 읽는 검색 결과 글로 만든다 — 없으면 못 찾았다고 말한다
-- 위치: scripts/lib/archive-search.sh · @deterministic · sh
-- 예: `'' 0 1 5 x → $'ARCHIVE_SEARCH: 0\n찾은 것이 없습니다.'`
 
 ### scv_choice_line
 - 역할: 선택지 도구 이름으로 매 턴 싣는 안내 한 줄을 만든다 (도구 이름이 비면 아무것도 내지 않는다; 전문은 도구 이름을 넣은 긴 한 줄)
@@ -76,11 +71,6 @@
 - 위치: scripts/lib/force-help.sh · @pure · sh
 - 예: `off → ""`
 - 예: `on → "[SCV preflight] 이번 턴의 프로젝트 상태를 함께 실었다."`
-
-### scv_force_routing
-- 역할: 매 턴 맨 앞에 싣는 고정 지시 블록(SCV help 를 먼저 부르라)을 낸다 — 인자 없음
-- 위치: scripts/lib/force-help.sh · @pure · sh
-- 예: `→ $'════ SCV: 이 턴의 첫 행동 ════\n답을 쓰기 전에, 이 메시지 전문을 인자로 SCV help 액션을 지금 호출하라 — 다른 도구 · 조사 · 수정보다 먼저(부르기 전 다른 도구는 거절된다 — 호스트가 허용한 진행 표시 도구만 함께 보낼 수 있다). 사용자가 SCV 액션을 직접 친 턴은 그 액션이 이 호출을 대신한다.\n아래 진단은 **상태를 다시 조회하지 않는 데에만** 쓰라 — 호출을 건너뛸 이유가 되지 않는다. 끄기: scv/scv_settings.json SCV_ALWAYS_ON=off.'`
 
 ### scv_gates_reason
 - 역할: 받은 막는 이유들(최대 5개) 중 빈 것을 빼고 한 줄씩 이어 막는 이유를 만든다
@@ -138,7 +128,7 @@
 ### scv_hstate_render
 - 역할: \x1f 로 구분한 상태를 표식 JSON 한 줄로 만든다
 - 위치: scripts/lib/help-state.sh · @pure · sh
-- 예: `$'s1\x1f1\x1f3\x1fab12\x1f09:30\x1fdeadbeef' → '{"session":"s1","protocol":1,"turn":3,"diag":"ab12","diag_at":"09:30","nonce":"deadbeef"}'`
+- 예: `$'s1\x1f3\x1fab12\x1f09:30\x1fdeadbeef' → '{"session":"s1","turn":3,"diag":"ab12","diag_at":"09:30","nonce":"deadbeef"}'`
 
 ### scv_lang_fix_note
 - 역할: 다른 언어 줄 수와 자리(중간 · 최종), 걸린 줄 하나를 받아 언어 이름을 넣은 교정 문구를 만든다
@@ -165,7 +155,7 @@
 ### scv_mp_first_turn_lines
 - 역할: 새 컨텍스트 첫 턴에 실을 가이드 안내 블록을 만든다(싣지 않으면 빈 값)
 - 위치: scripts/lib/model-prompting.sh · @pure · sh
-- 예: `on 0 0 $'m-1\nGUIDE_FILE: g.md' → $'[SCV 가이드] 이 컨텍스트에서 아직 이 모델의 프롬프팅 가이드 원문을 읽지 않았다 — 답하기 전에 아래 원문을 끝까지 읽고 아래 명령을 실행하라(지난 모델 m-1 기준 — 지금 모델이 다르면 help 의 GUIDE 줄을 따르라).\n  GUIDE_FILE: g.md\n'`
+- 예: `on 0 0 $'m-1\nGUIDE_FILE: g.md' → $'[SCV 가이드] 이 컨텍스트에서 아직 이 모델의 프롬프팅 가이드 원문을 읽지 않았다 — 답하기 전에 아래 원문을 끝까지 읽고 아래 명령을 실행하라(지난 모델 m-1 기준 — 지금 모델이 다르면 등록 출력의 GUIDE 줄을 따르라).\n  GUIDE_FILE: g.md\n'`
 - 예: `on 1 0 "" → ""`
 
 ### scv_mp_gate_reason
@@ -192,12 +182,6 @@
 - 위치: scripts/lib/model-prompting.sh · @pure · sh
 - 예: `/r /abs → $'/abs\n'`
 - 예: `/r prompting → $'/r/prompting\n/r/../prompting\n/r/../../prompting\n/r/../../../prompting\n'`
-
-### scv_mp_help_reason
-- 역할: help 를 부르기 전 도구를 거절할 때 쓸 이유 한 줄을 만든다(부를 액션 이름 포함)
-- 위치: scripts/lib/model-prompting.sh · @pure · sh
-- 예: `action:help → "[SCV help 먼저] 이 턴은 아직 help 를 부르지 않았다 — 지금 action:help 를 이 턴 메시지 전문을 인자로 불러라. 그 전에는 다른 도구(등록 포함)가 거절된다. 판단하지 말고 부르라 — 부를 필요는 help 가 판단한다. 부르지 않는 경우는 둘뿐: 이 턴에 이미 SCV 액션이 실려 있거나, 사람이 쓰지 않은 자동 알림이거나. 그 외에는 예외가 없다. 부르지 않으면 이 논의는 어디에도 남지 않는다 — help 가 파일로 남긴다."`
-- 예: `"" → "[SCV help 먼저] 이 턴은 아직 help 를 부르지 않았다 — 지금 SCV 의 help 를 이 턴 메시지 전문을 인자로 불러라. 그 전에는 다른 도구(등록 포함)가 거절된다. 판단하지 말고 부르라 — 부를 필요는 help 가 판단한다. 부르지 않는 경우는 둘뿐: 이 턴에 이미 SCV 액션이 실려 있거나, 사람이 쓰지 않은 자동 알림이거나. 그 외에는 예외가 없다. 부르지 않으면 이 논의는 어디에도 남지 않는다 — help 가 파일로 남긴다."`
 
 ### scv_mp_principle_candidates
 - 역할: 코어 루트로 원칙 파일 후보 경로 두 개를 한 줄씩 낸다
@@ -227,7 +211,7 @@
 ### scv_mp_turn_block
 - 역할: 매 턴 훅이 싣는 "가이드대로 다시 쓰기 · 등록" 지시 블록을 만든다(스위치 off · 토큰 없음이면 빈 값)
 - 위치: scripts/lib/model-prompting.sh · @pure · sh
-- 예: `on tok1 m-1 x.sh → $'[SCV 프롬프트] help 를 부른 뒤, 이 턴 메시지(짧아도)를 이 모델의 프롬프팅 가이드대로 다시 써 등록한 뒤 일하라 — 등록 전 파일 쓰기는 거절, 등록 · 인용 없는 종료는 차단. 선택 창 답 뒤 첫 편집 전에 다시 등록(범위 그대로면 register --keep).\n  요청에 없는 요구는 보태지 않는다. 빠진 것은 대화 · 저장소에서 채우고 출처를 밝힌다 → bash "x.sh" register --model "m-1" (stdin 두 줄: "scope | - | 이 턴에 바꿀 대상" + "rewrite | - | 다시 쓴 요청"; 바꾸면 + "not_asked | - | 요청 밖" · "verify | - | 확인 · 시간"; 안 바꾸는 턴은 scope 값을 \'변경 없음 — …\' 으로 시작) → 답 맨 위에 \'> **다시 쓴 요청**: …\' 전문 인용, 그 아래 굵은 주제 + 개조식 불릿(contracts/writing.md), 그것으로 일한다.\n'`
+- 예: `on tok1 m-1 x.sh → $'[SCV 프롬프트] 이 턴 메시지(짧아도)를 이 모델의 프롬프팅 가이드대로 다시 써 등록한 뒤 일하라 — 등록 전 파일 쓰기는 거절, 등록 · 인용 없는 종료는 차단. 선택 창 답 뒤 첫 편집 전에 다시 등록(범위 그대로면 register --keep).\n  요청에 없는 요구는 보태지 않는다. 빠진 것은 대화 · 저장소에서 채우고 출처를 밝힌다 → bash "x.sh" register --model "m-1" (stdin 두 줄: "scope | - | 이 턴에 바꿀 대상" + "rewrite | - | 다시 쓴 요청"; 바꾸면 + "not_asked | - | 요청 밖" · "verify | - | 확인 · 시간"; 안 바꾸는 턴은 scope 값을 \'변경 없음 — …\' 으로 시작) → 답 맨 위에 \'> **다시 쓴 요청**: …\' 전문 인용, 그 아래 굵은 주제 + 개조식 불릿(contracts/writing.md), 그것으로 일한다.\n'`
 - 예: `off tok1 → ""`
 
 ### scv_mp_turn_dir

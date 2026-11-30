@@ -1,6 +1,6 @@
 # 꺼내기 — 글 · JSON · 표에서 값이나 필드를 뽑는다
 
-> 생성물 — 원본은 각 함수 위 주석(역할 · 종류 · 예). 61개.
+> 생성물 — 원본은 각 함수 위 주석(역할 · 종류 · 예). 60개.
 
 ### pc_extract_entries
 - 역할: 소스 글에서 표식(어떤 주석 모양이든 '@pure 이름', 셸은 이름 없이도) 달린 함수마다 역할 · 종류 · 예시를 뽑아 항목 줄로 낸다
@@ -46,13 +46,6 @@
 - 예: `$'+++ b/a.sh\n@@ -1,0 +2,2 @@\n+# TODO: 나중에 제거\n+echo hi' → $'a.sh\t2\t# TODO: 나중에 제거'`
 - 예: `$'+++ b/a.sh\n@@ -0,0 +1,3 @@\n+# \x40pure foo\n+# 역할: 나중에 쓸 값\n+foo() { :; }' → ""`
 - 예: `$'+++ b/x.ts\n@@ -3,1 +3,1 @@\n-// old\n+// 일반 설명' → $'x.ts\t3\t// 일반 설명'`
-
-### scv_as_parse_terms
-- 역할: 물음 한 줄을 낱말 목록(줄바꿈 구분)으로 쪼갠다 — 따옴표로 묶은 덩어리는 하나로 남긴다
-- 위치: scripts/lib/archive-search.sh · @deterministic · sh
-- 예: `'로그인 오류 수정' → $'로그인\n오류\n수정'`
-- 예: `'"로그인 오류" 수정' → $'로그인 오류\n수정'`
-- 예: `'' → ""`
 
 ### scv_choice_q_after
 - 역할: 줄에서 사용자에게 묻는 마지막 문장 끝 물음표 뒤의 글을 꺼낸다 (그런 물음표가 없으면 아무것도 내지 않고 실패 1)
@@ -114,15 +107,16 @@
 - 예: `$'F\x1fscv/promote/20261101-a-x/PLAN.md\nT\x1fTitle\nE\x1fep\nB\x1flib/z.sh\n' → $'20261101-a-x\x1fep\x1fTitle\x1f1\x1flib/z.sh'`
 
 ### scv_hstate_nonce
-- 역할: 상태에서 규약 지문(nonce) 필드만 꺼낸다
+- 역할: 상태에서 맥락 지문(nonce) 필드만 꺼낸다
 - 위치: scripts/lib/help-state.sh · @pure · sh
-- 예: `$'s1\x1f1\x1f3\x1fab12\x1f09:30\x1fdeadbeef' → "deadbeef"`
+- 예: `$'s1\x1f3\x1fab12\x1f09:30\x1fdeadbeef' → "deadbeef"`
 
 ### scv_hstate_parse
-- 역할: 표식 JSON 한 줄(깨져도 됨)을 \x1f 로 구분한 상태 필드 여섯 개로 풀어 낸다
+- 역할: 표식 JSON 한 줄(깨져도 됨)을 \x1f 로 구분한 상태 필드 다섯 개(세션 · 턴 · 진단 해시 · 진단 시각 · 지문)로 풀어 낸다
 - 위치: scripts/lib/help-state.sh · @pure · sh
-- 예: `'{"session":"s1","protocol":1,"turn":3,"diag":"ab12","diag_at":"09:30","nonce":"deadbeef"}' → $'s1\x1f1\x1f3\x1fab12\x1f09:30\x1fdeadbeef'`
-- 예: `'garbage' → $'\x1f0\x1f0\x1f\x1f\x1f'`
+- 예: `'{"session":"s1","turn":3,"diag":"ab12","diag_at":"09:30","nonce":"deadbeef"}' → $'s1\x1f3\x1fab12\x1f09:30\x1fdeadbeef'`
+- 예: `'{"session":"s1","protocol":1,"turn":3,"diag":"ab12","diag_at":"09:30","nonce":"deadbeef"}' → $'s1\x1f3\x1fab12\x1f09:30\x1fdeadbeef'`
+- 예: `'garbage' → $'\x1f0\x1f\x1f\x1f'`
 
 ### scv_lang_first_other
 - 역할: 글에서 설정 언어가 아닌 첫 줄을 꺼내 앞 60바이트로 줄인다 — 교정 문구에 그대로 보여 주려고

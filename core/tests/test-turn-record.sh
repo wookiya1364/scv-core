@@ -36,7 +36,7 @@ NO_EXTRA='{}'   # 기본값을 변수로 둔다 — 옛 셸(3.2)은 ${2:-{…\}}
 new_repo() {  # <이름> [더할 설정(JSON)] → 저장소 경로. 기록과 상관없는 검사 · 진단(답 모양 · 끝 보고 · 실물 보여 주기 · 매 턴 진단 · 반복 알아채기)은 끈다.
   local r="$WORK/$1"; mkdir -p "$r/scv/journal"
   (cd "$r" && git init -q 2>/dev/null) || true
-  jq -n --argjson x "${2:-$NO_EXTRA}" '{SCV_LANG:"korean", SCV_ANSWER_LINT:"off", SCV_FINISH_REPORT:"off", SCV_SHOW_REAL:"off", SCV_FORCE_HELP:"off", SCV_GEAR_DETECT:"off"} + $x' > "$r/scv/scv_settings.json"
+  jq -n --argjson x "${2:-$NO_EXTRA}" '{SCV_LANG:"korean", SCV_ANSWER_LINT:"off", SCV_FINISH_REPORT:"off", SCV_SHOW_REAL:"off", SCV_GEAR_DETECT:"off"} + $x' > "$r/scv/scv_settings.json"
   printf '%s' "$r"
 }
 tr_turn() {  # <파일> <사용자 글> [답 글] — 대화 기록 파일에 턴 하나를 덧붙인다

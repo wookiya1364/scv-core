@@ -1,6 +1,6 @@
 # 판정/gate — 훅이 막을지 · 넘길지 · 다시 물을지를 정한다
 
-> 생성물 — 원본은 각 함수 위 주석(역할 · 종류 · 예). 32개.
+> 생성물 — 원본은 각 함수 위 주석(역할 · 종류 · 예). 31개.
 
 ### scv_choice_gate
 - 역할: 묻는지 · 도구 이름 · 이미 전달 여부로 ok | block | warn 중 하나를 정한다 (도구가 없으면 늘 ok)
@@ -26,9 +26,9 @@
 - 예: `0 "" 1 → "used"`
 
 ### scv_drift_decide
-- 역할: 린트 위반과 스위치로 규약을 다시 실을지(1|0)와 다음 턴 경고 줄을 정한다
+- 역할: 린트 위반과 스위치로 규칙 전문을 다음 턴에 다시 실을지(1|0)와 다음 턴 경고 줄을 정한다
 - 위치: scripts/lib/help-state.sh · @pure · sh
-- 예: `$'prose-long=4\x3e2' on → $'1\x1f[SCV 답 모양] 직전 답이 답 모양 계약을 벗어났다 (prose-long=4\x3e2) — 규약을 이번 턴에 다시 싣는다.'`
+- 예: `$'prose-long=4\x3e2' on → $'1\x1f[SCV 답 모양] 직전 답이 답 모양 계약을 벗어났다 (prose-long=4\x3e2) — 규칙 전문을 이번 턴에 다시 싣는다.'`
 - 예: `"" on → $'0\x1f'`
 - 예: `$'prose-long=4\x3e2' off → $'0\x1f'`
 
@@ -95,16 +95,6 @@
 - 위치: scripts/lib/model-prompting.sh · @pure · sh
 - 예: `$'M\x1fbash model-prompting.sh mark --model m-1' m-1 → "loaded"`
 - 예: `N m-1 → ""`
-
-### scv_mp_help_needed
-- 역할: 이번 사람 턴에 help 를 아직 부르지 않아 도구를 막아야 하는지 1 또는 0 으로 정한다
-- 위치: scripts/lib/model-prompting.sh · @pure · sh
-- 예: `tok1 "" "" 1 on → "1"`
-- 예: `tok1 tok1 "" 1 on → "0"`
-- 예: `tok1 "" tok1 1 on → "0"`
-- 예: `tok1 "" "" 0 on → "0"`
-- 예: `tok1 "" "" 1 off → "0"`
-- 예: `"" "" "" 1 on → "0"`
 
 ### scv_mp_not_asked
 - 역할: 등록 글의 '요청에 없는 일' 줄에서 보탠 일이 있는지 본다 — 비었거나 없음을 뜻하는 말이면 none, 그 밖은 added

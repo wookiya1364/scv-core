@@ -5,7 +5,6 @@ core/tests/run-dry.sh	25
 core/tests/test-anchor-intent.sh	8
 core/tests/test-answer-bullets.sh	1
 core/tests/test-answer-lint-source.sh	12
-core/tests/test-archive-search.sh	2
 core/tests/test-attachments-scope.sh	4
 core/tests/test-autosync.sh	12
 core/tests/test-channel.sh	1
@@ -39,11 +38,9 @@ core/tests/test-handoff-adopt.sh	1
 core/tests/test-handoff-lifecycle.sh	1
 core/tests/test-handoff-notify.sh	1
 core/tests/test-handoff.sh	1
-core/tests/test-help-budget.sh	4
 core/tests/test-help-echo.sh	33
-core/tests/test-help-first.sh	16
 core/tests/test-help-guidance.sh	1
-core/tests/test-help-load-once.sh	23
+core/tests/test-help-rewrite-only.sh	12
 core/tests/test-help-router-diet.sh	1
 core/tests/test-help-shape.sh	1
 core/tests/test-help-workspace.sh	3

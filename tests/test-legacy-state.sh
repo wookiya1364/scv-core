@@ -152,7 +152,10 @@ for legacy in CLAUDE.md CODEX.md; do
   printf '<!-- SCV:HOST-POINTER target=SCV.md -->\nRead scv/SCV.md.\n' \
     > "$BROKEN/scv/$legacy"
   before="$(snapshot "$BROKEN")"
-  broken_help="$(cd "$BROKEN" && SCV_HOST_PROFILE="$PROFILE" bash "$CORE/scripts/help.sh" 'unsafe $(touch NEVER)')"
+  # A free-form argument is never read (it only means "a request came with the call"); the
+  # diagnosis comes from the no-argument form. Neither call may change the project.
+  (cd "$BROKEN" && SCV_HOST_PROFILE="$PROFILE" bash "$CORE/scripts/help.sh" 'unsafe $(touch NEVER)' >/dev/null)
+  broken_help="$(cd "$BROKEN" && SCV_HOST_PROFILE="$PROFILE" bash "$CORE/scripts/help.sh")"
   after="$(snapshot "$BROKEN")"
   [[ "$before" == "$after" && ! -e "$BROKEN/NEVER" ]]
   grep -qF "STATE_INDEX_BROKEN_POINTER:" <<<"$broken_help"
