@@ -129,6 +129,12 @@ n="$( { U 00:00.000 "<command-name>/x</command-name>"; C 00:01.000 s Skill '{"sk
 [[ "$n" == 0 ]] && ok "명령 줄 · 로컬 명령 출력 · 빈 글은 턴을 시작하지 않는다" || fail "명령 줄 턴: $n 줄"
 r="$( { U 00:00.000 "q"; C 00:01.000 t Bash '{"command":"bash tests/test-help.sh"}'; C 00:02.000 s Skill '{"skill":"x:help"}'; } | (source "$TOOL"; scv_cost_rows) | cut -f2,3,5)"
 [[ "$r" == $'0\t1\t0' ]] && ok "이름만 비슷한 스크립트(test-help.sh)는 준비가 아니다 — 그 뒤의 준비 호출은 앞 묶음에 들지 않는다" || fail "비슷한 이름: $r"
+r="$( { U 00:00.000 "q"; C 00:01.000 b Bash '{"command":"bash /p/scripts/model-prompting.sh register --x"}'; R 00:02.000 b "REGISTERED"; C 00:03.000 o Bash '{"command":"ls"}'; } | (source "$TOOL"; scv_cost_rows) | cut -f2,3,4,8,17,18)"
+[[ "$r" == $'1\t1\t0\t1\t71\t2.0' ]] && ok "도움말을 부르지 않고 등록만 한 턴도 줄이 된다(앞 묶음 1 · 준비 1 · 스킬 0 · 등록 1 · 입력 61 + 결과 10 = 71바이트)" || fail "등록만 한 턴: $r"
+r="$( { U 00:00.000 "q"; C 00:01.000 b Bash '{"command":"bash /p/scripts/model-prompting.sh register --x"}'; C 00:02.000 g Bash '{"command":"cat /p/prompting/g.md | head -150"}'; C 00:03.000 h Bash '{"command":"cat /p/protocols/help/x.md"}'; C 00:04.000 m Bash '{"command":"bash /p/scripts/model-prompting.sh --help"}'; } | (source "$TOOL"; scv_cost_rows) | cut -f3,6,7,8)"
+[[ "$r" == $'3\t1\t1\t1' ]] && ok "셸로 읽은 가이드 · 규약도 준비로 센다 — 등록 스크립트 이름(model-prompting.sh)만으로는 가이드가 아니다" || fail "셸로 읽은 가이드: $r"
+r="$( { U 00:00.000 "q"; C 00:01.000 g Bash '{"command":"bash /p/scripts/model-prompting.sh guide --model m"}'; C 00:02.000 b Bash '{"command":"bash /p/scripts/model-prompting.sh mark --model m; bash /p/scripts/model-prompting.sh register --x"}'; } | (source "$TOOL"; scv_cost_rows) | cut -f2,3,5,8)"
+[[ "$r" == $'2\t2\t1\t1' ]] && ok "가이드 경로를 받는 호출(model-prompting.sh guide)은 도움말 스크립트로 센다 — 읽음 표시와 등록을 묶은 호출은 등록 하나" || fail "가이드 경로 받기: $r"
 r="$( { U 00:00.000 "q"; C 00:01.000 s Skill '{"skill":"x:help"}'; } | sed 's/"timestamp":"[^"]*"/"timestamp":"?"/' | (source "$TOOL"; scv_cost_rows) | cut -f18)"
 [[ "$r" == "-" ]] && ok "시각을 못 읽으면 초는 '-'" || fail "시각 없음: $r"
 

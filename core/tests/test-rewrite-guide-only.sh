@@ -176,8 +176,11 @@ grep -qx 'GUIDE: none' <<<"$o4" && c=$((c + 1)) || echo "      (d) no guides fol
 h="$(hook "$R" "$WORK/profile-noguides.env")"; ! grep -q 'SCV 프롬프트' <<<"$h" && c=$((c + 1)) || echo "      (e) no guides folder → no registration block"
 if [[ $c -eq 5 ]]; then ok "OK [T13] 5/5 common guide for a model with no row"; else fail "[T13] $c/5"; fi
 
-echo "T14. 매 턴 안내 분량 — 등록 블록이 0.87 의 것보다 길지 않다"
-OLD_BLOCK_BYTES=880   # 0.87.4 의 scv_mp_turn_block(on · 모델 m-1 · 목록 없음 · 세션 없음) 출력 크기 — git show v0.87.4 의 함수로 잰 값(2026-11-10)
+echo "T14. 매 턴 안내 분량 — 등록 블록이 정한 한도보다 길지 않다"
+# 한도 1,020B. 0.87.4 의 블록은 880B 였다(2026-11-10). 0.110.0 에서 요청 밖 칸의 보기를 "없음"으로 바꾸고 확인 칸에 숫자 시간을 밝히면서
+# 857B → 1,013B 가 됐다(+156B). 같은 요청 6개로 견주니 되돌려진 등록이 8 → 0, 가이드를 뺀 준비 분량이 7.3 → 4.2 KB 였다 — 턴마다 156B 를 더 싣고
+# 파일을 바꾸는 턴마다 등록 한 번(약 3 KB)을 던다. 이 값보다 길어지면 같은 방법으로 다시 견준 뒤에 올린다.
+OLD_BLOCK_BYTES=1020
 n="$(bash -c 'source "$1"; scv_mp_turn_block on t m-1 x.sh' _ "$LIB" | wc -c | tr -d ' ')"
 if (( n <= OLD_BLOCK_BYTES )); then ok "OK [T14] per-turn block ${n}B ≤ ${OLD_BLOCK_BYTES}B"; else fail "[T14] per-turn block ${n}B > ${OLD_BLOCK_BYTES}B"; fi
 

@@ -521,7 +521,7 @@ case "$cmd" in
     elif (( _haslist )); then
       scv_mp_turn_block "$SWITCH" "$_tok" "$_lm" "$SCRIPT_DIR/model-prompting.sh" "$SKEY"
     fi
-    scv_mp_first_turn_lines "$SWITCH" "$_read" "$_warned" "$_rec"
+    scv_mp_first_turn_lines "$SWITCH" "$_read" "$_warned" "$_rec" "$SCRIPT_DIR/model-prompting.sh" "$_haslist"
     (( _haslist )) && (( ! NO_PRINCIPLE )) && _principle_block   # 기어 턴은 출력을 버린다 — 실었다고 적지 않게 건너뛴다
     if (( _haslist )); then
       _etr="$TRANSCRIPT_ARG"; [[ -n "$_etr" ]] || _etr="$(_first_line "$TRANS_FILE")"
