@@ -175,7 +175,7 @@
 ## How to run
 
 ```bash
-bash core/tests/test-turn-record.sh && bash core/tests/test-install.sh && bash core/tests/test-help-rewrite-only.sh && bash core/tests/test-help-cost.sh
+bash core/tests/test-turn-record.sh && bash core/tests/test-install.sh && bash core/tests/test-help-rewrite-only.sh && bash tests/test-turn-cost.sh
 ```
 
 ## Pass criteria
