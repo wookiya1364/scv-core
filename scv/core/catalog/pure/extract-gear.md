@@ -1,6 +1,6 @@
 # 꺼내기/gear — 글 · JSON · 표에서 값이나 필드를 뽑는다
 
-> 생성물 — 원본은 각 함수 위 주석(역할 · 종류 · 예). 12개.
+> 생성물 — 원본은 각 함수 위 주석(역할 · 종류 · 예). 14개.
 
 ### scv_gear_args_desc
 - 역할: 톱니 사전 글에서 톱니 한 개의 인자 설명들을 꺼낸다 — "- 인자: 이름=기본값 — 설명" 에서 "이름<TAB>설명", 한 줄에 하나(설명이 없으면 빈 설명)
@@ -72,6 +72,14 @@
 - 예: `$'up\ttooth\tpure\ttext\tnumber\t대문자로\t낱말' "up" "out" → "number"`
 - 예: `$'up\ttooth\tpure\ttext\tnumber\t대문자로\t낱말' "upper" "kind" → ""`
 
+### scv_gear_runs_superseded
+- 역할: 같은 기어를 새로 돌릴 때 버릴 옛 멈춤의 표를 고른다 — 실행 줄들에서 기어 이름이 같고 멈춰 있는(confirm · handoff) 것만, 줄마다 표 하나
+- 위치: scripts/lib/gear.sh · @pure · sh
+- 예: `$'aa\tdeploy\tconfirm\t2\t2\t3\t1\nbb\tother\tconfirm\t1\t1\t2\t1\ncc\tdeploy\trun\t-\t1\t3\t-' "deploy" → "aa"`
+- 예: `$'aa\tdeploy\tconfirm\t2\t2\t3\t1\ndd\tdeploy\thandoff\t1\t1\t3\t1' "deploy" → $'aa\ndd'`
+- 예: `$'aa\tdeploy\tconfirm\t2\t2\t3\t1' "other" → ""`
+- 예: `"" "deploy" → ""`
+
 ### scv_gear_sig_name
 - 역할: 기어 글의 in · out 줄 값에서 값의 종류 이름만 꺼낸다 — " — " 뒤의 설명은 뗀다
 - 위치: scripts/lib/gear.sh · @pure · sh
@@ -85,3 +93,11 @@
 - 예: `$'### up\n- 예: "a" → "A"\n- 예: "" → ""\n### low\n- 예: "A" → "a"' "up" → $'"a" → "A"\n"" → ""'`
 - 예: `$'### up \r\n- 예:  "a" → "A" \r' "up" → '"a" → "A"'`
 - 예: `$'### up\n- 역할: x' "up" → ""`
+
+### scv_gear_users
+- 역할: 한 기어를 흐름에 쓰는 다른 기어의 이름을 찾는다 — "기어<TAB>flow 값" 줄들에서 흐름의 단계 이름이 그 기어와 같은 것(자기 자신은 뺀다), 줄마다 이름 하나
+- 위치: scripts/lib/gear.sh · @pure · sh
+- 예: `$'a\tx | b | y\nb\tx | @\nc\tb' "b" → $'a\nc'`
+- 예: `$'a\tx | y\nb\tx' "b" → ""`
+- 예: `$'a\tab | b2' "b" → ""`
+- 예: `"" "b" → ""`

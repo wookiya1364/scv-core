@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>시안 — 기어 칸: 접기 · 멈춘 실행 줄 · 지우기</title>
+<style>
+body{margin:24px;background:#111214;color:#d4d4d4;font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+.cap{font-family:system-ui,sans-serif;font-size:13px;color:#9aa0a6;margin:0}
+.pn{background:#1e1f22;color:#d4d4d4;font-size:13px;line-height:20px;border-radius:12px;padding:12px 14px;margin:6px 0 16px;max-width:680px}
+.pn b{font-weight:500;color:#f0f0f0}
+.dim{color:#8b949e}.yl{color:#e3b341}.rd{color:#f85149}
+.bt{display:inline-block;border:1px solid #555a62;border-radius:5px;padding:0 8px;margin-left:6px;color:#e6e6e6}
+.bt.dn{border-color:#f85149;color:#f85149}
+.rw{display:flex;justify-content:space-between;gap:8px}
+.in{padding-left:18px}
+</style>
+</head>
+<body>
+<p class="cap">① 접은 모습 — 한 줄. 기다리는 실행이 있으면 접혀 있어도 수가 보인다</p>
+<div class="pn">
+  <div class="rw"><span><b>▸ 저장해 둔 일(기어) 3</b> <span class="yl">· 확인 기다림 1</span></span><span class="bt">펼치기</span></div>
+</div>
+<p class="cap">② 펼친 모습 — 멈춘 실행은 어느 기어 · 몇 단계 · 언제인지와 버튼 둘. 기어를 펼치면 지우기</p>
+<div class="pn">
+  <div class="rw"><span><b>▾ 저장해 둔 일(기어) 3</b></span><span class="bt">접기</span></div>
+  <div class="dim">하려는 일을 그냥 말해도 맞는 것을 씁니다</div>
+  <div class="yl">확인 기다림 1</div>
+  <div class="rw in"><span class="yl">sample-deploy · 4단계 앞 · 12분 전</span><span><span class="bt">이어가기</span><span class="bt">버리기</span></span></div>
+  <div class="rw"><span>▾ 지금 폴더를 시험 서버에 올린다</span><span class="bt">실행</span></div>
+  <div class="in dim">(여기에 톱니 한 줄 — gear-flow.html)</div>
+  <div class="in dim">이름 sample-deploy · 받는 값 → 돌려주는 값: server → url</div>
+  <div class="in dim">정할 값 없음</div>
+  <div class="rw in"><span class="dim">이럴 때: 시험 · 서버 · 올리기 …</span><span class="bt dn">지우기</span></div>
+  <div>▸ 숫자 낮추기</div>
+  <div>▸ 내보내기 전 검사</div>
+</div>
+<p class="cap">③ 지우기를 누르면 — 한 번 더 확인. 다른 기어가 쓰고 있으면 지우지 않고 이유를 보인다</p>
+<div class="pn">
+  <div class="rd">sample-deploy 를 지울까요? 기어 글이 지워집니다(톱니는 남음)</div>
+  <div class="rw in"><span class="dim">되돌리기: 저장소 기록에서 되살림(올리지 않은 기어는 되살릴 수 없음)</span><span><span class="bt dn">지우기</span><span class="bt">취소</span></span></div>
+  <div style="height:8px"></div>
+  <div class="dim">— 다른 기어가 쓰고 있을 때 —</div>
+  <div class="rd">지울 수 없음 — release-all 의 흐름이 이 기어를 씁니다</div>
+</div>
+</body>
+</html>
