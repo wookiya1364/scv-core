@@ -1,0 +1,11 @@
+① 가이드 출력을 버린 뒤(모델에게 간 글 0바이트) 읽음 표시:
+   GUIDE_MARK: refused — no record that the guide text reached you in this context (not read yet, cut short, or its output thrown away)
+   NEXT: read in full (already printed in full by this same tool call? then read nothing more), then run this mark command again in a later tool call: <가이드 폴더>/model-a.md <가이드 폴더>/common.md
+
+② 같은 상태에서 등록 — 결과를 마지막 한 줄만 볼 때(| tail -1):
+   NEXT: read in full (already printed in full by this same tool call? then read nothing more), then register again with the same stdin in a later tool call: <가이드 폴더>/model-a.md <가이드 폴더>/common.md
+
+③ 가이드 두 개를 끝까지 읽은 뒤 등록:
+   REGISTERED: turn 77624197 · model vendor-model-a
+   REWRITE: Fix the login bug until the login test passes
+   NOTE: a turn that changes files also registers 'not_asked | - | <work you were about to add that the request did not ask for, or 없음>' and 'verify | - | <the cheapest check · its expected time>' — add them next time.

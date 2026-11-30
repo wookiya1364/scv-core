@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="200" viewBox="0 0 720 200" font-family="-apple-system, sans-serif">
+<rect width="720" height="200" fill="#fcfcfb"/>
+<text x="20" y="34" font-size="17" font-weight="500" fill="#0b0b0b">30 MB 대화 기록 훑기의 CPU 시간 (초)</text>
+<text x="290" y="70" font-size="12" text-anchor="end" fill="#52514e">처음 훑기 · 고치기 전</text>
+<rect x="300" y="56" width="150" height="16" rx="3" fill="#2a78d6"/>
+<text x="458" y="69" font-size="12" fill="#0b0b0b">0.75</text>
+<text x="290" y="96" font-size="12" text-anchor="end" fill="#52514e">처음 훑기 · 고친 뒤</text>
+<rect x="300" y="82" width="152" height="16" rx="3" fill="#2a78d6"/>
+<text x="460" y="95" font-size="12" fill="#0b0b0b">0.76</text>
+<text x="290" y="122" font-size="12" text-anchor="end" fill="#52514e">이어 훑기 · 고치기 전</text>
+<rect x="300" y="108" width="20" height="16" rx="3" fill="#2a78d6"/>
+<text x="328" y="121" font-size="12" fill="#0b0b0b">0.10</text>
+<text x="290" y="148" font-size="12" text-anchor="end" fill="#52514e">이어 훑기 · 고친 뒤</text>
+<rect x="300" y="134" width="28" height="16" rx="3" fill="#2a78d6"/>
+<text x="336" y="147" font-size="12" fill="#0b0b0b">0.14</text>
+<text x="290" y="174" font-size="12" text-anchor="end" fill="#52514e">한도(처음 훑기)=고치기 전의 2배</text>
+<rect x="300" y="160" width="300" height="16" rx="3" fill="#2a78d6"/>
+<text x="608" y="173" font-size="12" fill="#0b0b0b">1.50</text>
+</svg>
