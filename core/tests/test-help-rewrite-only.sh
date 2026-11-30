@@ -105,8 +105,8 @@ done
 [[ -z "$hdr" && ! -e "$R/SHOULD_NOT_EXIST" ]] && ok "T16 도움말 스크립트가 대화 머리 · 보관 목록을 내지 않는다(인자 글은 읽지도 돌리지도 않는다)" || bad "T16 남은 머리:$hdr"
 grep -q '^GUIDE: load' <<<"$C" && grep -q '^GUIDE_FILE: ' <<<"$C" && ! grep -q 'Current project diagnosis' <<<"$C" && [[ "$A" == "GUIDE: none" ]] \
   && ok "T16 요청이 실린 호출은 가이드 줄만 낸다(모델 id 없으면 none)" || bad "T16 --with-context: $(head -3 <<<"$C") / [$A]"
-grep -q '^SCV — Standard' <<<"$H" && grep -qE '^  action:install +First-time setup' <<<"$H" && grep -qE '지금 일의 상태 : action:status' <<<"$H" \
-  && grep -q 'Current project diagnosis' <<<"$H" && [[ "$(grep -cE '^  action:[a-z-]+ ' <<<"$H")" -ge 20 ]] \
+grep -q '^SCV — Standard' <<<"$H" && grep -qE '^  [^ ]*:install +First-time setup' <<<"$H" && grep -qE '지금 일의 상태 : [^ ]*:status' <<<"$H" \
+  && grep -q 'Current project diagnosis' <<<"$H" && [[ "$(grep -cE '^  [^ ]+:[a-z-]+ ' <<<"$H")" -ge 20 ]] \
   && ok "T16 요청 없는 호출: 짧은 안내(소개 · 액션 목록 · 첫 설치 줄 · 갈 곳) + 진단" || bad "T16 안내: $(head -8 <<<"$H")"
 # shellcheck source=/dev/null
 source "$CORE/scripts/lib/help.sh"
