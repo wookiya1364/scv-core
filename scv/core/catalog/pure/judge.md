@@ -1,6 +1,6 @@
 # 판정 — 입력을 보고 예/아니오나 판정 이름 하나를 낸다
 
-> 생성물 — 원본은 각 함수 위 주석(역할 · 종류 · 예). 51개.
+> 생성물 — 원본은 각 함수 위 주석(역할 · 종류 · 예). 50개.
 
 ### cs_next
 - 역할: 지금 값과 명령 인자로 바꿀 값을 고른다 — 인자가 on · off 면 그 값, 비었으면 뒤집기, 그 밖은 빈 값(잘못된 인자)
@@ -117,13 +117,7 @@
 ### scv_hstate_diag
 - 역할: 진단 본문의 해시를 직전과 견줘 "full"(바뀜) 또는 "brief"(같음)와 새 상태를 \x1f 로 이어 낸다
 - 위치: scripts/lib/help-state.sh · @deterministic · sh
-- 예: `$'s1\x1f1\x1f3\x1f\x1f\x1f' "diag text" 09:30 → $'full\x1fs1\x1f1\x1f3\x1f99c262b5b4fbdc2a\x1f09:30\x1f'`
-
-### scv_hstate_protocol_line
-- 역할: 상태와 스위치로 "PROTOCOL: load"(읽어라) 또는 "PROTOCOL: loaded"(이미 읽음)를 정한다
-- 위치: scripts/lib/help-state.sh · @pure · sh
-- 예: `$'s1\x1f1\x1f3' on → "PROTOCOL: loaded"`
-- 예: `$'s1\x1f1\x1f3' off → "PROTOCOL: load"`
+- 예: `$'s1\x1f3\x1f\x1f\x1f' "diag text" 09:30 → $'full\x1fs1\x1f3\x1f99c262b5b4fbdc2a\x1f09:30\x1f'`
 
 ### scv_lang_text_ok
 - 역할: 글이 설정 언어로 쓰였다고 판정되면 1 을 낸다 — 설정 언어 글자가 다섯 개 이상이고 다른 언어 줄이 없을 때

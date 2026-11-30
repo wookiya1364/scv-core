@@ -1,6 +1,6 @@
 # 고르기 — 여럿 중 일부를 골라내거나 순서를 매긴다
 
-> 생성물 — 원본은 각 함수 위 주석(역할 · 종류 · 예). 47개.
+> 생성물 — 원본은 각 함수 위 주석(역할 · 종류 · 예). 44개.
 
 ### attachment_scope_filter
 - 역할: 표준입력 줄들에서 슬러그가 든 줄만 남긴다 — 슬러그가 비면 전부 통과
@@ -79,22 +79,6 @@
 - 역할: 색인 텍스트에서 키가 같은 레코드를 낸다 — 같은 키가 여럿이면 마지막 것
 - 위치: scripts/lib/record-index.sh · @pure · sh
 - 예: `$'decision\tk1\tf.md\t0\t5\tt\ts1\ndecision\tk1\tf.md\t5\t5\tt\ts2' k1 → $'decision\tk1\tf.md\t5\t5\tt\ts2'`
-
-### scv_as_drop_weak
-- 역할: 점수 매긴 줄들에서 두 낱말 이상 맞은 줄이 있으면 하나만 맞은 줄을 버린다
-- 위치: scripts/lib/archive-search.sh · @deterministic · sh
-- 예: `$'2\x1fg1\x1f계획\x1f1\x1fa\n1\x1fg2\x1f결정\x1f2\x1fb' → $'2\x1fg1\x1f계획\x1f1\x1fa'`
-- 예: `$'1\x1fg2\x1f결정\x1f2\x1fb' → $'1\x1fg2\x1f결정\x1f2\x1fb'`
-
-### scv_as_group_best
-- 역할: 점수 매긴 줄들에서 묶음마다 가장 높은 점수 줄 하나만 남기고 점수 내림차순으로 낸다
-- 위치: scripts/lib/archive-search.sh · @deterministic · sh
-- 예: `$'1\x1fg1\x1f계획\x1f1\x1fa\n3\x1fg1\x1f계획\x1f2\x1fb\n2\x1fg2\x1f결정\x1f3\x1fc' → $'3\x1fg1\x1f계획\x1f2\x1fb\n2\x1fg2\x1f결정\x1f3\x1fc'`
-
-### scv_as_score_lines
-- 역할: 훑은 "파일:줄번호:내용" 줄들에 낱말 맞은 수 점수를 매겨 점수 US 묶음 US 종류 US 줄번호 US 대목 줄로 낸다
-- 위치: scripts/lib/archive-search.sh · @deterministic · sh
-- 예: `$'scv/DECISIONS.md:3:login bug fixed' $'login\nbug' → $'2\x1fDECISIONS\x1f결정\x1f3\x1flogin bug fixed'`
 
 ### scv_deck_source_dir
 - 역할: 코어 루트와 설정 값으로 덱 엔진 폴더 경로를 정한다 — 절대 경로나 .. 이 든 설정 값은 거절(2)

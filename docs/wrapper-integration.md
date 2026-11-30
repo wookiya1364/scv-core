@@ -190,7 +190,7 @@ At minimum, wrapper CI should:
 
 1. verify the pinned Core hashes and profile;
 2. regenerate the projection and fail on a diff;
-3. assert all 23 actions exist exactly once;
+3. assert all 24 actions exist exactly once;
 4. run Core's shared regression suite through the wrapper layout;
 5. test adapter-owned update and model-policy behavior;
 6. ensure installed runtime execution performs no Core network fetch;
@@ -238,8 +238,8 @@ an `action:*`) into the committed, author-attributed team journal
 | Template (materialized payload) | Host event | stdin contract |
 |---|---|---|
 | `core/template/hooks/on-user-prompt.sh` | Claude Code: `UserPromptSubmit` · Codex: the equivalent pre-turn / prompt-submitted hook | one JSON object with a `prompt` string field |
-| `core/template/hooks/on-stop.sh` | Claude Code: `Stop` · Codex: the equivalent turn-end / session-end hook | one JSON object with a `transcript_path` field pointing at a JSONL transcript. **v0.51.0+:** if the host also passes `last_assistant_message` (Claude Code does — its docs say the transcript is written asynchronously and may lag), the answer-shape lint reads that field first; without it the template slices the transcript to the current turn (assistant text after the last human prompt entry, retrying briefly) and skips the lint for the turn when nothing has landed yet. Wrappers that can hand over the final message text should. |
-| `core/template/hooks/on-session-start.sh` (v0.47.0+) | Claude Code: `SessionStart` with matcher `compact\|clear\|resume` · Codex: the equivalent context-reset hook, if one exists (none registered today) | one JSON object; an optional `source` string (what reset the context) is quoted in the header; since v0.65.0 an optional `session_id` picks the session whose per-turn state the reset clears |
+| `core/template/hooks/on-stop.sh` | Claude Code: `Stop` · Codex: the equivalent turn-end / session-end hook | one JSON object with a `transcript_path` field pointing at a JSONL transcript. **v0.51.0+:** if the host also passes `last_assistant_message` (Claude Code does — its docs say the transcript is written asynchronously and may lag), the answer-shape lint reads that field first; without it the template slices the transcript to the current turn (assistant text after the last human prompt entry, retrying briefly) and skips the lint for the turn when nothing has landed yet. Wrappers that can hand over the final message text should. The conversation record the hook writes each turn takes its answer text from the same field (same fallback); `session_id` picks the record file. |
+| `core/template/hooks/on-session-start.sh` (v0.47.0+) | Claude Code: `SessionStart` with matcher `compact\|clear\|resume` · Codex: the equivalent context-reset hook, if one exists (none registered today) | one JSON object; an optional `source` string (what reset the context) is quoted in the header; since v0.65.0 an optional `session_id` picks the session whose per-turn state the reset clears; with `session_id`, an optional `transcript_path` lets the hook pair a session opened by a clear with the conversation record file of the session it continues |
 | `core/template/hooks/on-choice-answer.sh` (v0.65.0+) | Claude Code: `PostToolUse` with matcher = the profile's `SCV_CHOICE_TOOL` · Codex: none (no choice tool) | one JSON object; `session_id` is read, and a payload carrying `agent_id` (a subagent) is ignored. Prints nothing, never blocks |
 | `core/template/hooks/on-lang-check.sh` (v0.79.0+) | Claude Code: `PostToolUse` with no matcher (every tool) · Codex: none (no post-tool hook) | one JSON object; `transcript_path` and `session_id` are read, and a payload carrying `agent_id` is ignored. When `SCV_LANG` is korean and text written since the last check has lines in another language, prints one `additionalContext` correction line. Never blocks |
 
@@ -260,14 +260,27 @@ Wrapper requirements:
    missing `jq`/`python3`, un-hydrated project) and write nothing. A wrapper
    that wraps or copies them must not turn hook failure into a session
    failure, and must not register them as blocking hooks.
-   The only files the hooks write outside the journal entries themselves live
-   in `scv/journal/` (ignored by default): the help-state marker
-   (`.help-state`, v0.49.0+), and — v0.50.0+ — the protocol fingerprint
-   (`.help-nonce`, written by `help-state.sh mark`), a one-turn warning the
-   stop hook reserves and the next prompt hook prints and deletes
-   (`.help-warn`), and the per-turn drift log (`.help-drift`). The stop hook
-   never blocks or rewrites an answer: on drift it only flips the marker so the
-   next help call reloads the full protocol.
+   Besides the journal entries, the hooks write per-session marks in
+   `scv/journal/` (ignored by default): the session-state marker
+   (`.help-state`, v0.49.0+ — the turn count, the hash of the last diagnosis
+   and the context fingerprint that the guide-read record is keyed to), a
+   one-turn warning the stop hook reserves and the next prompt hook prints and
+   deletes (`.help-warn`), and the per-turn drift log (`.help-drift`). The stop
+   hook never rewrites an answer: on drift it only reserves that warning, and
+   the turn that carries it gets the per-turn rules text in full again.
+   (Until 0.109.0 the marker also held a `protocol` flag and a `.help-nonce`
+   file, written by `help-state.sh mark` after the model read the full help
+   protocol; that protocol file and the mark are gone.)
+   The stop hook also writes the conversation record: one Turn block per turn,
+   appended to the session's file under `scv/conversations/` through the same
+   redaction filter (`scripts/turn-record.sh`, contract
+   `core/contracts/recording.md`). It needs the answer text — the
+   `last_assistant_message` field of the stop event's input, or a transcript
+   it can read this turn's answer from. Its marks live in `scv/journal/` too
+   (`.help-rec-sessions` — which session writes which file — and
+   `.help-rec-*` in the turn folder). A turn it could not write never blocks:
+   the next prompt hook prints one line once. The session-start hook pairs a
+   session opened by a clear with the file of the session it continues.
 4. **Never bypass redaction.** All journal writes route through
    `journal-append.sh`, whose redaction filter
    (password/token/secret/api-key values, `Bearer` tokens, `AKIA…` keys →
@@ -288,16 +301,21 @@ Wrapper requirements:
      `SCV_PLAIN_LANGUAGE=off` (absent / `on` / any other value = on); since
      0.96.0 it sets no sentence or length count (`SCV_PLAIN_MAX_SENTENCES` is
      no longer read);
-   - the always-on routing block (0.35.0+), unless `SCV_ALWAYS_ON=off`: it
-     instructs the model to route a free-conversation turn through the help
-     action's Mode decision, and never to hijack a turn already running an
-     SCV action;
-   - the preflight diagnosis (0.40.0+), which rides inside the routing block:
-     off when `SCV_ALWAYS_ON=off` or `SCV_FORCE_HELP=off`. It carries the
-     project's current state, so the model need not call an action to look;
+   - the rewrite-and-register block (0.62.0+), unless `SCV_ALWAYS_ON=off` or
+     the host ships no prompting guides: it tells the model to rewrite the
+     turn's message by its prompting guide, register it, and quote it at the
+     top of the answer. Until 0.109.0 a block before it told the model to call
+     the help action first; that block and `SCV_FORCE_HELP` are gone — a
+     person's turn needs one preparation step, the registration;
+   - the preflight diagnosis (0.40.0+): off when `SCV_ALWAYS_ON=off`. It
+     carries the project's current state, so the model need not call an action
+     to look; a turn whose diagnosis equals the last one gets one line instead;
+   - a one-time, one-line notice that names retired setting keys still present
+     in the project's settings file (`SCV_FORCE_HELP`, `SCV_HELP_LOAD_ONCE`,
+     `SCV_HELP_RELOAD_EVERY`, `SCV_HELP_ECHO`); the file is never changed;
    - the delegate block (0.46.0+), only when `SCV_DELEGATE_EFFORT=on` (off by
      default, independent of the other switches, printed right after the
-     routing directive and before the diagnosis): deep questions go to a
+     rewrite-and-register block and before the diagnosis): deep questions go to a
      background investigator agent when the host ships one
      (`agents/scv-investigator.md` in the Claude wrapper), the session's effort
      dial is never touched, and the full report lands in `scv/raw/`;
@@ -329,8 +347,8 @@ Wrapper requirements:
    first prompt's preflight already carries the project state, and printing
    both would pay twice for the same information. The template reads only
    `scv/scv_settings.json` `SCV_RESUME_RECAP` (absent / `on` / any other
-   value = on; only `off` = off), writes nothing except the one-line help-state marker
-   (`scv/journal/.help-state`, v0.49.0+ — the "protocol read once per session" reset), exits `0` on every failure,
+   value = on; only `off` = off), writes nothing except the one-line session-state marker
+   (`scv/journal/.help-state`, v0.49.0+ — the context reset that makes the next turn carry the rules and the guide notice again), exits `0` on every failure,
    and routes the conversation text through the redaction filter before it
    reaches stdout. No line cap — a long active conversation is delivered whole
    (a deliberate product decision; measure and revisit if it hurts).
@@ -457,7 +475,7 @@ difference. Wrappers need no change; SCV never installs, initialises or hooks Gr
 ## 9. Per-model prompting guides (v0.59.0+, optional)
 
 Each model family publishes its own prompting guide. A wrapper may ship offline copies of the
-official guides for the models its host runs, and the help action then makes the answering
+official guides for the models its host runs, and the per-turn hook then makes the answering
 model read the guide for itself (once per model per context) and rewrite each request against
 it, asking one Socratic question only when a gap cannot be filled from the conversation or the
 repository (`core/protocols/help/prompt-refine.md`). Core never carries a guide or a model name
@@ -483,7 +501,7 @@ repository (`core/protocols/help/prompt-refine.md`). Core never carries a guide 
    `<plugin>/vendor/scv-core/core/scripts/help.sh`, so its value is `../../../prompting`. 0.59.0 shipped
    the Claude wrapper with the vendored-core form and every real turn answered `GUIDE: none` — test the
    resolution from the path the host actually executes, not from the vendored copy.
-4. **Tell the model its id where the host does not.** The help protocol asks the model to pass the
+4. **Tell the model its id where the host does not.** The register command (and the help protocol) asks the model to pass the
    exact model id its system prompt names; a host whose system prompt does not name it should say,
    in its runtime reference, where the model can read it.
 
@@ -495,13 +513,17 @@ counts per model.
 Since v0.60.0 the Stop hook also **judges the result** — no wrapper change is needed. On a turn where
 help printed `GUIDE: load`, it gives the exact read-mark command (`GUIDE_MARK_CMD:`) and leaves a turn
 record (`scv/journal/.help-guide-turn`); the Stop hook (`model-prompting.sh stop`) then warns on the next
-turn, through the same `.help-warn` channel as the fingerprint echo, when the mark is missing (and the
+turn, through the `.help-warn` channel, when the mark is missing (and the
 next help prints `load` again), or when the turn's conversation block carries a rewritten-request
 paragraph but the answer shows no `>` quote. Each verdict is one line in `.help-drift`. Since v0.60.1 the
 unread warning carries the exact guide paths and read-mark command help printed that turn, and a context
 reset (resume · compaction · clear) keeps the guide warning block while dropping the others. Since v0.61.0
-the prompt hook also tells the model, on the first turn of a new context, to read the guides help last
-resolved (`scv/journal/.help-guide-last`) before answering — hook input carries no model id.
+the prompt hook also tells the model, on the first turn of a new context, to read the guides last
+resolved (`scv/journal/.help-guide-last`) before answering — hook input carries no model id. Help is no
+longer called every turn, so the register command keeps that record current: it stores the model id it was
+given, and when that model's guide is unread in this context it prints the same `GUIDE:` lines after its
+`REGISTERED:` / `REWRITE:` lines. The read mark (`model-prompting.sh mark`) creates the context fingerprint
+when there is none.
 
 **Registration (v0.62.0+; requirement checklists removed in 0.88.0).** When the guides folder has an
 `INDEX.tsv` with at least one guide row, every user message — however short — is rewritten by the answering
@@ -545,10 +567,11 @@ transcript), the registration check keeps the earlier rule while continuing.
   the host's choice tool returns the user's answer (Claude Code: `PostToolUse`, matcher = the
   `SCV_CHOICE_TOOL` name). The next editor write is refused until the model registers again —
   `register --keep` when the scope is unchanged. A host without a choice tool registers nothing.
-- *Help first (v0.80.0+).* Register `guard.sh` with `SCV_GUARD_MODE=gate-any` on every tool the host can
-  gate (Claude Code: `PreToolUse` with no matcher; Codex: the shell and patch matchers it already gates), and
-  pass `SCV_HELP_FIRST_ALLOW` — a regex of host tool names allowed before help (a plan-list or tool-search tool).
-  Until the person's turn calls help, every other tool is refused (`core/contracts/guard.md` Rule H).
+- *Every-tool rules (v0.80.0+).* Register `guard.sh` with `SCV_GUARD_MODE=gate-any` on every tool the host can
+  gate (Claude Code: `PreToolUse` with no matcher; Codex: the shell and patch matchers it already gates). The mode
+  carries the rules that look at a tool call itself (`core/contracts/guard.md` Rules S, Q and W). It was introduced
+  for "help first" (Rule H), which is removed: no tool is refused for a missing help call any more, and
+  `SCV_HELP_FIRST_ALLOW` — the regex of tool names that rule let through — may stay in a hook entry but is ignored.
 - *Language correction (v0.79.0+).* Register `on-lang-check.sh` for the event that fires after every
   tool call and accepts extra context for the model (Claude Code: `PostToolUse`, no matcher). With
   `SCV_LANG=korean`, progress text that drifts into another language is corrected inside the turn;
