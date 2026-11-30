@@ -567,6 +567,13 @@ transcript), the registration check keeps the earlier rule while continuing.
   the host's choice tool returns the user's answer (Claude Code: `PostToolUse`, matcher = the
   `SCV_CHOICE_TOOL` name). The next editor write is refused until the model registers again —
   `register --keep` when the scope is unchanged. A host without a choice tool registers nothing.
+- *The guide counts as read only when its text reached the model (v0.111.0+).* Where the session's transcript
+  is a JSONL file of `assistant` / `user` lines (tool calls carry an `id`, results a `tool_use_id`), "read" is
+  decided from it: after the last compaction boundary, the results of the tool calls that name a guide file must
+  add up to 90% of that file's size. A mark command alone no longer makes a guide read. With no such record, `mark`
+  and `register` are refused — the last line of the refusal names the files to read — and the next turn's text
+  carries the guide notice again. A host whose transcript has another shape keeps the earlier rule (the mark
+  decides); nothing changes for it and no wrapper change is needed.
 - *Every-tool rules (v0.80.0+).* Register `guard.sh` with `SCV_GUARD_MODE=gate-any` on every tool the host can
   gate (Claude Code: `PreToolUse` with no matcher; Codex: the shell and patch matchers it already gates). The mode
   carries the rules that look at a tool call itself (`core/contracts/guard.md` Rules S, Q and W). It was introduced

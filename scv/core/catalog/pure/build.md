@@ -1,6 +1,6 @@
 # 조립 — 조각을 받아 정해진 모양의 글을 만든다 — 줄 · 표 · 메시지
 
-> 생성물 — 원본은 각 함수 위 주석(역할 · 종류 · 예). 57개.
+> 생성물 — 원본은 각 함수 위 주석(역할 · 종류 · 예). 58개.
 
 ### env_settings_unset_args
 - 역할: SCV_ENV_LOADED_KEYS 의 키마다 "-u 키" 두 줄을 내 env 명령에 넘길 인자를 만든다(환경변수 필요)
@@ -179,6 +179,12 @@
 - 예: `load k1 m.md c.md 5 90 "" "" → $'GUIDE: load k1\nGUIDE_FILE: m.md\nGUIDE_FILE: c.md\n'`
 - 예: `loaded k1 "" "" 100 90 r.sh "" → $'GUIDE: loaded k1\nGUIDE_STALE: 100 days old (limit 90) — refresh: bash "r.sh"\n'`
 - 예: `none → $'GUIDE: none\n'`
+
+### scv_mp_guide_refuse_lines
+- 역할: 가이드를 읽지 않은 표시 · 등록을 거절하는 글을 만든다 — 마지막 한 줄에 읽을 파일과 다음 할 일을 담는다
+- 위치: scripts/lib/model-prompting.sh · @pure · sh
+- 예: `mark /g/a.md → $'GUIDE_MARK: refused — no record that the guide text reached you in this context (not read yet, cut short, or its output thrown away)\nNEXT: read in full (already printed in full by this same tool call? then read nothing more), then run this mark command again in a later tool call: /g/a.md'`
+- 예: `register "" → ""`
 
 ### scv_mp_guides_candidates
 - 역할: 가이드 폴더 후보 경로들을 한 줄씩 낸다(절대 경로면 하나, 상대면 위로 세 단계까지)
