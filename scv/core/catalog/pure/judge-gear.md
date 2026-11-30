@@ -1,6 +1,19 @@
 # 판정/gear — 입력을 보고 예/아니오나 판정 이름 하나를 낸다
 
-> 생성물 — 원본은 각 함수 위 주석(역할 · 종류 · 예). 15개.
+> 생성물 — 원본은 각 함수 위 주석(역할 · 종류 · 예). 18개.
+
+### scv_gear_answer_effect
+- 역할: 기어 확인 물음의 답을 할 일로 바꾼다 — '실행'이면 확인으로 적기(confirm), 거절하는 답이면 그 실행을 끝내기(end), 그 밖의 글(되물음 등)이면 그대로 둠(keep)
+- 위치: scripts/lib/gear.sh · @pure · sh
+- 예: `"실행" → "confirm"`
+- 예: `"실행 (Recommended)" → "confirm"`
+- 예: `"실행하지 않음" → "end"`
+- 예: `"실행하지 않음 (추천)" → "end"`
+- 예: `"취소" → "end"`
+- 예: `"Do not run" → "end"`
+- 예: `"Cancel" → "end"`
+- 예: `"이게 뭐 하는 단계야?" → "keep"`
+- 예: `"" → "keep"`
 
 ### scv_gear_arg_name_ok
 - 역할: 인자 이름이 쓸 수 있는 모양인지 가린다 — 영문 소문자로 시작, 영문 소문자 · 숫자 · 밑줄, 32자까지. _proxy 로 끝나는 이름은 이미 뜻이 있는 환경 변수라 못 쓴다
@@ -86,6 +99,16 @@
 - 예: `$'awk \'$1 > 3\' | sort 2>/dev/null' → ""`
 - 예: `$'mv a b\neval "$(cat)"\ndate +%s' → $'1\tmv\n2\teval\n3\tdate'`
 
+### scv_gear_remove_gate
+- 역할: 기어를 지워도 되는지 정한다 — 이름이 쓸 수 있는 모양이고, 사전의 종류가 gear 이고, 그 기어를 쓰는 기어가 없고, 살아 있는 실행이 없으면 pass. 아니면 거절 까닭 한 줄
+- 위치: scripts/lib/gear.sh · @pure · sh
+- 예: `"deploy" "gear" "" "" → "pass"`
+- 예: `"deploy" "tooth" "" "" → "지울 수 없음 — deploy 는 톱니입니다(기어만 지웁니다)"`
+- 예: `"deploy" "" "" "" → "지울 수 없음 — 사전에 없는 기어: deploy"`
+- 예: `"deploy" "gear" $'all\nnightly' "" → "지울 수 없음 — all · nightly 의 흐름이 이 기어를 씁니다"`
+- 예: `"deploy" "gear" "" "ab12cd34" → "지울 수 없음 — 돌고 있거나 멈춰 있는 실행이 있습니다(ab12cd34)"`
+- 예: `"../x" "gear" "" "" → "지울 수 없음 — 쓸 수 없는 이름"`
+
 ### scv_gear_request_keep
 - 역할: 쌓을 요청인지 가른다 — 자동 턴 · 명령으로 시작하는 글 · 기어를 돌리라는 줄이 붙은 글 · 짧은 글은 뺀다
 - 위치: scripts/lib/gear.sh · @deterministic · sh
@@ -102,6 +125,15 @@
 - 예: `$'cat\n\nrm -rf build' → $'3\trm'`
 - 예: `$'git -C . push\n/usr/bin/curl -s x\nfind . -name x -delete' → $'1\tgit push\n2\tcurl\n3\tfind -delete'`
 - 예: `$'# curl 을 쓰지 않는다\ncat' → ""`
+
+### scv_gear_run_stale
+- 역할: 멈춘 실행이 한도를 넘겨 오래됐는지 가린다 — 지금과 멈춘 때(초)의 차이가 한도(초) 이상이면 yes. 멈춘 때나 지금을 모르면 no
+- 위치: scripts/lib/gear.sh · @pure · sh
+- 예: `"1000" "87400" "86400" → "yes"`
+- 예: `"1000" "87399" "86400" → "no"`
+- 예: `"-" "87400" "86400" → "no"`
+- 예: `"" "87400" "86400" → "no"`
+- 예: `"1000" "" "86400" → "no"`
 
 ### scv_gear_sig_check
 - 역할: 기어에 적은 받는 값 · 돌려주는 값의 이름을 첫 톱니 · 끝 톱니의 이름과 맞춰 본다 — 다르면 오류 줄(어느 쪽이든 비었거나 * 이면 보지 않는다)
