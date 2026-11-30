@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="250" viewBox="0 0 760 250" font-family="-apple-system, 'Apple SD Gothic Neo', sans-serif">
+<rect width="760" height="250" fill="#161616"/>
+<text x="24" y="34" fill="#e6e6e6" font-size="16" font-weight="600">시험 결과 — 고치기 전과 뒤 (2026-11-30)</text>
+<g font-size="13" fill="#bdbdbd">
+<text x="24" y="74">모드 시험 · 고치기 전</text><rect x="210" y="60" width="345" height="18" rx="3" fill="#3fb950"/><text x="565" y="74" fill="#e6e6e6">345개 · 실패 0</text>
+<text x="24" y="104">모드 시험 · 고친 뒤</text><rect x="210" y="90" width="362" height="18" rx="3" fill="#3fb950"/><text x="582" y="104" fill="#e6e6e6">362개 · 실패 0 (새 시험 17)</text>
+<text x="24" y="134">본체 붙이기 시험</text><rect x="210" y="120" width="60" height="18" rx="3" fill="#3fb950"/><text x="280" y="134" fill="#e6e6e6">모두 통과 (새 시험 2)</text>
+<text x="24" y="164">본체 실행 흐름 시험</text><rect x="210" y="150" width="320" height="18" rx="3" fill="#3fb950"/><text x="540" y="164" fill="#e6e6e6">968개 · 실패 0</text>
+<text x="24" y="194">타입 오류 수</text><text x="210" y="194" fill="#e6e6e6">고치기 전 10개 → 고친 뒤 10개 (새로 생긴 것 없음)</text>
+<text x="24" y="224">순수 함수 사전</text><text x="210" y="224" fill="#e6e6e6">함수 488개 · 예시 전부 맞음 · 사전 최신</text>
+</g></svg>
