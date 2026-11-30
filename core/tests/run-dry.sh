@@ -13,6 +13,7 @@ if [[ -d "$STANDARD_ROOT/vendor/scv-core/core" ]]; then
   CORE_PAYLOAD_ROOT="$STANDARD_ROOT/vendor/scv-core/core"
 fi
 PROTOCOL_ROOT="$STANDARD_ROOT/protocols"
+CONTRACT_ROOT="$CORE_PAYLOAD_ROOT/contracts"
 # Exported so heredoc-spawned subshells can locate sibling scripts/libs without
 # hardcoding an absolute path.
 export STANDARD_ROOT
@@ -3316,7 +3317,7 @@ assert_contains "$HELP_SCRIPT" 'model-prompting.sh" guide --model'
 assert_contains "$HELP_CMD" 'protocols/help/prompt-refine.md'
 
 # 기록 파일의 자리와 이름 꼴은 기록 계약 한 곳에 있다(프로토콜은 다시 적지 않는다).
-assert_contains "$PROTOCOL_ROOT/../contracts/recording.md" 'scv/conversations/<YYYYMMDD-HHMMSS>-'
+assert_contains "$CONTRACT_ROOT/recording.md" 'scv/conversations/<YYYYMMDD-HHMMSS>-'
 
 # .gitignore — the legacy /scv/.conversations/ ignore is GONE (v0.22.0:
 # conversations are committed). See [17] for the full persistence-switch asserts.
@@ -3796,7 +3797,7 @@ if grep -lF "Detail is not owed up front" "$PROTOCOL_ROOT"/*.md >/dev/null 2>&1;
 else
   pass "plain-language: old coaching body replaced by the answer shape"
 fi
-assert_contains "$PROTOCOL_ROOT/../contracts/writing.md" "one question per turn"
+assert_contains "$CONTRACT_ROOT/writing.md" "one question per turn"
 # 0.78.0+: the answer shape asks for no example — writing.md has none, so no protocol may require one.
 if grep -lF "one example from the" "$PROTOCOL_ROOT"/*.md >/dev/null 2>&1; then
   fail "plain-language: a protocol still requires one example (writing.md has no such rule)"

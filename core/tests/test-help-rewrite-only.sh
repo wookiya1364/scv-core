@@ -56,7 +56,7 @@ denied() { [[ "$1" == *'"permissionDecision":"deny"'* ]]; }
 diag_of() { awk '/^\[SCV preflight\]/{f=1} f' <<<"$1"; }   # 매 턴 글에서 표시줄부터 끝까지(진단)
 READ='{"tool_name":"Read","tool_input":{"file_path":"a.txt"}}'
 BASH_LS='{"tool_name":"Bash","tool_input":{"command":"ls"}}'
-INSTALL_RE='action:install([^-]|$)'
+INSTALL_RE=':install([^-]|$)'   # 명령 이름 머리는 호스트마다 다르다 — 머리 뒤의 글만 본다
 
 # ---------- T15 — 수화되지 않은 프로젝트의 안내는 한 줄 ----------
 R="$(new_repo t15)"; O="$(turn "$R" "로그인 버그를 고쳐 줘")"; D="$(diag_of "$O")"
@@ -73,13 +73,14 @@ if [[ "$(grep -c . <<<"$reco")" == 1 && "$(grep -cE "$INSTALL_RE" <<<"$reco")" =
 else bad "T15 직접: $reco"; fi
 # shellcheck source=/dev/null
 source "$CORE/scripts/lib/install.sh"
-[[ "$(scv_first_run_line 0)" == *"action:install once"* && -z "$(scv_first_run_line 1)" && "$(scv_first_run_line 0 | grep -c .)" == 1 ]] \
+[[ "$(scv_first_run_line 0)" == *":install once"* && -z "$(scv_first_run_line 1)" && "$(scv_first_run_line 0 | grep -c .)" == 1 ]] \
   && ok "T15 순수 함수: 수화 안 됨 → 한 줄 · 수화됨 → 빈 값" || bad "T15 scv_first_run_line"
 
 # ---------- T16 — 도움말 본문은 재작성만 ----------
 HELP_MD="$CORE/protocols/help.md"; n="$(wc -c < "$HELP_MD" | tr -d ' ')"
 # 원본은 2,000바이트. 호스트에 맞게 펼친 사본(인자 자리표시가 호스트의 글로 바뀐 것)은 그 글만큼 길어 2,600 으로 본다.
-cap=2000; grep -qF '{{SCV_HOST_ARGUMENT_CONTEXT}}' "$HELP_MD" || cap=2600
+PH='{{SCV_HOST_'; PH+='ARGUMENT_CONTEXT}}'   # 자리표시 글을 둘로 나눠 적는다 — 펼친 사본에서 이 줄까지 바뀌지 않게
+cap=2000; grep -qF "$PH" "$HELP_MD" || cap=2600
 (( n <= cap )) && ok "T16 도움말 본문 ${n}B ≤ ${cap}B" || bad "T16 도움말 본문 ${n}B > ${cap}B"
 left=""; for f in full hydrate archive-search promote-handoff legacy-migration language-setup; do [[ -e "$CORE/protocols/help/$f.md" ]] && left+=" $f"; done
 others="$(find "$CORE/protocols/help" -type f ! -name 'prompt-refine.md' 2>/dev/null | wc -l | tr -d ' ')"

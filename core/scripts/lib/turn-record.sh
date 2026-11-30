@@ -31,7 +31,7 @@ scv_rec_turn_kind() {
 # 예: on "버튼 추가해 줘" "action:" → "1"
 # 예: "" "버튼 추가해 줘" "action:" → "1"
 # 예: off "버튼 추가해 줘" "action:" → "0"
-# 예: off 'action:help "환불 버튼"' "action:" → "1"
+# 예: off 'x:help "환불 버튼"' "x:" → "1"
 # 예: off "" "action:" → "0"
 # 예: off "아무 글" "" → "0"
 # <SCV_ALWAYS_ON 값(off 만 끔)> <사용자 글> <이 호스트의 액션 이름 머리(예: "action:")> → 1 | 0.

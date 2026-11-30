@@ -311,7 +311,9 @@ F="$(conv1 "$R")"
 R="$(new_repo x3 '{"SCV_ALWAYS_ON":"off"}')"; TR="$WORK/x3.jsonl"
 turn "$R" so "$TR" "그냥 하는 말" "" "그냥 하는 답"
 eq "끈 프로젝트: 일반 대화는 적지 않는다" "$(convs "$R")" 0
-turn "$R" so "$TR" 'action:help "환불 버튼"' "" "도움말 답"
+# 명령 이름 머리는 호스트 설명 파일에서 읽는다 — 호스트에 맞게 펼친 사본에서는 그 머리가 다르다.
+ACT_PRE="$(sed -n 's/^SCV_ACTION_TEMPLATE=//p' "$SCV_HOST_PROFILE" | tail -n 1)"; ACT_PRE="${ACT_PRE%%\{action\}*}"
+turn "$R" so "$TR" "${ACT_PRE}help \"환불 버튼\"" "" "도움말 답"
 eq "끈 프로젝트: SCV 액션을 친 턴은 적는다" "$(blocks "$(conv1 "$R")")" 1
 # 턴 검사를 끈 프로젝트(SCV_TURN_PLAN_CHECK=off): 사용자 글을 대화 기록 파일에서 읽는다
 R="$(new_repo x4 '{"SCV_TURN_PLAN_CHECK":"off"}')"; TR="$WORK/x4.jsonl"
