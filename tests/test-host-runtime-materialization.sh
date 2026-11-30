@@ -56,7 +56,10 @@ exercise_profile() {
   output="$(cd "$project" && bash "$core/scripts/help.sh")"
   after="$(tree_snapshot "$project")"
   [[ "$before" == "$after" ]]
-  grep -qF "ARG_CONVERSATION:" <<< "$output"
+  # No request: the short overview and the diagnosis. The old conversation header is gone.
+  grep -qF "SCV — Standard · Cowork · Verify" <<< "$output"
+  grep -qF "Current project diagnosis" <<< "$output"
+  ! grep -qE '^(ARG_CONTEXT|ARG_CONVERSATION|UNFINISHED_CONVERSATIONS|LEGACY_CONVERSATIONS|PROTOCOL):' <<< "$output"
   grep -qF "$expected_action" <<< "$output"
 
   arguments=(
@@ -72,7 +75,8 @@ exercise_profile() {
       echo "$host help mutated a legacy-only project for argument: $argument" >&2
       return 1
     }
-    grep -qF "ARG_CONTEXT: provided" <<< "$output"
+    # A request came with the call: only the guide line, and the text is neither read nor echoed.
+    [[ "$output" == "GUIDE: none" ]]
     [[ ! -e "$project/SHOULD_NOT_EXIST" ]]
     [[ ! -e "$project/scv/.conversations" ]]
   done
@@ -131,7 +135,7 @@ CLAUDE_OUTPUT="$(
 )"
 CLAUDE_AFTER="$(tree_snapshot "$CLAUDE_PROJECT")"
 [[ "$CLAUDE_BEFORE" == "$CLAUDE_AFTER" ]]
-grep -qF 'ARG_CONTEXT: provided' <<< "$CLAUDE_OUTPUT"
+[[ "$CLAUDE_OUTPUT" == "GUIDE: none" ]]
 [[ ! -e "$CLAUDE_PROJECT/CLAUDE_INJECTION" ]]
 [[ ! -e "$CLAUDE_PROJECT/CLAUDE_BACKTICK" ]]
 

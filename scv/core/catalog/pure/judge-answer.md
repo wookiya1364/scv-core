@@ -1,6 +1,6 @@
 # 판정/answer — 답 · 메시지 글을 보고 판정한다 — 표가 있나, 묻는 글인가, 확인인가
 
-> 생성물 — 원본은 각 함수 위 주석(역할 · 종류 · 예). 31개.
+> 생성물 — 원본은 각 함수 위 주석(역할 · 종류 · 예). 29개.
 
 ### _scv_choice_blank
 - 역할: 줄이 빈 줄(ASCII 공백 · NBSP · 전각 공백뿐)이면 성공(0), 아니면 실패(1)로 알린다
@@ -29,15 +29,6 @@
 - 예: `$'결론이다.\n\n> **다시 쓴 요청**: x\n' → "rewrite-not-top"`
 - 예: `$'**주제**\n\n결론임.\n\n- 첫 문장임. 그래서 둘째 문장임.\n  이어 쓴 셋째 문장임.\n' 2 "" 6 → ""`
 
-### scv_as_kind_of
-- 역할: 파일 경로 모양만 보고 기록의 종류(계획 · 검사 · 대화 · 결정 · 기타 …)를 정한다
-- 위치: scripts/lib/archive-search.sh · @pure · sh
-- 예: `scv/archive/x/PLAN.md → "계획"`
-- 예: `scv/archive/x/WRAPUP.md → "마무리 보고"`
-- 예: `scv/conversations/a.md → "대화"`
-- 예: `scv/DECISIONS.md → "결정"`
-- 예: `README.md → "기타"`
-
 ### scv_asks_in_text
 - 역할: 답이 사용자에게 글로 고르게 하거나 묻는 꼴로 끝나면 1, 아니면 0 을 낸다
 - 위치: scripts/lib/choices.sh · @pure · sh
@@ -50,13 +41,6 @@
 - 위치: scripts/lib/choices.sh · @pure · sh
 - 예: `" 추천은 A입니다." → "1"`
 - 예: `"네, 그렇습니다." → "0"`
-
-### scv_echo_check
-- 역할: 이번 턴 기록의 지문과 표식 지문을 견줘 skip | ok | missing | mismatch 중 하나를 낸다
-- 위치: scripts/lib/help-state.sh · @pure · sh
-- 예: `abc abc 1 yes → "ok"`
-- 예: `"" abc 1 yes → "missing"`
-- 예: `abc abc 0 yes → "skip"`
 
 ### scv_finish_check
 - 역할: 찾은 칸 · 근거 목록 · 실패를 못 본 시험으로 끝 보고의 문제(빠진 줄 · 이유 없는 없음 · 근거 없는 확인 · 안 밝힌 시험)를 낸다

@@ -1,6 +1,6 @@
 # 변환 — 한 표기를 다른 표기로 바꾼다 — 경로 · 날짜 · 단위 · 인코딩
 
-> 생성물 — 원본은 각 함수 위 주석(역할 · 종류 · 예). 42개.
+> 생성물 — 원본은 각 함수 위 주석(역할 · 종류 · 예). 38개.
 
 ### below_raw_root
 - 역할: 경로에서 원자료 폴더 뿌리까지를 떼어 낸다 — 뿌리 아래 마디만 연결 검사를 하려고
@@ -35,21 +35,6 @@
 - 예: `3 → "3000"`
 - 예: `- → "" [1]`
 
-### scv_as_group_of
-- 역할: 파일 경로에서 묶음 이름을 낸다 — 보관된 계획의 네 문서는 폴더 이름 하나로 합친다
-- 위치: scripts/lib/archive-search.sh · @pure · sh
-- 예: `scv/archive/20260101-a-x/PLAN.md → "20260101-a-x"`
-- 예: `scv/archive/20260101-a-x/TESTS.md → "20260101-a-x"`
-- 예: `scv/DECISIONS.md → "DECISIONS"`
-
-### scv_as_wrapup_lines
-- 역할: 마무리 보고의 칸 줄들을 훑은 줄 모양("파일:묶음 번호:값")으로 바꾼다 — 묶음 제목 · 빈 값 · 채울 자리 표시(TODO)는 버리고 값만 남긴다
-- 위치: scripts/lib/archive-search.sh · @deterministic · sh
-- 예: `$'\x1fa/WRAPUP.md\n1\t#\t문제\n1\t상황\t수달이 느리다\n7\t배운 것\t' → "a/WRAPUP.md:1:수달이 느리다"`
-- 예: `$'\x1fa/WRAPUP.md\n2\t-\t해당 없음 — 새 기능' → "a/WRAPUP.md:2:해당 없음 — 새 기능"`
-- 예: `$'1\t상황\t파일 이름 줄이 없다' → ""`
-- 예: `"" → ""`
-
 ### scv_card_rows
 - 역할: "이름=값" 줄들을 읽어 가장 큰 값에 맞춘 막대 길이를 붙인다 — 줄마다 "이름<탭>값<탭>길이". 값이 숫자가 아닌 줄과 빈 줄은 뺀다
 - 위치: scripts/lib/evidence-card.sh · @pure · sh
@@ -71,17 +56,19 @@
 - 예: `"./a/b/../c.md" → "a/c.md"`
 - 예: `"a/./b//c" → "a/b/c"`
 
-### scv_hstate_mark
-- 역할: 상태를 "규약을 읽었다"(protocol=1)로 바꾸고, 새 지문을 주면 그것으로 갈아 끼운다
+### scv_hstate_advance
+- 역할: 상태 · 세션 번호 · 사건(prompt|reset)으로 다음 상태를 낸다 — 턴 수를 세고, 맥락이 바뀌면 지문을 비운다
 - 위치: scripts/lib/help-state.sh · @pure · sh
-- 예: `$'s1\x1f0\x1f3\x1fab12\x1f09:30\x1f' cafe0000 → $'s1\x1f1\x1f3\x1fab12\x1f09:30\x1fcafe0000'`
+- 예: `$'s1\x1f3\x1fab12\x1f09:30\x1fdeadbeef' s1 prompt → $'s1\x1f4\x1fab12\x1f09:30\x1fdeadbeef'`
+- 예: `$'s1\x1f3\x1fab12\x1f09:30\x1fdeadbeef' s2 prompt → $'s2\x1f1\x1f\x1f\x1f'`
+- 예: `$'s1\x1f3\x1fab12\x1f09:30\x1fdeadbeef' s1 reset → $'s1\x1f3\x1fab12\x1f09:30\x1f'`
+- 예: `$'s1\x1f3\x1fab12\x1f09:30\x1fdeadbeef' "" prompt → $'s1\x1f4\x1fab12\x1f09:30\x1fdeadbeef'`
 
-### scv_hstate_reload
-- 역할: 상태 · 세션 번호 · 사건(prompt|reset) · N 으로 규약 재읽기 여부를 반영한 새 상태를 낸다
+### scv_hstate_with_nonce
+- 역할: 상태에 맥락 지문이 없을 때만 새 지문을 끼운다(있으면 그대로)
 - 위치: scripts/lib/help-state.sh · @pure · sh
-- 예: `$'s1\x1f1\x1f3\x1fab12\x1f09:30\x1fdeadbeef' s1 prompt 0 → $'s1\x1f1\x1f4\x1fab12\x1f09:30\x1fdeadbeef'`
-- 예: `$'s1\x1f1\x1f3\x1fab12\x1f09:30\x1fdeadbeef' s2 prompt 0 → $'s2\x1f0\x1f1\x1f\x1f\x1f'`
-- 예: `$'s1\x1f1\x1f3\x1fab12\x1f09:30\x1fdeadbeef' s1 reset 0 → $'s1\x1f0\x1f3\x1fab12\x1f09:30\x1f'`
+- 예: `$'s1\x1f3\x1fab12\x1f09:30\x1f' cafe0000 → $'s1\x1f3\x1fab12\x1f09:30\x1fcafe0000'`
+- 예: `$'s1\x1f3\x1fab12\x1f09:30\x1fdeadbeef' cafe0000 → $'s1\x1f3\x1fab12\x1f09:30\x1fdeadbeef'`
 
 ### scv_mp_effort_state_next
 - 역할: 물은 조건 파일 글에서 이 조건의 줄을 새 상태로 바꿔 낸다 — shown 은 실은 횟수를 하나 올리고, asked 는 '물었다'로 올린다(줄은 50개까지)
@@ -104,18 +91,6 @@
 - 예: `ko → "korean"`
 - 예: `"" → "english"`
 - 예: `FR → "fr"`
-
-### scv_mp_restamp
-- 역할: 읽음 기록의 옛 지문을 새 지문으로 바꾼 줄을 낸다(옛 지문이 다르면 빈 값)
-- 위치: scripts/lib/model-prompting.sh · @pure · sh
-- 예: `$'old\x1fm' old new → $'new\x1fm'`
-- 예: `$'zzz\x1fm' old new → ""`
-
-### scv_mp_turn_restamp
-- 역할: 이번 턴 기록의 옛 지문을 새 지문으로 바꾼 줄을 낸다(맞지 않으면 빈 값)
-- 위치: scripts/lib/model-prompting.sh · @pure · sh
-- 예: `$'old\x1fm\x1fload\x1fk' old new → $'new\x1fm\x1fload\x1fk'`
-- 예: `$'zz\x1fm\x1fload\x1fk' old new → ""`
 
 ### scv_mx_civil_to_minutes
 - 역할: "YYYY-MM-DD HH:MM" 을 1970-01-01 00:00 기준 분 수로 바꾼다 (형식이 아니면 빈 값)

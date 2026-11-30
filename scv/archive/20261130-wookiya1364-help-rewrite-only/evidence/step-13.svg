@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="400" viewBox="0 0 720 400" font-family="-apple-system, 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif">
+  <title>실제 세션에서 본 것 — 다시 불러온 뒤와 대화를 비운 뒤 (2026-11-30)</title>
+  <desc>가이드를 이미 읽은 턴은 준비 호출 1번(고치기 전 2~4번). 대화를 비운 뒤 일을 시키는 첫 턴은 준비 호출 4번, 가이드를 뺀 분량 3.0 KB, 되돌려진 등록 0번. 턴 블록 24개가 모델의 기록 명령 0번으로 적혔고, 비운 뒤 24번 턴이 같은 파일에 이어졌다.</desc>
+  <rect width="720" height="400" fill="#ffffff"/>
+  <text x="24" y="34" font-size="17" font-weight="600" fill="#1f2328">실제 세션에서 본 것 — 다시 불러온 뒤와 대화를 비운 뒤 (2026-11-30)</text>
+  <rect x="24" y="50" width="12" height="12" rx="2" fill="#9aa4b2"/><text x="42" y="61" font-size="12" fill="#57606a">고치기 전</text>
+  <rect x="120" y="50" width="12" height="12" rx="2" fill="#0f6e56"/><text x="138" y="61" font-size="12" fill="#57606a">고친 뒤</text>
+
+  <text x="24" y="100" font-size="14" font-weight="600" fill="#1f2328">가이드를 이미 읽은 턴의 준비 호출</text>
+  <rect x="24" y="110" width="270" height="18" rx="3" fill="#9aa4b2"/><text x="302" y="124" font-size="13" fill="#1f2328">2~4번 (직전 네 턴)</text>
+  <rect x="24" y="132" width="90" height="18" rx="3" fill="#0f6e56"/><text x="122" y="146" font-size="13" fill="#1f2328">1번 · 1.6 KB (등록 하나)</text>
+
+  <text x="24" y="188" font-size="14" font-weight="600" fill="#1f2328">대화를 비운 뒤 일을 시키는 첫 턴</text>
+  <rect x="24" y="198" width="360" height="18" rx="3" fill="#0f6e56"/><text x="392" y="212" font-size="13" fill="#1f2328">준비 호출 4번 (가이드 읽기 2 · 표시 1 · 등록 1)</text>
+  <text x="24" y="240" font-size="13" fill="#1f2328">가이드 안내가 등록 안내와 함께 실림 → 가이드를 읽은 뒤 등록 — 되돌려진 등록 0번</text>
+  <text x="24" y="262" font-size="13" fill="#1f2328">가이드를 뺀 준비 분량 3.0 KB (같은 요청 여섯 개의 평균 4.2 KB 와 같은 수준)</text>
+
+  <text x="24" y="304" font-size="14" font-weight="600" fill="#1f2328">대화 기록</text>
+  <rect x="24" y="314" width="552" height="18" rx="3" fill="#0f6e56"/><text x="584" y="328" font-size="13" fill="#1f2328">턴 블록 24개</text>
+  <text x="24" y="356" font-size="13" fill="#1f2328">모델이 기록 명령을 돌린 횟수 0번 · 비운 뒤 24번 턴이 새 파일이 아니라 쓰던 파일에 이어짐</text>
+  <text x="24" y="380" font-size="12" fill="#57606a">한 세션 · 약 한 시간 반의 확인이다. 하루 쓰며 보는 확인은 하지 않았고, 사용자가 이것으로 끝난 것으로 보기로 했다.</text>
+</svg>
