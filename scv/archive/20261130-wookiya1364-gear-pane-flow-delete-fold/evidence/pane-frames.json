@@ -1,0 +1,6995 @@
+{
+ "width": 60,
+ "surface": "desktop",
+ "frames": [
+  {
+   "label": "(a) 접은 칸 — 확인을 기다리는 실행 1개",
+   "lines": [
+    [
+     {
+      "text": "╭──────────────────────────────────────────────────────────╮",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": " "
+     },
+     {
+      "text": "▸ 저장해 둔 일(기어) 4",
+      "button": "gears-toggle"
+     },
+     {
+      "text": " · 확인 기다림 1",
+      "color": "#e3b341"
+     },
+     {
+      "text": "          ["
+     },
+     {
+      "text": "펼치기",
+      "button": "gears-fold"
+     },
+     {
+      "text": "] "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "╰──────────────────────────────────────────────────────────╯",
+      "color": "#30363d"
+     }
+    ]
+   ]
+  },
+  {
+   "label": "(b) 펼친 칸 — 알림 줄(기어 · 단계 · 언제 · 이어가기 · 버리기)과, 돌지 않는 기어 pre-release 를 펼친 모습",
+   "lines": [
+    [
+     {
+      "text": "╭────────────────────────────────────────────────────────────╮",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": " "
+     },
+     {
+      "text": "▾ 저장해 둔 일(기어) 4",
+      "button": "gears-toggle"
+     },
+     {
+      "text": "                            ["
+     },
+     {
+      "text": "접기",
+      "button": "gears-fold"
+     },
+     {
+      "text": "]   "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": " "
+     },
+     {
+      "text": "하려는 일을 그냥 말해도 맞는 것을 씁니다",
+      "dim": true
+     },
+     {
+      "text": "                   "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": " "
+     },
+     {
+      "text": "확인 기다림 1",
+      "color": "#e3b341"
+     },
+     {
+      "text": "                                              "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": "   "
+     },
+     {
+      "text": "sample-deploy · 4단계 앞 · 12분 전",
+      "color": "#e3b341"
+     },
+     {
+      "text": " ["
+     },
+     {
+      "text": "이어가기",
+      "button": "gear-goon-aaaa0001"
+     },
+     {
+      "text": "] ["
+     },
+     {
+      "text": "버리기",
+      "button": "gear-drop-aaaa0001"
+     },
+     {
+      "text": "]   "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": " "
+     },
+     {
+      "text": "▸ 숫자 낮추기",
+      "button": "gear-open-lower-number"
+     },
+     {
+      "text": "                                     ["
+     },
+     {
+      "text": "실행",
+      "button": "gear-run-lower-number"
+     },
+     {
+      "text": "]   "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": " "
+     },
+     {
+      "text": "▾ 내보내기 전 검사",
+      "button": "gear-open-pre-release"
+     },
+     {
+      "text": "                                ["
+     },
+     {
+      "text": "실행",
+      "button": "gear-run-pre-release"
+     },
+     {
+      "text": "]   "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": "   "
+     },
+     {
+      "text": "╭───────────╮",
+      "color": "#555a62"
+     },
+     {
+      "text": "    "
+     },
+     {
+      "text": "╭────────╮",
+      "color": "#555a62"
+     },
+     {
+      "text": "    "
+     },
+     {
+      "text": "╭───────────╮",
+      "color": "#555a62"
+     },
+     {
+      "text": "             "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": "   "
+     },
+     {
+      "text": "│",
+      "color": "#555a62"
+     },
+     {
+      "text": "     "
+     },
+     {
+      "text": "○",
+      "color": "#8b949e"
+     },
+     {
+      "text": "     "
+     },
+     {
+      "text": "│",
+      "color": "#555a62"
+     },
+     {
+      "text": "    "
+     },
+     {
+      "text": "│",
+      "color": "#555a62"
+     },
+     {
+      "text": "   "
+     },
+     {
+      "text": "○",
+      "color": "#8b949e"
+     },
+     {
+      "text": "    "
+     },
+     {
+      "text": "│",
+      "color": "#555a62"
+     },
+     {
+      "text": "    "
+     },
+     {
+      "text": "│",
+      "color": "#555a62"
+     },
+     {
+      "text": "     "
+     },
+     {
+      "text": "○",
+      "color": "#8b949e"
+     },
+     {
+      "text": "     "
+     },
+     {
+      "text": "│",
+      "color": "#555a62"
+     },
+     {
+      "text": "             "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": "   "
+     },
+     {
+      "text": "│",
+      "color": "#555a62"
+     },
+     {
+      "text": "   "
+     },
+     {
+      "text": "build",
+      "color": "#8b949e"
+     },
+     {
+      "text": "   "
+     },
+     {
+      "text": "│",
+      "color": "#555a62"
+     },
+     {
+      "text": "────",
+      "color": "#3a3d42"
+     },
+     {
+      "text": "│",
+      "color": "#555a62"
+     },
+     {
+      "text": " "
+     },
+     {
+      "text": "verify",
+      "color": "#8b949e"
+     },
+     {
+      "text": " "
+     },
+     {
+      "text": "│",
+      "color": "#555a62"
+     },
+     {
+      "text": "────",
+      "color": "#3a3d42"
+     },
+     {
+      "text": "│",
+      "color": "#555a62"
+     },
+     {
+      "text": " "
+     },
+     {
+      "text": "check-url",
+      "color": "#8b949e"
+     },
+     {
+      "text": " "
+     },
+     {
+      "text": "│",
+      "color": "#555a62"
+     },
+     {
+      "text": "             "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": "   "
+     },
+     {
+      "text": "│",
+      "color": "#555a62"
+     },
+     {
+      "text": " "
+     },
+     {
+      "text": "파일 바꿈",
+      "color": "#8b949e",
+      "dim": true
+     },
+     {
+      "text": " "
+     },
+     {
+      "text": "│",
+      "color": "#555a62"
+     },
+     {
+      "text": "    "
+     },
+     {
+      "text": "│",
+      "color": "#555a62"
+     },
+     {
+      "text": "  "
+     },
+     {
+      "text": "순수",
+      "color": "#8b949e",
+      "dim": true
+     },
+     {
+      "text": "  "
+     },
+     {
+      "text": "│",
+      "color": "#555a62"
+     },
+     {
+      "text": "    "
+     },
+     {
+      "text": "│",
+      "color": "#555a62"
+     },
+     {
+      "text": "   "
+     },
+     {
+      "text": "순수",
+      "color": "#8b949e",
+      "dim": true
+     },
+     {
+      "text": "    "
+     },
+     {
+      "text": "│",
+      "color": "#555a62"
+     },
+     {
+      "text": "             "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": "   "
+     },
+     {
+      "text": "╰───────────╯",
+      "color": "#555a62"
+     },
+     {
+      "text": "    "
+     },
+     {
+      "text": "╰────────╯",
+      "color": "#555a62"
+     },
+     {
+      "text": "    "
+     },
+     {
+      "text": "╰───────────╯",
+      "color": "#555a62"
+     },
+     {
+      "text": "             "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": "   "
+     },
+     {
+      "text": "이름 pre-release · 받는 값 → 돌려주는 값: 없음 → verdict",
+      "dim": true
+     },
+     {
+      "text": " "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": "   "
+     },
+     {
+      "text": "정할 값 없음",
+      "dim": true
+     },
+     {
+      "text": "                                             "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": "   "
+     },
+     {
+      "text": "이럴 때: 내보내기 · 검사",
+      "dim": true
+     },
+     {
+      "text": "                      ["
+     },
+     {
+      "text": "지우기",
+      "color": "#f85149",
+      "button": "gear-remove-pre-release"
+     },
+     {
+      "text": "]   "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": "   "
+     },
+     {
+      "text": "이 컴퓨터에 영향 있음",
+      "dim": true
+     },
+     {
+      "text": "                                    "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": "   ["
+     },
+     {
+      "text": "Claude 에게 시키기",
+      "button": "gear-use-pre-release"
+     },
+     {
+      "text": "]                                     "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": "                                                            "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": " "
+     },
+     {
+      "text": "▸ 모두 내보낸다",
+      "button": "gear-open-release-all"
+     },
+     {
+      "text": "                                 ["
+     },
+     {
+      "text": "대화로",
+      "button": "gear-use-release-all"
+     },
+     {
+      "text": "]   "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": " "
+     },
+     {
+      "text": "▸ 지금 폴더를 시험 서버에 올린다",
+      "button": "gear-open-sample-deploy"
+     },
+     {
+      "text": "                ["
+     },
+     {
+      "text": "대화로",
+      "button": "gear-use-sample-deploy"
+     },
+     {
+      "text": "]   "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "╰────────────────────────────────────────────────────────────╯",
+      "color": "#30363d"
+     }
+    ]
+   ]
+  },
+  {
+   "label": "(c) 지우기를 누른 뒤 — 한 번 더 확인(지우기 · 취소)",
+   "lines": [
+    [
+     {
+      "text": "╭───────────────────────────────────────────────────────────────╮",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": " "
+     },
+     {
+      "text": "▾ 저장해 둔 일(기어) 4",
+      "button": "gears-toggle"
+     },
+     {
+      "text": "                            ["
+     },
+     {
+      "text": "접기",
+      "button": "gears-fold"
+     },
+     {
+      "text": "]      "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": " "
+     },
+     {
+      "text": "하려는 일을 그냥 말해도 맞는 것을 씁니다",
+      "dim": true
+     },
+     {
+      "text": "                      "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": " "
+     },
+     {
+      "text": "확인 기다림 1",
+      "color": "#e3b341"
+     },
+     {
+      "text": "                                                 "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": "   "
+     },
+     {
+      "text": "sample-deploy · 4단계 앞 · 12분 전",
+      "color": "#e3b341"
+     },
+     {
+      "text": " ["
+     },
+     {
+      "text": "이어가기",
+      "button": "gear-goon-aaaa0001"
+     },
+     {
+      "text": "] ["
+     },
+     {
+      "text": "버리기",
+      "button": "gear-drop-aaaa0001"
+     },
+     {
+      "text": "]      "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": " "
+     },
+     {
+      "text": "▾ 숫자 낮추기",
+      "button": "gear-open-lower-number"
+     },
+     {
+      "text": "                                     ["
+     },
+     {
+      "text": "실행",
+      "button": "gear-run-lower-number"
+     },
+     {
+      "text": "]      "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": "   "
+     },
+     {
+      "text": "╭────────╮",
+      "color": "#555a62"
+     },
+     {
+      "text": "                                                  "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": "   "
+     },
+     {
+      "text": "│",
+      "color": "#555a62"
+     },
+     {
+      "text": "   "
+     },
+     {
+      "text": "○",
+      "color": "#8b949e"
+     },
+     {
+      "text": "    "
+     },
+     {
+      "text": "│",
+      "color": "#555a62"
+     },
+     {
+      "text": "                                                  "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": "   "
+     },
+     {
+      "text": "│",
+      "color": "#555a62"
+     },
+     {
+      "text": " "
+     },
+     {
+      "text": "verify",
+      "color": "#8b949e"
+     },
+     {
+      "text": " "
+     },
+     {
+      "text": "│",
+      "color": "#555a62"
+     },
+     {
+      "text": "                                                  "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": "   "
+     },
+     {
+      "text": "│",
+      "color": "#555a62"
+     },
+     {
+      "text": "  "
+     },
+     {
+      "text": "순수",
+      "color": "#8b949e",
+      "dim": true
+     },
+     {
+      "text": "  "
+     },
+     {
+      "text": "│",
+      "color": "#555a62"
+     },
+     {
+      "text": "                                                  "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": "   "
+     },
+     {
+      "text": "╰────────╯",
+      "color": "#555a62"
+     },
+     {
+      "text": "                                                  "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": "   "
+     },
+     {
+      "text": "이름 lower-number · 받는 값 → 돌려주는 값: number → number",
+      "dim": true
+     },
+     {
+      "text": "  "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": "   "
+     },
+     {
+      "text": "정할 값 없음",
+      "dim": true
+     },
+     {
+      "text": "                                                "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": "   "
+     },
+     {
+      "text": "이럴 때: 숫자 · 낮춤",
+      "dim": true
+     },
+     {
+      "text": "                                        "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": "   "
+     },
+     {
+      "text": "lower-number 를 지울까요? 기어 글이 지워집니다(톱니는 남음)",
+      "color": "#f85149"
+     },
+     {
+      "text": " "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": "     "
+     },
+     {
+      "text": "되돌리기: 저장소 기록에서",
+      "dim": true
+     },
+     {
+      "text": "                                 "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": "     "
+     },
+     {
+      "text": "되살림(올리지 않은 기어는 되살릴 수",
+      "dim": true
+     },
+     {
+      "text": "  ["
+     },
+     {
+      "text": "지우기",
+      "color": "#f85149",
+      "button": "gear-remove-yes"
+     },
+     {
+      "text": "] ["
+     },
+     {
+      "text": "취소",
+      "button": "gear-remove-no"
+     },
+     {
+      "text": "]      "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": "     "
+     },
+     {
+      "text": "없음)",
+      "dim": true
+     },
+     {
+      "text": "                                                     "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": "   "
+     },
+     {
+      "text": "밖으로 영향 없음",
+      "dim": true
+     },
+     {
+      "text": "                                            "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": "   ["
+     },
+     {
+      "text": "Claude 에게 시키기",
+      "button": "gear-use-lower-number"
+     },
+     {
+      "text": "]                                        "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": "                                                               "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": " "
+     },
+     {
+      "text": "▸ 내보내기 전 검사",
+      "button": "gear-open-pre-release"
+     },
+     {
+      "text": "                                ["
+     },
+     {
+      "text": "실행",
+      "button": "gear-run-pre-release"
+     },
+     {
+      "text": "]      "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": " "
+     },
+     {
+      "text": "▸ 모두 내보낸다",
+      "button": "gear-open-release-all"
+     },
+     {
+      "text": "                                 ["
+     },
+     {
+      "text": "대화로",
+      "button": "gear-use-release-all"
+     },
+     {
+      "text": "]      "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": " "
+     },
+     {
+      "text": "▸ 지금 폴더를 시험 서버에 올린다",
+      "button": "gear-open-sample-deploy"
+     },
+     {
+      "text": "                ["
+     },
+     {
+      "text": "대화로",
+      "button": "gear-use-sample-deploy"
+     },
+     {
+      "text": "]      "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "╰───────────────────────────────────────────────────────────────╯",
+      "color": "#30363d"
+     }
+    ]
+   ]
+  },
+  {
+   "label": "(d) 지울 수 없는 기어 — release-all 의 흐름이 쓰는 sample-deploy(확인 버튼 없음)",
+   "lines": [
+    [
+     {
+      "text": "╭────────────────────────────────────────────────────────────╮",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": " "
+     },
+     {
+      "text": "▾ 저장해 둔 일(기어) 4",
+      "button": "gears-toggle"
+     },
+     {
+      "text": "                            ["
+     },
+     {
+      "text": "접기",
+      "button": "gears-fold"
+     },
+     {
+      "text": "]   "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": " "
+     },
+     {
+      "text": "하려는 일을 그냥 말해도 맞는 것을 씁니다",
+      "dim": true
+     },
+     {
+      "text": "                   "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": " "
+     },
+     {
+      "text": "확인 기다림 1",
+      "color": "#e3b341"
+     },
+     {
+      "text": "                                              "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": "   "
+     },
+     {
+      "text": "sample-deploy · 4단계 앞 · 12분 전",
+      "color": "#e3b341"
+     },
+     {
+      "text": " ["
+     },
+     {
+      "text": "이어가기",
+      "button": "gear-goon-aaaa0001"
+     },
+     {
+      "text": "] ["
+     },
+     {
+      "text": "버리기",
+      "button": "gear-drop-aaaa0001"
+     },
+     {
+      "text": "]   "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": " "
+     },
+     {
+      "text": "▸ 숫자 낮추기",
+      "button": "gear-open-lower-number"
+     },
+     {
+      "text": "                                     ["
+     },
+     {
+      "text": "실행",
+      "button": "gear-run-lower-number"
+     },
+     {
+      "text": "]   "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": " "
+     },
+     {
+      "text": "▸ 내보내기 전 검사",
+      "button": "gear-open-pre-release"
+     },
+     {
+      "text": "                                ["
+     },
+     {
+      "text": "실행",
+      "button": "gear-run-pre-release"
+     },
+     {
+      "text": "]   "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": " "
+     },
+     {
+      "text": "▸ 모두 내보낸다",
+      "button": "gear-open-release-all"
+     },
+     {
+      "text": "                                 ["
+     },
+     {
+      "text": "대화로",
+      "button": "gear-use-release-all"
+     },
+     {
+      "text": "]   "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": " "
+     },
+     {
+      "text": "▾ 지금 폴더를 시험 서버에 올린다",
+      "button": "gear-open-sample-deploy"
+     },
+     {
+      "text": "                ["
+     },
+     {
+      "text": "대화로",
+      "button": "gear-use-sample-deploy"
+     },
+     {
+      "text": "]   "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": "   "
+     },
+     {
+      "text": "╭───────────╮",
+      "color": "#3fb950"
+     },
+     {
+      "text": "    "
+     },
+     {
+      "text": "╭────────╮",
+      "color": "#3fb950"
+     },
+     {
+      "text": "    "
+     },
+     {
+      "text": "╭────────╮",
+      "color": "#3fb950"
+     },
+     {
+      "text": "                "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": "   "
+     },
+     {
+      "text": "│",
+      "color": "#3fb950"
+     },
+     {
+      "text": "     "
+     },
+     {
+      "text": "●",
+      "color": "#3fb950"
+     },
+     {
+      "text": "     "
+     },
+     {
+      "text": "│",
+      "color": "#3fb950"
+     },
+     {
+      "text": "    "
+     },
+     {
+      "text": "│",
+      "color": "#3fb950"
+     },
+     {
+      "text": "   "
+     },
+     {
+      "text": "●",
+      "color": "#3fb950"
+     },
+     {
+      "text": "    "
+     },
+     {
+      "text": "│",
+      "color": "#3fb950"
+     },
+     {
+      "text": "    "
+     },
+     {
+      "text": "│",
+      "color": "#3fb950"
+     },
+     {
+      "text": "   "
+     },
+     {
+      "text": "●",
+      "color": "#3fb950"
+     },
+     {
+      "text": "    "
+     },
+     {
+      "text": "│",
+      "color": "#3fb950"
+     },
+     {
+      "text": "                "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": "   "
+     },
+     {
+      "text": "│",
+      "color": "#3fb950"
+     },
+     {
+      "text": "   "
+     },
+     {
+      "text": "build",
+      "color": "#3fb950"
+     },
+     {
+      "text": "   "
+     },
+     {
+      "text": "│────│",
+      "color": "#3fb950"
+     },
+     {
+      "text": " "
+     },
+     {
+      "text": "verify",
+      "color": "#3fb950"
+     },
+     {
+      "text": " "
+     },
+     {
+      "text": "│────│",
+      "color": "#3fb950"
+     },
+     {
+      "text": " "
+     },
+     {
+      "text": "@ 판단",
+      "color": "#3fb950"
+     },
+     {
+      "text": " "
+     },
+     {
+      "text": "│────",
+      "color": "#3fb950"
+     },
+     {
+      "text": "            "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": "   "
+     },
+     {
+      "text": "│",
+      "color": "#3fb950"
+     },
+     {
+      "text": " "
+     },
+     {
+      "text": "파일 바꿈",
+      "color": "#3fb950",
+      "dim": true
+     },
+     {
+      "text": " "
+     },
+     {
+      "text": "│",
+      "color": "#3fb950"
+     },
+     {
+      "text": "    "
+     },
+     {
+      "text": "│",
+      "color": "#3fb950"
+     },
+     {
+      "text": "  "
+     },
+     {
+      "text": "순수",
+      "color": "#3fb950",
+      "dim": true
+     },
+     {
+      "text": "  "
+     },
+     {
+      "text": "│",
+      "color": "#3fb950"
+     },
+     {
+      "text": "    "
+     },
+     {
+      "text": "│",
+      "color": "#3fb950"
+     },
+     {
+      "text": "  "
+     },
+     {
+      "text": "판단",
+      "color": "#3fb950",
+      "dim": true
+     },
+     {
+      "text": "  "
+     },
+     {
+      "text": "│",
+      "color": "#3fb950"
+     },
+     {
+      "text": "                "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": "   "
+     },
+     {
+      "text": "╰───────────╯",
+      "color": "#3fb950"
+     },
+     {
+      "text": "    "
+     },
+     {
+      "text": "╰────────╯",
+      "color": "#3fb950"
+     },
+     {
+      "text": "    "
+     },
+     {
+      "text": "╰────────╯",
+      "color": "#3fb950"
+     },
+     {
+      "text": "                "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": "   "
+     },
+     {
+      "text": "╭────────╮",
+      "color": "#a371f7"
+     },
+     {
+      "text": "    "
+     },
+     {
+      "text": "╭───────────╮",
+      "color": "#555a62"
+     },
+     {
+      "text": "                              "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": "   "
+     },
+     {
+      "text": "│",
+      "color": "#a371f7"
+     },
+     {
+      "text": "   "
+     },
+     {
+      "text": "◆",
+      "color": "#a371f7"
+     },
+     {
+      "text": "    "
+     },
+     {
+      "text": "│",
+      "color": "#a371f7"
+     },
+     {
+      "text": "    "
+     },
+     {
+      "text": "│",
+      "color": "#555a62"
+     },
+     {
+      "text": "     "
+     },
+     {
+      "text": "○",
+      "color": "#8b949e"
+     },
+     {
+      "text": "     "
+     },
+     {
+      "text": "│",
+      "color": "#555a62"
+     },
+     {
+      "text": "                              "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": "   "
+     },
+     {
+      "text": "│",
+      "color": "#a371f7"
+     },
+     {
+      "text": "  "
+     },
+     {
+      "text": "swap",
+      "color": "#a371f7"
+     },
+     {
+      "text": "  "
+     },
+     {
+      "text": "│",
+      "color": "#a371f7"
+     },
+     {
+      "text": "────",
+      "color": "#3a3d42"
+     },
+     {
+      "text": "│",
+      "color": "#555a62"
+     },
+     {
+      "text": " "
+     },
+     {
+      "text": "check-url",
+      "color": "#8b949e"
+     },
+     {
+      "text": " "
+     },
+     {
+      "text": "│",
+      "color": "#555a62"
+     },
+     {
+      "text": "                              "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": "   "
+     },
+     {
+      "text": "│",
+      "color": "#a371f7"
+     },
+     {
+      "text": " "
+     },
+     {
+      "text": "밖으로",
+      "color": "#a371f7",
+      "dim": true
+     },
+     {
+      "text": " "
+     },
+     {
+      "text": "│",
+      "color": "#a371f7"
+     },
+     {
+      "text": "    "
+     },
+     {
+      "text": "│",
+      "color": "#555a62"
+     },
+     {
+      "text": "   "
+     },
+     {
+      "text": "순수",
+      "color": "#8b949e",
+      "dim": true
+     },
+     {
+      "text": "    "
+     },
+     {
+      "text": "│",
+      "color": "#555a62"
+     },
+     {
+      "text": "                              "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": "   "
+     },
+     {
+      "text": "╰────────╯",
+      "color": "#a371f7"
+     },
+     {
+      "text": "    "
+     },
+     {
+      "text": "╰───────────╯",
+      "color": "#555a62"
+     },
+     {
+      "text": "                              "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": "   "
+     },
+     {
+      "text": "확인 기다림: 4/5 swap — 서버의 판을",
+      "color": "#a371f7"
+     },
+     {
+      "text": "      ["
+     },
+     {
+      "text": "실행",
+      "button": "gear-wait-yes-sample-deploy",
+      "bold": true
+     },
+     {
+      "text": "] ["
+     },
+     {
+      "text": "취소",
+      "button": "gear-wait-no-sample-deploy"
+     },
+     {
+      "text": "]   "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": "   "
+     },
+     {
+      "text": "바꾼다",
+      "color": "#a371f7"
+     },
+     {
+      "text": "                                                   "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": "   "
+     },
+     {
+      "text": "밖으로 나가는 단계 — 실행이라고 답해야 돕니다",
+      "dim": true
+     },
+     {
+      "text": "            "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": "   "
+     },
+     {
+      "text": "이름 sample-deploy · 받는 값 → 돌려주는 값: server → url",
+      "dim": true
+     },
+     {
+      "text": " "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": "   "
+     },
+     {
+      "text": "정할 값 없음",
+      "dim": true
+     },
+     {
+      "text": "                                             "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": "   "
+     },
+     {
+      "text": "이럴 때: 시험 · 서버 · 올리기",
+      "dim": true
+     },
+     {
+      "text": "                 ["
+     },
+     {
+      "text": "지우기",
+      "color": "#f85149",
+      "button": "gear-remove-sample-deploy"
+     },
+     {
+      "text": "]   "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": "   "
+     },
+     {
+      "text": "지울 수 없음 — release-all 의 흐름이 이 기어를 씁니다",
+      "color": "#f85149"
+     },
+     {
+      "text": "    "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": "   "
+     },
+     {
+      "text": "Claude 가 판단하는 단계 있음",
+      "dim": true
+     },
+     {
+      "text": "                             "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": "                                                            "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "╰────────────────────────────────────────────────────────────╯",
+      "color": "#30363d"
+     }
+    ]
+   ]
+  },
+  {
+   "label": "(e) 도는 중 — 5단계 가운데 3단계 · 틱 0",
+   "lines": [
+    [
+     {
+      "text": "╭────────────────────────────────────────────────────────────────╮",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": " "
+     },
+     {
+      "text": "▾ 저장해 둔 일(기어) 3",
+      "button": "gears-toggle"
+     },
+     {
+      "text": "                            ["
+     },
+     {
+      "text": "접기",
+      "button": "gears-fold"
+     },
+     {
+      "text": "]       "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": " "
+     },
+     {
+      "text": "하려는 일을 그냥 말해도 맞는 것을 씁니다",
+      "dim": true
+     },
+     {
+      "text": "                       "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": " "
+     },
+     {
+      "text": "▸ 숫자 낮추기",
+      "button": "gear-open-lower-number"
+     },
+     {
+      "text": "                                     ["
+     },
+     {
+      "text": "실행",
+      "button": "gear-run-lower-number"
+     },
+     {
+      "text": "]       "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": " "
+     },
+     {
+      "text": "▸ 내보내기 전 검사",
+      "button": "gear-open-pre-release"
+     },
+     {
+      "text": "                                ["
+     },
+     {
+      "text": "실행",
+      "button": "gear-run-pre-release"
+     },
+     {
+      "text": "]       "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": " "
+     },
+     {
+      "text": "▾ 지금 폴더를 시험 서버에 올린다",
+      "button": "gear-open-sample-deploy"
+     },
+     {
+      "text": "                ["
+     },
+     {
+      "text": "대화로",
+      "button": "gear-use-sample-deploy"
+     },
+     {
+      "text": "]       "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": "   "
+     },
+     {
+      "text": "╭───────────╮",
+      "color": "#3fb950"
+     },
+     {
+      "text": "    "
+     },
+     {
+      "text": "╭────────╮",
+      "color": "#3fb950"
+     },
+     {
+      "text": "    "
+     },
+     {
+      "text": "╭────────╮",
+      "color": "#e3b341"
+     },
+     {
+      "text": "                    "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": "   "
+     },
+     {
+      "text": "│",
+      "color": "#3fb950"
+     },
+     {
+      "text": "     "
+     },
+     {
+      "text": "●",
+      "color": "#3fb950"
+     },
+     {
+      "text": "     "
+     },
+     {
+      "text": "│",
+      "color": "#3fb950"
+     },
+     {
+      "text": "    "
+     },
+     {
+      "text": "│",
+      "color": "#3fb950"
+     },
+     {
+      "text": "   "
+     },
+     {
+      "text": "●",
+      "color": "#3fb950"
+     },
+     {
+      "text": "    "
+     },
+     {
+      "text": "│",
+      "color": "#3fb950"
+     },
+     {
+      "text": "    "
+     },
+     {
+      "text": "│",
+      "color": "#e3b341"
+     },
+     {
+      "text": "   ",
+      "bg": "#3a3426"
+     },
+     {
+      "text": "◉",
+      "color": "#e3b341",
+      "bg": "#3a3426"
+     },
+     {
+      "text": "    ",
+      "bg": "#3a3426"
+     },
+     {
+      "text": "│",
+      "color": "#e3b341"
+     },
+     {
+      "text": "                    "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": "   "
+     },
+     {
+      "text": "│",
+      "color": "#3fb950"
+     },
+     {
+      "text": "   "
+     },
+     {
+      "text": "build",
+      "color": "#3fb950"
+     },
+     {
+      "text": "   "
+     },
+     {
+      "text": "│────│",
+      "color": "#3fb950"
+     },
+     {
+      "text": " "
+     },
+     {
+      "text": "verify",
+      "color": "#3fb950"
+     },
+     {
+      "text": " "
+     },
+     {
+      "text": "│────",
+      "color": "#3fb950"
+     },
+     {
+      "text": "│",
+      "color": "#e3b341"
+     },
+     {
+      "text": " ",
+      "bg": "#3a3426"
+     },
+     {
+      "text": "@ 판단",
+      "color": "#e3b341",
+      "bg": "#3a3426"
+     },
+     {
+      "text": " ",
+      "bg": "#3a3426"
+     },
+     {
+      "text": "│●",
+      "color": "#e3b341"
+     },
+     {
+      "text": "───",
+      "color": "#3a3d42"
+     },
+     {
+      "text": "                "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": "   "
+     },
+     {
+      "text": "│",
+      "color": "#3fb950"
+     },
+     {
+      "text": " "
+     },
+     {
+      "text": "파일 바꿈",
+      "color": "#3fb950",
+      "dim": true
+     },
+     {
+      "text": " "
+     },
+     {
+      "text": "│",
+      "color": "#3fb950"
+     },
+     {
+      "text": "    "
+     },
+     {
+      "text": "│",
+      "color": "#3fb950"
+     },
+     {
+      "text": "  "
+     },
+     {
+      "text": "순수",
+      "color": "#3fb950",
+      "dim": true
+     },
+     {
+      "text": "  "
+     },
+     {
+      "text": "│",
+      "color": "#3fb950"
+     },
+     {
+      "text": "    "
+     },
+     {
+      "text": "│",
+      "color": "#e3b341"
+     },
+     {
+      "text": "  ",
+      "bg": "#3a3426"
+     },
+     {
+      "text": "판단",
+      "color": "#e3b341",
+      "dim": true,
+      "bg": "#3a3426"
+     },
+     {
+      "text": "  ",
+      "bg": "#3a3426"
+     },
+     {
+      "text": "│",
+      "color": "#e3b341"
+     },
+     {
+      "text": "                    "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": "   "
+     },
+     {
+      "text": "╰───────────╯",
+      "color": "#3fb950"
+     },
+     {
+      "text": "    "
+     },
+     {
+      "text": "╰────────╯",
+      "color": "#3fb950"
+     },
+     {
+      "text": "    "
+     },
+     {
+      "text": "╰────────╯",
+      "color": "#e3b341"
+     },
+     {
+      "text": "                    "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": "   "
+     },
+     {
+      "text": "╭────────╮",
+      "color": "#555a62"
+     },
+     {
+      "text": "    "
+     },
+     {
+      "text": "╭───────────╮",
+      "color": "#555a62"
+     },
+     {
+      "text": "                                  "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": "   "
+     },
+     {
+      "text": "│",
+      "color": "#555a62"
+     },
+     {
+      "text": "   "
+     },
+     {
+      "text": "○",
+      "color": "#8b949e"
+     },
+     {
+      "text": "    "
+     },
+     {
+      "text": "│",
+      "color": "#555a62"
+     },
+     {
+      "text": "    "
+     },
+     {
+      "text": "│",
+      "color": "#555a62"
+     },
+     {
+      "text": "     "
+     },
+     {
+      "text": "○",
+      "color": "#8b949e"
+     },
+     {
+      "text": "     "
+     },
+     {
+      "text": "│",
+      "color": "#555a62"
+     },
+     {
+      "text": "                                  "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": "   "
+     },
+     {
+      "text": "│",
+      "color": "#555a62"
+     },
+     {
+      "text": "  "
+     },
+     {
+      "text": "swap",
+      "color": "#8b949e"
+     },
+     {
+      "text": "  "
+     },
+     {
+      "text": "│",
+      "color": "#555a62"
+     },
+     {
+      "text": "────",
+      "color": "#3a3d42"
+     },
+     {
+      "text": "│",
+      "color": "#555a62"
+     },
+     {
+      "text": " "
+     },
+     {
+      "text": "check-url",
+      "color": "#8b949e"
+     },
+     {
+      "text": " "
+     },
+     {
+      "text": "│",
+      "color": "#555a62"
+     },
+     {
+      "text": "                                  "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": "   "
+     },
+     {
+      "text": "│",
+      "color": "#555a62"
+     },
+     {
+      "text": " "
+     },
+     {
+      "text": "밖으로",
+      "color": "#8b949e",
+      "dim": true
+     },
+     {
+      "text": " "
+     },
+     {
+      "text": "│",
+      "color": "#555a62"
+     },
+     {
+      "text": "    "
+     },
+     {
+      "text": "│",
+      "color": "#555a62"
+     },
+     {
+      "text": "   "
+     },
+     {
+      "text": "순수",
+      "color": "#8b949e",
+      "dim": true
+     },
+     {
+      "text": "    "
+     },
+     {
+      "text": "│",
+      "color": "#555a62"
+     },
+     {
+      "text": "                                  "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": "   "
+     },
+     {
+      "text": "╰────────╯",
+      "color": "#555a62"
+     },
+     {
+      "text": "    "
+     },
+     {
+      "text": "╰───────────╯",
+      "color": "#555a62"
+     },
+     {
+      "text": "                                  "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": "   "
+     },
+     {
+      "text": "지금: 3/5 @ 판단 — Claude 가 앞 단계 결과를 읽고 정함 · 20초",
+      "color": "#e3b341"
+     },
+     {
+      "text": " "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": "   "
+     },
+     {
+      "text": "Claude 가 앞 단계 결과를 읽는 중",
+      "dim": true
+     },
+     {
+      "text": "                             "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": "   "
+     },
+     {
+      "text": "이름 sample-deploy · 받는 값 → 돌려주는 값: server → url",
+      "dim": true
+     },
+     {
+      "text": "     "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": "   "
+     },
+     {
+      "text": "정할 값 없음",
+      "dim": true
+     },
+     {
+      "text": "                                                 "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": "   "
+     },
+     {
+      "text": "이럴 때: 시험 · 서버 · 올리기",
+      "dim": true
+     },
+     {
+      "text": "                 ["
+     },
+     {
+      "text": "지우기",
+      "color": "#f85149",
+      "button": "gear-remove-sample-deploy"
+     },
+     {
+      "text": "]       "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": "   "
+     },
+     {
+      "text": "Claude 가 판단하는 단계 있음",
+      "dim": true
+     },
+     {
+      "text": "                                 "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": "                                                                "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "╰────────────────────────────────────────────────────────────────╯",
+      "color": "#30363d"
+     }
+    ]
+   ]
+  },
+  {
+   "label": "(e) 도는 중 — 5단계 가운데 3단계 · 틱 1",
+   "lines": [
+    [
+     {
+      "text": "╭────────────────────────────────────────────────────────────────╮",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": " "
+     },
+     {
+      "text": "▾ 저장해 둔 일(기어) 3",
+      "button": "gears-toggle"
+     },
+     {
+      "text": "                            ["
+     },
+     {
+      "text": "접기",
+      "button": "gears-fold"
+     },
+     {
+      "text": "]       "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": " "
+     },
+     {
+      "text": "하려는 일을 그냥 말해도 맞는 것을 씁니다",
+      "dim": true
+     },
+     {
+      "text": "                       "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": " "
+     },
+     {
+      "text": "▸ 숫자 낮추기",
+      "button": "gear-open-lower-number"
+     },
+     {
+      "text": "                                     ["
+     },
+     {
+      "text": "실행",
+      "button": "gear-run-lower-number"
+     },
+     {
+      "text": "]       "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": " "
+     },
+     {
+      "text": "▸ 내보내기 전 검사",
+      "button": "gear-open-pre-release"
+     },
+     {
+      "text": "                                ["
+     },
+     {
+      "text": "실행",
+      "button": "gear-run-pre-release"
+     },
+     {
+      "text": "]       "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": " "
+     },
+     {
+      "text": "▾ 지금 폴더를 시험 서버에 올린다",
+      "button": "gear-open-sample-deploy"
+     },
+     {
+      "text": "                ["
+     },
+     {
+      "text": "대화로",
+      "button": "gear-use-sample-deploy"
+     },
+     {
+      "text": "]       "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": "   "
+     },
+     {
+      "text": "╭───────────╮",
+      "color": "#3fb950"
+     },
+     {
+      "text": "    "
+     },
+     {
+      "text": "╭────────╮",
+      "color": "#3fb950"
+     },
+     {
+      "text": "    "
+     },
+     {
+      "text": "╭────────╮",
+      "color": "#e3b341"
+     },
+     {
+      "text": "                    "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": "   "
+     },
+     {
+      "text": "│",
+      "color": "#3fb950"
+     },
+     {
+      "text": "     "
+     },
+     {
+      "text": "●",
+      "color": "#3fb950"
+     },
+     {
+      "text": "     "
+     },
+     {
+      "text": "│",
+      "color": "#3fb950"
+     },
+     {
+      "text": "    "
+     },
+     {
+      "text": "│",
+      "color": "#3fb950"
+     },
+     {
+      "text": "   "
+     },
+     {
+      "text": "●",
+      "color": "#3fb950"
+     },
+     {
+      "text": "    "
+     },
+     {
+      "text": "│",
+      "color": "#3fb950"
+     },
+     {
+      "text": "    "
+     },
+     {
+      "text": "│",
+      "color": "#e3b341"
+     },
+     {
+      "text": "   "
+     },
+     {
+      "text": "◉",
+      "color": "#e3b341"
+     },
+     {
+      "text": "    "
+     },
+     {
+      "text": "│",
+      "color": "#e3b341"
+     },
+     {
+      "text": "                    "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": "   "
+     },
+     {
+      "text": "│",
+      "color": "#3fb950"
+     },
+     {
+      "text": "   "
+     },
+     {
+      "text": "build",
+      "color": "#3fb950"
+     },
+     {
+      "text": "   "
+     },
+     {
+      "text": "│────│",
+      "color": "#3fb950"
+     },
+     {
+      "text": " "
+     },
+     {
+      "text": "verify",
+      "color": "#3fb950"
+     },
+     {
+      "text": " "
+     },
+     {
+      "text": "│────",
+      "color": "#3fb950"
+     },
+     {
+      "text": "│",
+      "color": "#e3b341"
+     },
+     {
+      "text": " "
+     },
+     {
+      "text": "@ 판단",
+      "color": "#e3b341"
+     },
+     {
+      "text": " "
+     },
+     {
+      "text": "│",
+      "color": "#e3b341"
+     },
+     {
+      "text": "─",
+      "color": "#3a3d42"
+     },
+     {
+      "text": "●",
+      "color": "#e3b341"
+     },
+     {
+      "text": "──",
+      "color": "#3a3d42"
+     },
+     {
+      "text": "                "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": "   "
+     },
+     {
+      "text": "│",
+      "color": "#3fb950"
+     },
+     {
+      "text": " "
+     },
+     {
+      "text": "파일 바꿈",
+      "color": "#3fb950",
+      "dim": true
+     },
+     {
+      "text": " "
+     },
+     {
+      "text": "│",
+      "color": "#3fb950"
+     },
+     {
+      "text": "    "
+     },
+     {
+      "text": "│",
+      "color": "#3fb950"
+     },
+     {
+      "text": "  "
+     },
+     {
+      "text": "순수",
+      "color": "#3fb950",
+      "dim": true
+     },
+     {
+      "text": "  "
+     },
+     {
+      "text": "│",
+      "color": "#3fb950"
+     },
+     {
+      "text": "    "
+     },
+     {
+      "text": "│",
+      "color": "#e3b341"
+     },
+     {
+      "text": "  "
+     },
+     {
+      "text": "판단",
+      "color": "#e3b341",
+      "dim": true
+     },
+     {
+      "text": "  "
+     },
+     {
+      "text": "│",
+      "color": "#e3b341"
+     },
+     {
+      "text": "                    "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": "   "
+     },
+     {
+      "text": "╰───────────╯",
+      "color": "#3fb950"
+     },
+     {
+      "text": "    "
+     },
+     {
+      "text": "╰────────╯",
+      "color": "#3fb950"
+     },
+     {
+      "text": "    "
+     },
+     {
+      "text": "╰────────╯",
+      "color": "#e3b341"
+     },
+     {
+      "text": "                    "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": "   "
+     },
+     {
+      "text": "╭────────╮",
+      "color": "#555a62"
+     },
+     {
+      "text": "    "
+     },
+     {
+      "text": "╭───────────╮",
+      "color": "#555a62"
+     },
+     {
+      "text": "                                  "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": "   "
+     },
+     {
+      "text": "│",
+      "color": "#555a62"
+     },
+     {
+      "text": "   "
+     },
+     {
+      "text": "○",
+      "color": "#8b949e"
+     },
+     {
+      "text": "    "
+     },
+     {
+      "text": "│",
+      "color": "#555a62"
+     },
+     {
+      "text": "    "
+     },
+     {
+      "text": "│",
+      "color": "#555a62"
+     },
+     {
+      "text": "     "
+     },
+     {
+      "text": "○",
+      "color": "#8b949e"
+     },
+     {
+      "text": "     "
+     },
+     {
+      "text": "│",
+      "color": "#555a62"
+     },
+     {
+      "text": "                                  "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": "   "
+     },
+     {
+      "text": "│",
+      "color": "#555a62"
+     },
+     {
+      "text": "  "
+     },
+     {
+      "text": "swap",
+      "color": "#8b949e"
+     },
+     {
+      "text": "  "
+     },
+     {
+      "text": "│",
+      "color": "#555a62"
+     },
+     {
+      "text": "────",
+      "color": "#3a3d42"
+     },
+     {
+      "text": "│",
+      "color": "#555a62"
+     },
+     {
+      "text": " "
+     },
+     {
+      "text": "check-url",
+      "color": "#8b949e"
+     },
+     {
+      "text": " "
+     },
+     {
+      "text": "│",
+      "color": "#555a62"
+     },
+     {
+      "text": "                                  "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": "   "
+     },
+     {
+      "text": "│",
+      "color": "#555a62"
+     },
+     {
+      "text": " "
+     },
+     {
+      "text": "밖으로",
+      "color": "#8b949e",
+      "dim": true
+     },
+     {
+      "text": " "
+     },
+     {
+      "text": "│",
+      "color": "#555a62"
+     },
+     {
+      "text": "    "
+     },
+     {
+      "text": "│",
+      "color": "#555a62"
+     },
+     {
+      "text": "   "
+     },
+     {
+      "text": "순수",
+      "color": "#8b949e",
+      "dim": true
+     },
+     {
+      "text": "    "
+     },
+     {
+      "text": "│",
+      "color": "#555a62"
+     },
+     {
+      "text": "                                  "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": "   "
+     },
+     {
+      "text": "╰────────╯",
+      "color": "#555a62"
+     },
+     {
+      "text": "    "
+     },
+     {
+      "text": "╰───────────╯",
+      "color": "#555a62"
+     },
+     {
+      "text": "                                  "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": "   "
+     },
+     {
+      "text": "지금: 3/5 @ 판단 — Claude 가 앞 단계 결과를 읽고 정함 · 20초",
+      "color": "#e3b341"
+     },
+     {
+      "text": " "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": "   "
+     },
+     {
+      "text": "Claude 가 앞 단계 결과를 읽는 중",
+      "dim": true
+     },
+     {
+      "text": "                             "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": "   "
+     },
+     {
+      "text": "이름 sample-deploy · 받는 값 → 돌려주는 값: server → url",
+      "dim": true
+     },
+     {
+      "text": "     "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": "   "
+     },
+     {
+      "text": "정할 값 없음",
+      "dim": true
+     },
+     {
+      "text": "                                                 "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": "   "
+     },
+     {
+      "text": "이럴 때: 시험 · 서버 · 올리기",
+      "dim": true
+     },
+     {
+      "text": "                 ["
+     },
+     {
+      "text": "지우기",
+      "color": "#f85149",
+      "button": "gear-remove-sample-deploy"
+     },
+     {
+      "text": "]       "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": "   "
+     },
+     {
+      "text": "Claude 가 판단하는 단계 있음",
+      "dim": true
+     },
+     {
+      "text": "                                 "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": "                                                                "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "╰────────────────────────────────────────────────────────────────╯",
+      "color": "#30363d"
+     }
+    ]
+   ]
+  },
+  {
+   "label": "(e) 도는 중 — 5단계 가운데 3단계 · 틱 2",
+   "lines": [
+    [
+     {
+      "text": "╭────────────────────────────────────────────────────────────────╮",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": " "
+     },
+     {
+      "text": "▾ 저장해 둔 일(기어) 3",
+      "button": "gears-toggle"
+     },
+     {
+      "text": "                            ["
+     },
+     {
+      "text": "접기",
+      "button": "gears-fold"
+     },
+     {
+      "text": "]       "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": " "
+     },
+     {
+      "text": "하려는 일을 그냥 말해도 맞는 것을 씁니다",
+      "dim": true
+     },
+     {
+      "text": "                       "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": " "
+     },
+     {
+      "text": "▸ 숫자 낮추기",
+      "button": "gear-open-lower-number"
+     },
+     {
+      "text": "                                     ["
+     },
+     {
+      "text": "실행",
+      "button": "gear-run-lower-number"
+     },
+     {
+      "text": "]       "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": " "
+     },
+     {
+      "text": "▸ 내보내기 전 검사",
+      "button": "gear-open-pre-release"
+     },
+     {
+      "text": "                                ["
+     },
+     {
+      "text": "실행",
+      "button": "gear-run-pre-release"
+     },
+     {
+      "text": "]       "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": " "
+     },
+     {
+      "text": "▾ 지금 폴더를 시험 서버에 올린다",
+      "button": "gear-open-sample-deploy"
+     },
+     {
+      "text": "                ["
+     },
+     {
+      "text": "대화로",
+      "button": "gear-use-sample-deploy"
+     },
+     {
+      "text": "]       "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": "   "
+     },
+     {
+      "text": "╭───────────╮",
+      "color": "#3fb950"
+     },
+     {
+      "text": "    "
+     },
+     {
+      "text": "╭────────╮",
+      "color": "#3fb950"
+     },
+     {
+      "text": "    "
+     },
+     {
+      "text": "╭────────╮",
+      "color": "#e3b341"
+     },
+     {
+      "text": "                    "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": "   "
+     },
+     {
+      "text": "│",
+      "color": "#3fb950"
+     },
+     {
+      "text": "     "
+     },
+     {
+      "text": "●",
+      "color": "#3fb950"
+     },
+     {
+      "text": "     "
+     },
+     {
+      "text": "│",
+      "color": "#3fb950"
+     },
+     {
+      "text": "    "
+     },
+     {
+      "text": "│",
+      "color": "#3fb950"
+     },
+     {
+      "text": "   "
+     },
+     {
+      "text": "●",
+      "color": "#3fb950"
+     },
+     {
+      "text": "    "
+     },
+     {
+      "text": "│",
+      "color": "#3fb950"
+     },
+     {
+      "text": "    "
+     },
+     {
+      "text": "│",
+      "color": "#e3b341"
+     },
+     {
+      "text": "   ",
+      "bg": "#3a3426"
+     },
+     {
+      "text": "◉",
+      "color": "#e3b341",
+      "bg": "#3a3426"
+     },
+     {
+      "text": "    ",
+      "bg": "#3a3426"
+     },
+     {
+      "text": "│",
+      "color": "#e3b341"
+     },
+     {
+      "text": "                    "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": "   "
+     },
+     {
+      "text": "│",
+      "color": "#3fb950"
+     },
+     {
+      "text": "   "
+     },
+     {
+      "text": "build",
+      "color": "#3fb950"
+     },
+     {
+      "text": "   "
+     },
+     {
+      "text": "│────│",
+      "color": "#3fb950"
+     },
+     {
+      "text": " "
+     },
+     {
+      "text": "verify",
+      "color": "#3fb950"
+     },
+     {
+      "text": " "
+     },
+     {
+      "text": "│────",
+      "color": "#3fb950"
+     },
+     {
+      "text": "│",
+      "color": "#e3b341"
+     },
+     {
+      "text": " ",
+      "bg": "#3a3426"
+     },
+     {
+      "text": "@ 판단",
+      "color": "#e3b341",
+      "bg": "#3a3426"
+     },
+     {
+      "text": " ",
+      "bg": "#3a3426"
+     },
+     {
+      "text": "│",
+      "color": "#e3b341"
+     },
+     {
+      "text": "──",
+      "color": "#3a3d42"
+     },
+     {
+      "text": "●",
+      "color": "#e3b341"
+     },
+     {
+      "text": "─",
+      "color": "#3a3d42"
+     },
+     {
+      "text": "                "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": "   "
+     },
+     {
+      "text": "│",
+      "color": "#3fb950"
+     },
+     {
+      "text": " "
+     },
+     {
+      "text": "파일 바꿈",
+      "color": "#3fb950",
+      "dim": true
+     },
+     {
+      "text": " "
+     },
+     {
+      "text": "│",
+      "color": "#3fb950"
+     },
+     {
+      "text": "    "
+     },
+     {
+      "text": "│",
+      "color": "#3fb950"
+     },
+     {
+      "text": "  "
+     },
+     {
+      "text": "순수",
+      "color": "#3fb950",
+      "dim": true
+     },
+     {
+      "text": "  "
+     },
+     {
+      "text": "│",
+      "color": "#3fb950"
+     },
+     {
+      "text": "    "
+     },
+     {
+      "text": "│",
+      "color": "#e3b341"
+     },
+     {
+      "text": "  ",
+      "bg": "#3a3426"
+     },
+     {
+      "text": "판단",
+      "color": "#e3b341",
+      "dim": true,
+      "bg": "#3a3426"
+     },
+     {
+      "text": "  ",
+      "bg": "#3a3426"
+     },
+     {
+      "text": "│",
+      "color": "#e3b341"
+     },
+     {
+      "text": "                    "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": "   "
+     },
+     {
+      "text": "╰───────────╯",
+      "color": "#3fb950"
+     },
+     {
+      "text": "    "
+     },
+     {
+      "text": "╰────────╯",
+      "color": "#3fb950"
+     },
+     {
+      "text": "    "
+     },
+     {
+      "text": "╰────────╯",
+      "color": "#e3b341"
+     },
+     {
+      "text": "                    "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": "   "
+     },
+     {
+      "text": "╭────────╮",
+      "color": "#555a62"
+     },
+     {
+      "text": "    "
+     },
+     {
+      "text": "╭───────────╮",
+      "color": "#555a62"
+     },
+     {
+      "text": "                                  "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": "   "
+     },
+     {
+      "text": "│",
+      "color": "#555a62"
+     },
+     {
+      "text": "   "
+     },
+     {
+      "text": "○",
+      "color": "#8b949e"
+     },
+     {
+      "text": "    "
+     },
+     {
+      "text": "│",
+      "color": "#555a62"
+     },
+     {
+      "text": "    "
+     },
+     {
+      "text": "│",
+      "color": "#555a62"
+     },
+     {
+      "text": "     "
+     },
+     {
+      "text": "○",
+      "color": "#8b949e"
+     },
+     {
+      "text": "     "
+     },
+     {
+      "text": "│",
+      "color": "#555a62"
+     },
+     {
+      "text": "                                  "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": "   "
+     },
+     {
+      "text": "│",
+      "color": "#555a62"
+     },
+     {
+      "text": "  "
+     },
+     {
+      "text": "swap",
+      "color": "#8b949e"
+     },
+     {
+      "text": "  "
+     },
+     {
+      "text": "│",
+      "color": "#555a62"
+     },
+     {
+      "text": "────",
+      "color": "#3a3d42"
+     },
+     {
+      "text": "│",
+      "color": "#555a62"
+     },
+     {
+      "text": " "
+     },
+     {
+      "text": "check-url",
+      "color": "#8b949e"
+     },
+     {
+      "text": " "
+     },
+     {
+      "text": "│",
+      "color": "#555a62"
+     },
+     {
+      "text": "                                  "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": "   "
+     },
+     {
+      "text": "│",
+      "color": "#555a62"
+     },
+     {
+      "text": " "
+     },
+     {
+      "text": "밖으로",
+      "color": "#8b949e",
+      "dim": true
+     },
+     {
+      "text": " "
+     },
+     {
+      "text": "│",
+      "color": "#555a62"
+     },
+     {
+      "text": "    "
+     },
+     {
+      "text": "│",
+      "color": "#555a62"
+     },
+     {
+      "text": "   "
+     },
+     {
+      "text": "순수",
+      "color": "#8b949e",
+      "dim": true
+     },
+     {
+      "text": "    "
+     },
+     {
+      "text": "│",
+      "color": "#555a62"
+     },
+     {
+      "text": "                                  "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": "   "
+     },
+     {
+      "text": "╰────────╯",
+      "color": "#555a62"
+     },
+     {
+      "text": "    "
+     },
+     {
+      "text": "╰───────────╯",
+      "color": "#555a62"
+     },
+     {
+      "text": "                                  "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": "   "
+     },
+     {
+      "text": "지금: 3/5 @ 판단 — Claude 가 앞 단계 결과를 읽고 정함 · 20초",
+      "color": "#e3b341"
+     },
+     {
+      "text": " "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": "   "
+     },
+     {
+      "text": "Claude 가 앞 단계 결과를 읽는 중",
+      "dim": true
+     },
+     {
+      "text": "                             "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": "   "
+     },
+     {
+      "text": "이름 sample-deploy · 받는 값 → 돌려주는 값: server → url",
+      "dim": true
+     },
+     {
+      "text": "     "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": "   "
+     },
+     {
+      "text": "정할 값 없음",
+      "dim": true
+     },
+     {
+      "text": "                                                 "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": "   "
+     },
+     {
+      "text": "이럴 때: 시험 · 서버 · 올리기",
+      "dim": true
+     },
+     {
+      "text": "                 ["
+     },
+     {
+      "text": "지우기",
+      "color": "#f85149",
+      "button": "gear-remove-sample-deploy"
+     },
+     {
+      "text": "]       "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": "   "
+     },
+     {
+      "text": "Claude 가 판단하는 단계 있음",
+      "dim": true
+     },
+     {
+      "text": "                                 "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": "                                                                "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "╰────────────────────────────────────────────────────────────────╯",
+      "color": "#30363d"
+     }
+    ]
+   ]
+  },
+  {
+   "label": "(f) 확인 기다림 — 4단계(밖으로) 앞에서 멈춤 · 실행 · 취소",
+   "lines": [
+    [
+     {
+      "text": "╭────────────────────────────────────────────────────────────╮",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": " "
+     },
+     {
+      "text": "▾ 저장해 둔 일(기어) 3",
+      "button": "gears-toggle"
+     },
+     {
+      "text": "                            ["
+     },
+     {
+      "text": "접기",
+      "button": "gears-fold"
+     },
+     {
+      "text": "]   "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": " "
+     },
+     {
+      "text": "하려는 일을 그냥 말해도 맞는 것을 씁니다",
+      "dim": true
+     },
+     {
+      "text": "                   "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": " "
+     },
+     {
+      "text": "확인 기다림 1",
+      "color": "#e3b341"
+     },
+     {
+      "text": "                                              "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": "   "
+     },
+     {
+      "text": "sample-deploy · 4단계 앞 · 방금",
+      "color": "#e3b341"
+     },
+     {
+      "text": "    ["
+     },
+     {
+      "text": "이어가기",
+      "button": "gear-goon-aaaa0001"
+     },
+     {
+      "text": "] ["
+     },
+     {
+      "text": "버리기",
+      "button": "gear-drop-aaaa0001"
+     },
+     {
+      "text": "]   "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": " "
+     },
+     {
+      "text": "▸ 숫자 낮추기",
+      "button": "gear-open-lower-number"
+     },
+     {
+      "text": "                                     ["
+     },
+     {
+      "text": "실행",
+      "button": "gear-run-lower-number"
+     },
+     {
+      "text": "]   "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": " "
+     },
+     {
+      "text": "▸ 내보내기 전 검사",
+      "button": "gear-open-pre-release"
+     },
+     {
+      "text": "                                ["
+     },
+     {
+      "text": "실행",
+      "button": "gear-run-pre-release"
+     },
+     {
+      "text": "]   "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": " "
+     },
+     {
+      "text": "▾ 지금 폴더를 시험 서버에 올린다",
+      "button": "gear-open-sample-deploy"
+     },
+     {
+      "text": "                ["
+     },
+     {
+      "text": "대화로",
+      "button": "gear-use-sample-deploy"
+     },
+     {
+      "text": "]   "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": "   "
+     },
+     {
+      "text": "╭───────────╮",
+      "color": "#3fb950"
+     },
+     {
+      "text": "    "
+     },
+     {
+      "text": "╭────────╮",
+      "color": "#3fb950"
+     },
+     {
+      "text": "    "
+     },
+     {
+      "text": "╭────────╮",
+      "color": "#3fb950"
+     },
+     {
+      "text": "                "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": "   "
+     },
+     {
+      "text": "│",
+      "color": "#3fb950"
+     },
+     {
+      "text": "     "
+     },
+     {
+      "text": "●",
+      "color": "#3fb950"
+     },
+     {
+      "text": "     "
+     },
+     {
+      "text": "│",
+      "color": "#3fb950"
+     },
+     {
+      "text": "    "
+     },
+     {
+      "text": "│",
+      "color": "#3fb950"
+     },
+     {
+      "text": "   "
+     },
+     {
+      "text": "●",
+      "color": "#3fb950"
+     },
+     {
+      "text": "    "
+     },
+     {
+      "text": "│",
+      "color": "#3fb950"
+     },
+     {
+      "text": "    "
+     },
+     {
+      "text": "│",
+      "color": "#3fb950"
+     },
+     {
+      "text": "   "
+     },
+     {
+      "text": "●",
+      "color": "#3fb950"
+     },
+     {
+      "text": "    "
+     },
+     {
+      "text": "│",
+      "color": "#3fb950"
+     },
+     {
+      "text": "                "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": "   "
+     },
+     {
+      "text": "│",
+      "color": "#3fb950"
+     },
+     {
+      "text": "   "
+     },
+     {
+      "text": "build",
+      "color": "#3fb950"
+     },
+     {
+      "text": "   "
+     },
+     {
+      "text": "│────│",
+      "color": "#3fb950"
+     },
+     {
+      "text": " "
+     },
+     {
+      "text": "verify",
+      "color": "#3fb950"
+     },
+     {
+      "text": " "
+     },
+     {
+      "text": "│────│",
+      "color": "#3fb950"
+     },
+     {
+      "text": " "
+     },
+     {
+      "text": "@ 판단",
+      "color": "#3fb950"
+     },
+     {
+      "text": " "
+     },
+     {
+      "text": "│────",
+      "color": "#3fb950"
+     },
+     {
+      "text": "            "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": "   "
+     },
+     {
+      "text": "│",
+      "color": "#3fb950"
+     },
+     {
+      "text": " "
+     },
+     {
+      "text": "파일 바꿈",
+      "color": "#3fb950",
+      "dim": true
+     },
+     {
+      "text": " "
+     },
+     {
+      "text": "│",
+      "color": "#3fb950"
+     },
+     {
+      "text": "    "
+     },
+     {
+      "text": "│",
+      "color": "#3fb950"
+     },
+     {
+      "text": "  "
+     },
+     {
+      "text": "순수",
+      "color": "#3fb950",
+      "dim": true
+     },
+     {
+      "text": "  "
+     },
+     {
+      "text": "│",
+      "color": "#3fb950"
+     },
+     {
+      "text": "    "
+     },
+     {
+      "text": "│",
+      "color": "#3fb950"
+     },
+     {
+      "text": "  "
+     },
+     {
+      "text": "판단",
+      "color": "#3fb950",
+      "dim": true
+     },
+     {
+      "text": "  "
+     },
+     {
+      "text": "│",
+      "color": "#3fb950"
+     },
+     {
+      "text": "                "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": "   "
+     },
+     {
+      "text": "╰───────────╯",
+      "color": "#3fb950"
+     },
+     {
+      "text": "    "
+     },
+     {
+      "text": "╰────────╯",
+      "color": "#3fb950"
+     },
+     {
+      "text": "    "
+     },
+     {
+      "text": "╰────────╯",
+      "color": "#3fb950"
+     },
+     {
+      "text": "                "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": "   "
+     },
+     {
+      "text": "╭────────╮",
+      "color": "#a371f7"
+     },
+     {
+      "text": "    "
+     },
+     {
+      "text": "╭───────────╮",
+      "color": "#555a62"
+     },
+     {
+      "text": "                              "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": "   "
+     },
+     {
+      "text": "│",
+      "color": "#a371f7"
+     },
+     {
+      "text": "   "
+     },
+     {
+      "text": "◆",
+      "color": "#a371f7"
+     },
+     {
+      "text": "    "
+     },
+     {
+      "text": "│",
+      "color": "#a371f7"
+     },
+     {
+      "text": "    "
+     },
+     {
+      "text": "│",
+      "color": "#555a62"
+     },
+     {
+      "text": "     "
+     },
+     {
+      "text": "○",
+      "color": "#8b949e"
+     },
+     {
+      "text": "     "
+     },
+     {
+      "text": "│",
+      "color": "#555a62"
+     },
+     {
+      "text": "                              "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": "   "
+     },
+     {
+      "text": "│",
+      "color": "#a371f7"
+     },
+     {
+      "text": "  "
+     },
+     {
+      "text": "swap",
+      "color": "#a371f7"
+     },
+     {
+      "text": "  "
+     },
+     {
+      "text": "│",
+      "color": "#a371f7"
+     },
+     {
+      "text": "────",
+      "color": "#3a3d42"
+     },
+     {
+      "text": "│",
+      "color": "#555a62"
+     },
+     {
+      "text": " "
+     },
+     {
+      "text": "check-url",
+      "color": "#8b949e"
+     },
+     {
+      "text": " "
+     },
+     {
+      "text": "│",
+      "color": "#555a62"
+     },
+     {
+      "text": "                              "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": "   "
+     },
+     {
+      "text": "│",
+      "color": "#a371f7"
+     },
+     {
+      "text": " "
+     },
+     {
+      "text": "밖으로",
+      "color": "#a371f7",
+      "dim": true
+     },
+     {
+      "text": " "
+     },
+     {
+      "text": "│",
+      "color": "#a371f7"
+     },
+     {
+      "text": "    "
+     },
+     {
+      "text": "│",
+      "color": "#555a62"
+     },
+     {
+      "text": "   "
+     },
+     {
+      "text": "순수",
+      "color": "#8b949e",
+      "dim": true
+     },
+     {
+      "text": "    "
+     },
+     {
+      "text": "│",
+      "color": "#555a62"
+     },
+     {
+      "text": "                              "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": "   "
+     },
+     {
+      "text": "╰────────╯",
+      "color": "#a371f7"
+     },
+     {
+      "text": "    "
+     },
+     {
+      "text": "╰───────────╯",
+      "color": "#555a62"
+     },
+     {
+      "text": "                              "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": "   "
+     },
+     {
+      "text": "확인 기다림: 4/5 swap — 서버의 판을",
+      "color": "#a371f7"
+     },
+     {
+      "text": "      ["
+     },
+     {
+      "text": "실행",
+      "button": "gear-wait-yes-sample-deploy",
+      "bold": true
+     },
+     {
+      "text": "] ["
+     },
+     {
+      "text": "취소",
+      "button": "gear-wait-no-sample-deploy"
+     },
+     {
+      "text": "]   "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": "   "
+     },
+     {
+      "text": "바꾼다",
+      "color": "#a371f7"
+     },
+     {
+      "text": "                                                   "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": "   "
+     },
+     {
+      "text": "밖으로 나가는 단계 — 실행이라고 답해야 돕니다",
+      "dim": true
+     },
+     {
+      "text": "            "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": "   "
+     },
+     {
+      "text": "이름 sample-deploy · 받는 값 → 돌려주는 값: server → url",
+      "dim": true
+     },
+     {
+      "text": " "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": "   "
+     },
+     {
+      "text": "정할 값 없음",
+      "dim": true
+     },
+     {
+      "text": "                                             "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": "   "
+     },
+     {
+      "text": "이럴 때: 시험 · 서버 · 올리기",
+      "dim": true
+     },
+     {
+      "text": "                 ["
+     },
+     {
+      "text": "지우기",
+      "color": "#f85149",
+      "button": "gear-remove-sample-deploy"
+     },
+     {
+      "text": "]   "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": "   "
+     },
+     {
+      "text": "Claude 가 판단하는 단계 있음",
+      "dim": true
+     },
+     {
+      "text": "                             "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": "                                                            "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "╰────────────────────────────────────────────────────────────╯",
+      "color": "#30363d"
+     }
+    ]
+   ]
+  },
+  {
+   "label": "(g) 끝남 — 모든 톱니 끝남 · 걸린 시간 · 돌려준 값",
+   "lines": [
+    [
+     {
+      "text": "╭────────────────────────────────────────────────────────────╮",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": " "
+     },
+     {
+      "text": "▾ 저장해 둔 일(기어) 3",
+      "button": "gears-toggle"
+     },
+     {
+      "text": "                            ["
+     },
+     {
+      "text": "접기",
+      "button": "gears-fold"
+     },
+     {
+      "text": "]   "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": " "
+     },
+     {
+      "text": "하려는 일을 그냥 말해도 맞는 것을 씁니다",
+      "dim": true
+     },
+     {
+      "text": "                   "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": " "
+     },
+     {
+      "text": "▾ 지금 폴더를 시험 서버에 올린다",
+      "button": "gear-open-sample-deploy"
+     },
+     {
+      "text": "                ["
+     },
+     {
+      "text": "대화로",
+      "button": "gear-use-sample-deploy"
+     },
+     {
+      "text": "]   "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": "   "
+     },
+     {
+      "text": "╭───────────╮",
+      "color": "#3fb950"
+     },
+     {
+      "text": "    "
+     },
+     {
+      "text": "╭────────╮",
+      "color": "#3fb950"
+     },
+     {
+      "text": "    "
+     },
+     {
+      "text": "╭────────╮",
+      "color": "#3fb950"
+     },
+     {
+      "text": "                "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": "   "
+     },
+     {
+      "text": "│",
+      "color": "#3fb950"
+     },
+     {
+      "text": "     "
+     },
+     {
+      "text": "●",
+      "color": "#3fb950"
+     },
+     {
+      "text": "     "
+     },
+     {
+      "text": "│",
+      "color": "#3fb950"
+     },
+     {
+      "text": "    "
+     },
+     {
+      "text": "│",
+      "color": "#3fb950"
+     },
+     {
+      "text": "   "
+     },
+     {
+      "text": "●",
+      "color": "#3fb950"
+     },
+     {
+      "text": "    "
+     },
+     {
+      "text": "│",
+      "color": "#3fb950"
+     },
+     {
+      "text": "    "
+     },
+     {
+      "text": "│",
+      "color": "#3fb950"
+     },
+     {
+      "text": "   "
+     },
+     {
+      "text": "●",
+      "color": "#3fb950"
+     },
+     {
+      "text": "    "
+     },
+     {
+      "text": "│",
+      "color": "#3fb950"
+     },
+     {
+      "text": "                "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": "   "
+     },
+     {
+      "text": "│",
+      "color": "#3fb950"
+     },
+     {
+      "text": "   "
+     },
+     {
+      "text": "build",
+      "color": "#3fb950"
+     },
+     {
+      "text": "   "
+     },
+     {
+      "text": "│────│",
+      "color": "#3fb950"
+     },
+     {
+      "text": " "
+     },
+     {
+      "text": "verify",
+      "color": "#3fb950"
+     },
+     {
+      "text": " "
+     },
+     {
+      "text": "│────│",
+      "color": "#3fb950"
+     },
+     {
+      "text": " "
+     },
+     {
+      "text": "@ 판단",
+      "color": "#3fb950"
+     },
+     {
+      "text": " "
+     },
+     {
+      "text": "│────",
+      "color": "#3fb950"
+     },
+     {
+      "text": "            "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": "   "
+     },
+     {
+      "text": "│",
+      "color": "#3fb950"
+     },
+     {
+      "text": " "
+     },
+     {
+      "text": "파일 바꿈",
+      "color": "#3fb950",
+      "dim": true
+     },
+     {
+      "text": " "
+     },
+     {
+      "text": "│",
+      "color": "#3fb950"
+     },
+     {
+      "text": "    "
+     },
+     {
+      "text": "│",
+      "color": "#3fb950"
+     },
+     {
+      "text": "  "
+     },
+     {
+      "text": "순수",
+      "color": "#3fb950",
+      "dim": true
+     },
+     {
+      "text": "  "
+     },
+     {
+      "text": "│",
+      "color": "#3fb950"
+     },
+     {
+      "text": "    "
+     },
+     {
+      "text": "│",
+      "color": "#3fb950"
+     },
+     {
+      "text": "  "
+     },
+     {
+      "text": "판단",
+      "color": "#3fb950",
+      "dim": true
+     },
+     {
+      "text": "  "
+     },
+     {
+      "text": "│",
+      "color": "#3fb950"
+     },
+     {
+      "text": "                "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": "   "
+     },
+     {
+      "text": "╰───────────╯",
+      "color": "#3fb950"
+     },
+     {
+      "text": "    "
+     },
+     {
+      "text": "╰────────╯",
+      "color": "#3fb950"
+     },
+     {
+      "text": "    "
+     },
+     {
+      "text": "╰────────╯",
+      "color": "#3fb950"
+     },
+     {
+      "text": "                "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": "   "
+     },
+     {
+      "text": "╭────────╮",
+      "color": "#3fb950"
+     },
+     {
+      "text": "    "
+     },
+     {
+      "text": "╭───────────╮",
+      "color": "#3fb950"
+     },
+     {
+      "text": "                              "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": "   "
+     },
+     {
+      "text": "│",
+      "color": "#3fb950"
+     },
+     {
+      "text": "   "
+     },
+     {
+      "text": "●",
+      "color": "#3fb950"
+     },
+     {
+      "text": "    "
+     },
+     {
+      "text": "│",
+      "color": "#3fb950"
+     },
+     {
+      "text": "    "
+     },
+     {
+      "text": "│",
+      "color": "#3fb950"
+     },
+     {
+      "text": "     "
+     },
+     {
+      "text": "●",
+      "color": "#3fb950"
+     },
+     {
+      "text": "     "
+     },
+     {
+      "text": "│",
+      "color": "#3fb950"
+     },
+     {
+      "text": "                              "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": "   "
+     },
+     {
+      "text": "│",
+      "color": "#3fb950"
+     },
+     {
+      "text": "  "
+     },
+     {
+      "text": "swap",
+      "color": "#3fb950"
+     },
+     {
+      "text": "  "
+     },
+     {
+      "text": "│────│",
+      "color": "#3fb950"
+     },
+     {
+      "text": " "
+     },
+     {
+      "text": "check-url",
+      "color": "#3fb950"
+     },
+     {
+      "text": " "
+     },
+     {
+      "text": "│",
+      "color": "#3fb950"
+     },
+     {
+      "text": "                              "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": "   "
+     },
+     {
+      "text": "│",
+      "color": "#3fb950"
+     },
+     {
+      "text": " "
+     },
+     {
+      "text": "밖으로",
+      "color": "#3fb950",
+      "dim": true
+     },
+     {
+      "text": " "
+     },
+     {
+      "text": "│",
+      "color": "#3fb950"
+     },
+     {
+      "text": "    "
+     },
+     {
+      "text": "│",
+      "color": "#3fb950"
+     },
+     {
+      "text": "   "
+     },
+     {
+      "text": "순수",
+      "color": "#3fb950",
+      "dim": true
+     },
+     {
+      "text": "    "
+     },
+     {
+      "text": "│",
+      "color": "#3fb950"
+     },
+     {
+      "text": "                              "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": "   "
+     },
+     {
+      "text": "╰────────╯",
+      "color": "#3fb950"
+     },
+     {
+      "text": "    "
+     },
+     {
+      "text": "╰───────────╯",
+      "color": "#3fb950"
+     },
+     {
+      "text": "                              "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": "   "
+     },
+     {
+      "text": "끝남 · 5단계 · 12초",
+      "color": "#3fb950"
+     },
+     {
+      "text": "                                      "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": "   "
+     },
+     {
+      "text": "돌려준 값:",
+      "dim": true
+     },
+     {
+      "text": "                                               "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": "   "
+     },
+     {
+      "text": "│ https://sample.test/",
+      "dim": true
+     },
+     {
+      "text": "                                   "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": "   "
+     },
+     {
+      "text": "이름 sample-deploy · 받는 값 → 돌려주는 값: server → url",
+      "dim": true
+     },
+     {
+      "text": " "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": "   "
+     },
+     {
+      "text": "정할 값 없음",
+      "dim": true
+     },
+     {
+      "text": "                                             "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": "   "
+     },
+     {
+      "text": "이럴 때: 시험 · 서버 · 올리기",
+      "dim": true
+     },
+     {
+      "text": "                 ["
+     },
+     {
+      "text": "지우기",
+      "color": "#f85149",
+      "button": "gear-remove-sample-deploy"
+     },
+     {
+      "text": "]   "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": "   "
+     },
+     {
+      "text": "Claude 가 판단하는 단계 있음",
+      "dim": true
+     },
+     {
+      "text": "                             "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": "   ["
+     },
+     {
+      "text": "결과를 대화에 붙이기",
+      "button": "gear-paste-sample-deploy"
+     },
+     {
+      "text": "]                                   "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": "                                                            "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": " "
+     },
+     {
+      "text": "▸ 숫자 낮추기",
+      "button": "gear-open-lower-number"
+     },
+     {
+      "text": "                                     ["
+     },
+     {
+      "text": "실행",
+      "button": "gear-run-lower-number"
+     },
+     {
+      "text": "]   "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": " "
+     },
+     {
+      "text": "▸ 내보내기 전 검사",
+      "button": "gear-open-pre-release"
+     },
+     {
+      "text": "                                ["
+     },
+     {
+      "text": "실행",
+      "button": "gear-run-pre-release"
+     },
+     {
+      "text": "]   "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "╰────────────────────────────────────────────────────────────╯",
+      "color": "#30363d"
+     }
+    ]
+   ]
+  },
+  {
+   "label": "(h) 실패 — 2단계에서 실패 · 오류의 끝 줄",
+   "lines": [
+    [
+     {
+      "text": "╭────────────────────────────────────────────────────────────╮",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": " "
+     },
+     {
+      "text": "▾ 저장해 둔 일(기어) 3",
+      "button": "gears-toggle"
+     },
+     {
+      "text": "                            ["
+     },
+     {
+      "text": "접기",
+      "button": "gears-fold"
+     },
+     {
+      "text": "]   "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": " "
+     },
+     {
+      "text": "하려는 일을 그냥 말해도 맞는 것을 씁니다",
+      "dim": true
+     },
+     {
+      "text": "                   "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": " "
+     },
+     {
+      "text": "▾ 내보내기 전 검사",
+      "button": "gear-open-pre-release"
+     },
+     {
+      "text": "                                ["
+     },
+     {
+      "text": "실행",
+      "button": "gear-run-pre-release"
+     },
+     {
+      "text": "]   "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": "   "
+     },
+     {
+      "text": "╭───────────╮",
+      "color": "#3fb950"
+     },
+     {
+      "text": "    "
+     },
+     {
+      "text": "╭────────╮",
+      "color": "#f85149"
+     },
+     {
+      "text": "    "
+     },
+     {
+      "text": "╭───────────╮",
+      "color": "#555a62"
+     },
+     {
+      "text": "             "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": "   "
+     },
+     {
+      "text": "│",
+      "color": "#3fb950"
+     },
+     {
+      "text": "     "
+     },
+     {
+      "text": "●",
+      "color": "#3fb950"
+     },
+     {
+      "text": "     "
+     },
+     {
+      "text": "│",
+      "color": "#3fb950"
+     },
+     {
+      "text": "    "
+     },
+     {
+      "text": "│",
+      "color": "#f85149"
+     },
+     {
+      "text": "   "
+     },
+     {
+      "text": "✕",
+      "color": "#f85149"
+     },
+     {
+      "text": "    "
+     },
+     {
+      "text": "│",
+      "color": "#f85149"
+     },
+     {
+      "text": "    "
+     },
+     {
+      "text": "│",
+      "color": "#555a62"
+     },
+     {
+      "text": "     "
+     },
+     {
+      "text": "○",
+      "color": "#8b949e"
+     },
+     {
+      "text": "     "
+     },
+     {
+      "text": "│",
+      "color": "#555a62"
+     },
+     {
+      "text": "             "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": "   "
+     },
+     {
+      "text": "│",
+      "color": "#3fb950"
+     },
+     {
+      "text": "   "
+     },
+     {
+      "text": "build",
+      "color": "#3fb950"
+     },
+     {
+      "text": "   "
+     },
+     {
+      "text": "│────",
+      "color": "#3fb950"
+     },
+     {
+      "text": "│",
+      "color": "#f85149"
+     },
+     {
+      "text": " "
+     },
+     {
+      "text": "verify",
+      "color": "#f85149"
+     },
+     {
+      "text": " "
+     },
+     {
+      "text": "│",
+      "color": "#f85149"
+     },
+     {
+      "text": "────",
+      "color": "#3a3d42"
+     },
+     {
+      "text": "│",
+      "color": "#555a62"
+     },
+     {
+      "text": " "
+     },
+     {
+      "text": "check-url",
+      "color": "#8b949e"
+     },
+     {
+      "text": " "
+     },
+     {
+      "text": "│",
+      "color": "#555a62"
+     },
+     {
+      "text": "             "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": "   "
+     },
+     {
+      "text": "│",
+      "color": "#3fb950"
+     },
+     {
+      "text": " "
+     },
+     {
+      "text": "파일 바꿈",
+      "color": "#3fb950",
+      "dim": true
+     },
+     {
+      "text": " "
+     },
+     {
+      "text": "│",
+      "color": "#3fb950"
+     },
+     {
+      "text": "    "
+     },
+     {
+      "text": "│",
+      "color": "#f85149"
+     },
+     {
+      "text": "  "
+     },
+     {
+      "text": "순수",
+      "color": "#f85149",
+      "dim": true
+     },
+     {
+      "text": "  "
+     },
+     {
+      "text": "│",
+      "color": "#f85149"
+     },
+     {
+      "text": "    "
+     },
+     {
+      "text": "│",
+      "color": "#555a62"
+     },
+     {
+      "text": "   "
+     },
+     {
+      "text": "순수",
+      "color": "#8b949e",
+      "dim": true
+     },
+     {
+      "text": "    "
+     },
+     {
+      "text": "│",
+      "color": "#555a62"
+     },
+     {
+      "text": "             "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": "   "
+     },
+     {
+      "text": "╰───────────╯",
+      "color": "#3fb950"
+     },
+     {
+      "text": "    "
+     },
+     {
+      "text": "╰────────╯",
+      "color": "#f85149"
+     },
+     {
+      "text": "    "
+     },
+     {
+      "text": "╰───────────╯",
+      "color": "#555a62"
+     },
+     {
+      "text": "             "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": "   "
+     },
+     {
+      "text": "실패: 2/3 verify — 종료 코드 3",
+      "color": "#f85149"
+     },
+     {
+      "text": "                           "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": "   "
+     },
+     {
+      "text": "│ verify: bundle/app.js 가 없다",
+      "dim": true
+     },
+     {
+      "text": "                          "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": "   "
+     },
+     {
+      "text": "│ verify: 3개 가운데 1개 실패",
+      "dim": true
+     },
+     {
+      "text": "                            "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": "   "
+     },
+     {
+      "text": "이름 pre-release · 받는 값 → 돌려주는 값: 없음 → verdict",
+      "dim": true
+     },
+     {
+      "text": " "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": "   "
+     },
+     {
+      "text": "정할 값 없음",
+      "dim": true
+     },
+     {
+      "text": "                                             "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": "   "
+     },
+     {
+      "text": "이럴 때: 내보내기 · 검사",
+      "dim": true
+     },
+     {
+      "text": "                      ["
+     },
+     {
+      "text": "지우기",
+      "color": "#f85149",
+      "button": "gear-remove-pre-release"
+     },
+     {
+      "text": "]   "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": "   "
+     },
+     {
+      "text": "이 컴퓨터에 영향 있음",
+      "dim": true
+     },
+     {
+      "text": "                                    "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": "   ["
+     },
+     {
+      "text": "Claude 에게 시키기",
+      "button": "gear-use-pre-release"
+     },
+     {
+      "text": "]                                     "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": "   ["
+     },
+     {
+      "text": "결과를 대화에 붙이기",
+      "button": "gear-paste-pre-release"
+     },
+     {
+      "text": "]                                   "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": "                                                            "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": " "
+     },
+     {
+      "text": "▸ 숫자 낮추기",
+      "button": "gear-open-lower-number"
+     },
+     {
+      "text": "                                     ["
+     },
+     {
+      "text": "실행",
+      "button": "gear-run-lower-number"
+     },
+     {
+      "text": "]   "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "│",
+      "color": "#30363d"
+     },
+     {
+      "text": " "
+     },
+     {
+      "text": "▸ 지금 폴더를 시험 서버에 올린다",
+      "button": "gear-open-sample-deploy"
+     },
+     {
+      "text": "                ["
+     },
+     {
+      "text": "대화로",
+      "button": "gear-use-sample-deploy"
+     },
+     {
+      "text": "]   "
+     },
+     {
+      "text": "│",
+      "color": "#30363d"
+     }
+    ],
+    [
+     {
+      "text": "╰────────────────────────────────────────────────────────────╯",
+      "color": "#30363d"
+     }
+    ]
+   ]
+  }
+ ]
+}
