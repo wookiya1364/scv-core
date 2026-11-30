@@ -149,29 +149,15 @@ scv_hstate_protocol_line() {
 # 같은 규칙의 구현은 lib/switch.sh 의 scv_switch 하나다 — 이 이름은 기존 호출을 위해 남긴다.
 scv_hstate_switch() { scv_switch "$@"; }
 
-# ---------------------------------------------------------------- 지문 메아리 · 답 모양 린트 (v0.50.0+)
+# ---------------------------------------------------------------- 답 모양 린트 (v0.50.0+)
 #
 # 왜 있나: 규약을 "읽었지만 흐릿해진" 상태는 모델의 주의를 잴 수 없어 직접 못 잡는다. 대신 행동으로
-# 판정한다 — 통신의 체크섬과 재전송 요청처럼. (1) 규약을 읽은 컨텍스트에만 있는 지문을 매 턴 기록에
-# 적게 하고 못 적으면 규약이 빠진 것으로 본다. (2) 답의 골격이 계약을 벗어나면 같은 신호로 본다.
-# 둘 다 결과는 protocol=0 (다음 턴 다시 읽기) 과 경고 한 줄뿐 — 답을 막거나 고치지 않는다.
-
-# @pure
-# 역할: 이번 턴 기록의 지문과 표식 지문을 견줘 skip | ok | missing | mismatch 중 하나를 낸다
-# 종류: 판정/answer
-# 예: abc abc 1 yes → "ok"
-# 예: "" abc 1 yes → "missing"
-# 예: abc abc 0 yes → "skip"
-# 지문 메아리 판정. <이번 턴 기록의 지문> <표식 지문> <protocol> <이번 턴에 기록이 있었나 yes|no>
-#   → skip | ok | missing | mismatch
-#   skip: 읽기 전(protocol 0)·표식에 지문이 없음(0.49 표식)·이번 턴에 기록 자체가 없음(진단 모드 등).
-scv_echo_check() {
-  local got="${1:-}" want="${2:-}" protocol="${3:-0}" appended="${4:-no}"
-  if [[ "$protocol" != "1" || -z "$want" || "$appended" != "yes" ]]; then printf 'skip'; return 0; fi
-  if [[ -z "$got" ]]; then printf 'missing'
-  elif [[ "$got" == "$want" ]]; then printf 'ok'
-  else printf 'mismatch'; fi
-}
+# 판정한다: 답의 골격이 계약을 벗어나면 규약이 흐려진 신호로 본다. 결과는 protocol=0 (다음 턴 다시 읽기) 과
+# 경고 한 줄뿐 — 답을 막거나 고치지 않는다.
+# 0.50.0 ~ 0.109.0 에는 신호가 하나 더 있었다: 규약을 읽은 컨텍스트에만 있는 지문을 모델이 매 턴 대화 기록에 적고,
+# 종료 훅이 그 줄을 표식과 견줬다(지문 메아리). 대화 기록을 턴 끝 훅이 쓰게 되면서(lib/turn-record.sh) 모델이 적는 줄이
+# 없어져 그 검사를 뺐다(계획 20261130-wookiya1364-help-rewrite-only 3단계). 지문(nonce) 자체는 모델별 가이드의 읽음 기록이
+# '같은 컨텍스트인가'를 가리는 데 계속 쓴다.
 
 # @pure
 # 역할: 글에서 따옴표 · 괄호 안을 비워 인용문 속 마침표를 문장 끝으로 세지 않게 한다
@@ -581,26 +567,22 @@ scv_hs_picture_due() {
 }
 
 # @pure
-# 역할: 메아리 판정 · 린트 위반 · 스위치로 규약을 다시 실을지(1|0)와 다음 턴 경고 줄을 정한다
+# 역할: 린트 위반과 스위치로 규약을 다시 실을지(1|0)와 다음 턴 경고 줄을 정한다
 # 종류: 판정/gate
-# 예: missing "" on on → $'1\x1f[SCV 규약 지문] 직전 턴 기록에 이 세션의 규약 지문이 없다 — 규약이 컨텍스트에서 빠진 것으로 보고 이번 턴에 다시 싣는다.'
-# 예: ok "" on on → $'0\x1f'
-# <메아리 판정> <린트 위반 줄들> <메아리 스위치 on|off> <린트 스위치 on|off> [설정 언어 — 0.79.0+, 언어 위반이면 경고에 언어 이름]
+# 예: $'prose-long=4\x3e2' on → $'1\x1f[SCV 답 모양] 직전 답이 답 모양 계약을 벗어났다 (prose-long=4\x3e2) — 규약을 이번 턴에 다시 싣는다.'
+# 예: "" on → $'0\x1f'
+# 예: $'prose-long=4\x3e2' off → $'0\x1f'
+# <린트 위반 줄들> <린트 스위치 on|off> [설정 언어 — 0.79.0+, 언어 위반이면 경고에 언어 이름]
 #   → "<reload 0|1>\x1f<다음 턴 경고 줄들(\n 구분, 없으면 빈)>"
-# 판정만 한다 — 표식·경고 파일 쓰기는 효과부. 스위치가 꺼진 쪽은 무시된다.
+# 판정만 한다 — 표식·경고 파일 쓰기는 효과부. 스위치가 꺼져 있으면 아무것도 하지 않는다.
+# 0.109.0 까지는 앞에 지문 메아리 판정과 그 스위치를 받았다 — 그 검사가 없어져 인자도 뺐다.
 scv_drift_decide() {
-  local echo_r="${1:-skip}" viol="${2:-}" esw="${3:-on}" lsw="${4:-on}" lang="${5:-}" us=$'\x1f' reload=0 warn="" nviol=0 line name=""
-  if [[ "$esw" == "on" ]]; then
-    case "$echo_r" in
-      missing)  reload=1; warn="[SCV 규약 지문] 직전 턴 기록에 이 세션의 규약 지문이 없다 — 규약이 컨텍스트에서 빠진 것으로 보고 이번 턴에 다시 싣는다." ;;
-      mismatch) reload=1; warn="[SCV 규약 지문] 직전 턴 기록의 지문이 이 세션의 것과 다르다 — 규약을 이번 턴에 다시 싣는다." ;;
-    esac
-  fi
+  local viol="${1:-}" lsw="${2:-on}" lang="${3:-}" us=$'\x1f' reload=0 warn="" nviol=0 line name=""
   if [[ "$lsw" == "on" && "$viol" == *[![:space:]]* ]]; then
     while IFS= read -r line; do [[ "$line" == *[![:space:]]* ]] && nviol=$((nviol + 1)); done <<<"$viol"
     if (( nviol > 0 )); then
-      reload=1; [[ -n "$warn" ]] && warn+=$'\n'
-      warn+="[SCV 답 모양] 직전 답이 답 모양 계약을 벗어났다 (${viol//$'\n'/ · }) — 규약을 이번 턴에 다시 싣는다."
+      reload=1
+      warn="[SCV 답 모양] 직전 답이 답 모양 계약을 벗어났다 (${viol//$'\n'/ · }) — 규약을 이번 턴에 다시 싣는다."
       # 0.79.0+ — 언어가 어긋났으면 어느 언어로 쓸지 같은 줄에 적는다(전에는 언어 이름이 없어 고쳐지지 않았다, 2026-11-03 slay 세션).
       case "$lang" in korean|ko) name="한국어" ;; ""|english|en) name="" ;; *) name="$lang" ;; esac
       [[ -n "$name" && "$viol" == *lang-mismatch* ]] && warn+=" 답과 도구 사이 중간 보고를 모두 ${name}로 써라."
@@ -613,16 +595,17 @@ scv_drift_decide() {
 }
 
 # @pure
-# 역할: 시각 · 턴 · 메아리 판정 · 위반 수 · reload 를 드리프트 로그 한 줄로 만든다
+# 역할: 시각 · 턴 · 위반 수 · reload 를 드리프트 로그 한 줄로 만든다
 # 종류: 조립
-# 예: 09:30 3 ok $'lead-missing\n' 1 → "09:30 turn=3 echo=ok lint=1 reload=1"
-# 예: 09:30 3 ok "" 0 host → "09:30 turn=3 echo=ok lint=0 reload=0 src=host"
-# <시각> <turn> <메아리 판정> <위반 줄들> <reload> → 드리프트 로그 한 줄. 세션 뒤 "흐려진 턴" 을 세는 자료.
+# 예: 09:30 3 $'lead-missing\n' 1 → "09:30 turn=3 lint=1 reload=1"
+# 예: 09:30 3 "" 0 host → "09:30 turn=3 lint=0 reload=0 src=host"
+# <시각> <turn> <위반 줄들> <reload> [본문 출처] → 드리프트 로그 한 줄. 세션 뒤 "흐려진 턴" 을 세는 자료.
+# 0.109.0 까지의 줄에는 turn 뒤에 echo=<지문 메아리 판정> 칸이 있었다 — 그 검사가 없어져 칸도 없다.
 scv_drift_line() {
-  local now="${1:-?}" turn="${2:-0}" echo_r="${3:-skip}" viol="${4:-}" reload="${5:-0}" src="${6:-}" nviol=0 line
+  local now="${1:-?}" turn="${2:-0}" viol="${3:-}" reload="${4:-0}" src="${5:-}" nviol=0 line
   while IFS= read -r line; do [[ "$line" == *[![:space:]]* ]] && nviol=$((nviol + 1)); done <<<"$viol"
-  printf '%s turn=%s echo=%s lint=%s reload=%s' "$now" "$turn" "$echo_r" "$nviol" "$reload"
-  # v0.51.0+: 린트가 본 본문의 출처. 안 주면 0.50.0 형식 그대로 — 옛 줄과 같은 정규식으로 집계된다.
+  printf '%s turn=%s lint=%s reload=%s' "$now" "$turn" "$nviol" "$reload"
+  # v0.51.0+: 린트가 본 본문의 출처. 안 주면 출처 칸 없이 낸다.
   [[ -n "$src" ]] && printf ' src=%s' "$src"
   return 0
 }

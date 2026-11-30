@@ -85,6 +85,7 @@ rules are resolved; every protocol defers to it.
 | `action:catalog-source` | No comments in code — the catalog is the source | Core |
 | `action:gear` | Run or make gears — reusable work units in `scv/gears/` | Core |
 | `action:words` | Word dictionary — say B instead of A, inflections included | Core |
+| `action:install` | First-time setup: project files, settings, language, tools | Core |
 
 ### The loop
 

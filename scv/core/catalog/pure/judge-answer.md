@@ -1,6 +1,6 @@
 # 판정/answer — 답 · 메시지 글을 보고 판정한다 — 표가 있나, 묻는 글인가, 확인인가
 
-> 생성물 — 원본은 각 함수 위 주석(역할 · 종류 · 예). 31개.
+> 생성물 — 원본은 각 함수 위 주석(역할 · 종류 · 예). 30개.
 
 ### _scv_choice_blank
 - 역할: 줄이 빈 줄(ASCII 공백 · NBSP · 전각 공백뿐)이면 성공(0), 아니면 실패(1)로 알린다
@@ -50,13 +50,6 @@
 - 위치: scripts/lib/choices.sh · @pure · sh
 - 예: `" 추천은 A입니다." → "1"`
 - 예: `"네, 그렇습니다." → "0"`
-
-### scv_echo_check
-- 역할: 이번 턴 기록의 지문과 표식 지문을 견줘 skip | ok | missing | mismatch 중 하나를 낸다
-- 위치: scripts/lib/help-state.sh · @pure · sh
-- 예: `abc abc 1 yes → "ok"`
-- 예: `"" abc 1 yes → "missing"`
-- 예: `abc abc 0 yes → "skip"`
 
 ### scv_finish_check
 - 역할: 찾은 칸 · 근거 목록 · 실패를 못 본 시험으로 끝 보고의 문제(빠진 줄 · 이유 없는 없음 · 근거 없는 확인 · 안 밝힌 시험)를 낸다

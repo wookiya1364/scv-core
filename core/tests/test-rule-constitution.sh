@@ -147,9 +147,12 @@ echo "── T11. 지침 충돌 정리 (instruction-conflicts T5~T8, 2026-11-01)
 AS="$CORE/protocols/help/archive-search.md"
 grep -q "Tell me which folder" "$AS" && fail "보관 검색 끝이 아직 글 질문" || ok "보관 검색 끝: 글 질문 없음"
 grep -q 'archive-search.md`, step 6' "$CORE/contracts/choices.md" && ok "choices 가 보관 검색 끝을 대체한다고 적었다" || fail "choices 대체 목록에 보관 검색 없음"
-grep -q "no conversation file yet, it is one journal line" "$CORE/protocols/help.md" \
-  && grep -q "it is one journal line and opens no file" "$CORE/protocols/help/full.md" \
-  && ok "짧은 턴: help · full 이 기록 계약과 같은 말" || fail "짧은 턴 규칙이 기록 계약과 다르다"
+# 0.109.0 까지는 "짧은 턴은 세션 파일에 이어 붙이고, 파일이 없으면 저널 한 줄"을 help · full 두 곳이 같은 말로 적었다.
+# 지금은 턴 끝 훅이 쓴다 — 두 글 모두 기록을 훅의 일로 적고, 모델이 쓰라는 옛 문장이 없어야 한다.
+grep -q "turn-end hook" "$CORE/protocols/help.md" && grep -q "turn-end hook" "$CORE/protocols/help/full.md" \
+  && ! grep -q "it is one journal line" "$CORE/protocols/help.md" "$CORE/protocols/help/full.md" \
+  && grep -q "모델은 쓰지 않는다" "$CORE/contracts/recording.md" \
+  && ok "기록: help · full · 기록 계약이 같은 말(턴 끝 훅이 쓴다)" || fail "기록 규칙이 기록 계약과 다르다"
 grep -q "marking an incoming handoff \`claimed\`" "$CORE/protocols/promote.md" && ok "promote 금지 목록에 handoff 예외" || fail "promote 금지 목록에 handoff 예외 없음"
 grep -q "^- Touch files outside the plan's scope\.$" "$CORE/protocols/codegen.md" && fail "codegen 금지 목록이 아직 '범위 밖 금지'" || ok "codegen 금지 목록: 묻지 않고는 금지"
 printf '%s\n' "$SECTION" | grep -q "measured to be harmful" \

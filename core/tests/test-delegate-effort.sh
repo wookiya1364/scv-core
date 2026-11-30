@@ -108,7 +108,7 @@ done
   && ok "정규화: 따옴표·공백·대소문자만 다른 on → on" || fail "정규화가 따옴표 붙은 on 을 껐다"
 printf '{"SCV_DELEGATE_EFFORT": "on"}\n' > "$P/scv/scv_settings.json"; OUT="$(run_hook "$P")"
 [[ "$(grep -cF "$MARK" <<<"$OUT")" == "1" ]] && ok "표식이 정확히 한 번" || fail "표식이 $(grep -cF "$MARK" <<<"$OUT")번"
-for phrase in "세션 그대로" "배경" "scv-investigator" "scv/raw/" "대화 파일" "SCV_DELEGATE_EFFORT=off"; do
+for phrase in "세션 그대로" "배경" "scv-investigator" "scv/raw/" "답에 적는다" "SCV_DELEGATE_EFFORT=off"; do
   grep -qF "$phrase" <<<"$OUT" && ok "본문에 '$phrase'" || fail "본문에 '$phrase' 없음"
 done
 BLOCK_LINES="$( ( source "$FORCE_LIB"; scv_delegate_block ) | grep -c . )"

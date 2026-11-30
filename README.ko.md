@@ -86,6 +86,7 @@ flowchart LR
 | `action:catalog-source` | 코드 주석 없이 순수 함수 사전이 원본 | Core |
 | `action:gear` | 기어 실행 · 만들기 — `scv/gears/` 의 재사용 작업 단위 | Core |
 | `action:words` | 낱말 사전 — 피할 말과 그 활용을 정한 말로 바꿔 말하기 | Core |
+| `action:install` | 첫 설치 — 프로젝트 파일 · 설정 · 언어 · 도구 점검 | Core |
 
 ### 루프
 

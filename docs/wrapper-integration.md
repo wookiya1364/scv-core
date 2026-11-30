@@ -190,7 +190,7 @@ At minimum, wrapper CI should:
 
 1. verify the pinned Core hashes and profile;
 2. regenerate the projection and fail on a diff;
-3. assert all 23 actions exist exactly once;
+3. assert all 24 actions exist exactly once;
 4. run Core's shared regression suite through the wrapper layout;
 5. test adapter-owned update and model-policy behavior;
 6. ensure installed runtime execution performs no Core network fetch;
@@ -238,8 +238,8 @@ an `action:*`) into the committed, author-attributed team journal
 | Template (materialized payload) | Host event | stdin contract |
 |---|---|---|
 | `core/template/hooks/on-user-prompt.sh` | Claude Code: `UserPromptSubmit` · Codex: the equivalent pre-turn / prompt-submitted hook | one JSON object with a `prompt` string field |
-| `core/template/hooks/on-stop.sh` | Claude Code: `Stop` · Codex: the equivalent turn-end / session-end hook | one JSON object with a `transcript_path` field pointing at a JSONL transcript. **v0.51.0+:** if the host also passes `last_assistant_message` (Claude Code does — its docs say the transcript is written asynchronously and may lag), the answer-shape lint reads that field first; without it the template slices the transcript to the current turn (assistant text after the last human prompt entry, retrying briefly) and skips the lint for the turn when nothing has landed yet. Wrappers that can hand over the final message text should. |
-| `core/template/hooks/on-session-start.sh` (v0.47.0+) | Claude Code: `SessionStart` with matcher `compact\|clear\|resume` · Codex: the equivalent context-reset hook, if one exists (none registered today) | one JSON object; an optional `source` string (what reset the context) is quoted in the header; since v0.65.0 an optional `session_id` picks the session whose per-turn state the reset clears |
+| `core/template/hooks/on-stop.sh` | Claude Code: `Stop` · Codex: the equivalent turn-end / session-end hook | one JSON object with a `transcript_path` field pointing at a JSONL transcript. **v0.51.0+:** if the host also passes `last_assistant_message` (Claude Code does — its docs say the transcript is written asynchronously and may lag), the answer-shape lint reads that field first; without it the template slices the transcript to the current turn (assistant text after the last human prompt entry, retrying briefly) and skips the lint for the turn when nothing has landed yet. Wrappers that can hand over the final message text should. The conversation record the hook writes each turn takes its answer text from the same field (same fallback); `session_id` picks the record file. |
+| `core/template/hooks/on-session-start.sh` (v0.47.0+) | Claude Code: `SessionStart` with matcher `compact\|clear\|resume` · Codex: the equivalent context-reset hook, if one exists (none registered today) | one JSON object; an optional `source` string (what reset the context) is quoted in the header; since v0.65.0 an optional `session_id` picks the session whose per-turn state the reset clears; with `session_id`, an optional `transcript_path` lets the hook pair a session opened by a clear with the conversation record file of the session it continues |
 | `core/template/hooks/on-choice-answer.sh` (v0.65.0+) | Claude Code: `PostToolUse` with matcher = the profile's `SCV_CHOICE_TOOL` · Codex: none (no choice tool) | one JSON object; `session_id` is read, and a payload carrying `agent_id` (a subagent) is ignored. Prints nothing, never blocks |
 | `core/template/hooks/on-lang-check.sh` (v0.79.0+) | Claude Code: `PostToolUse` with no matcher (every tool) · Codex: none (no post-tool hook) | one JSON object; `transcript_path` and `session_id` are read, and a payload carrying `agent_id` is ignored. When `SCV_LANG` is korean and text written since the last check has lines in another language, prints one `additionalContext` correction line. Never blocks |
 
@@ -260,14 +260,24 @@ Wrapper requirements:
    missing `jq`/`python3`, un-hydrated project) and write nothing. A wrapper
    that wraps or copies them must not turn hook failure into a session
    failure, and must not register them as blocking hooks.
-   The only files the hooks write outside the journal entries themselves live
-   in `scv/journal/` (ignored by default): the help-state marker
+   Besides the journal entries, the hooks write per-session marks in
+   `scv/journal/` (ignored by default): the help-state marker
    (`.help-state`, v0.49.0+), and — v0.50.0+ — the protocol fingerprint
    (`.help-nonce`, written by `help-state.sh mark`), a one-turn warning the
    stop hook reserves and the next prompt hook prints and deletes
    (`.help-warn`), and the per-turn drift log (`.help-drift`). The stop hook
-   never blocks or rewrites an answer: on drift it only flips the marker so the
+   never rewrites an answer: on drift it only flips the marker so the
    next help call reloads the full protocol.
+   The stop hook also writes the conversation record: one Turn block per turn,
+   appended to the session's file under `scv/conversations/` through the same
+   redaction filter (`scripts/turn-record.sh`, contract
+   `core/contracts/recording.md`). It needs the answer text — the
+   `last_assistant_message` field of the stop event's input, or a transcript
+   it can read this turn's answer from. Its marks live in `scv/journal/` too
+   (`.help-rec-sessions` — which session writes which file — and
+   `.help-rec-*` in the turn folder). A turn it could not write never blocks:
+   the next prompt hook prints one line once. The session-start hook pairs a
+   session opened by a clear with the file of the session it continues.
 4. **Never bypass redaction.** All journal writes route through
    `journal-append.sh`, whose redaction filter
    (password/token/secret/api-key values, `Bearer` tokens, `AKIA…` keys →

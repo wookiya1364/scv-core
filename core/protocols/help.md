@@ -5,13 +5,12 @@
 For this free-form help action, preserve the complete request as exactly one
 `SCV_ARGS` element when writing approved conversation data.
 
-## Never hand the turn back unrecorded
+## The turn record is not yours to write
 
-No branch decides a turn carries nothing worth keeping and returns without writing — that
-branch was rejected on purpose. A short turn (an acknowledgement, a thank-you, a one-word
-confirmation) is appended to the conversation file this session is already writing, never
-given a file of its own; with no conversation file yet, it is one journal line
-(`core/contracts/recording.md`). Short turns skip the resume-or-new question entirely.
+The turn-end hook appends every turn — long or short — to this session's conversation file
+under `scv/conversations/` (`core/contracts/recording.md`). Never write, append to or create
+a conversation file to record a turn. No turn goes unrecorded: the record does not depend on
+which branch you take, so no branch returns "without recording".
 
 ## Language preference — resolve FIRST, before any user-facing output
 
@@ -102,24 +101,6 @@ file read **once per session**; the hooks reset the marker (`SCV_HELP_RELOAD_EVE
 
 ## Every turn — the contract that never leaves this file
 
-- **Record the turn** (a turn with real content follows the loop in the full protocol) —
-  **Append, never overwrite**, both sides redaction-filtered:
-
-  ```!
-  bash "${SCV_CORE_ROOT}/scripts/journal-append.sh" --redact-only
-  ```
-
-  ```markdown
-  ## Turn <N> — <ISO timestamp>
-  protocol: <fingerprint>
-
-  **User**: <user's message>
-
-  **the host agent**: <your response>
-  ```
-
-  `protocol:` = the session fingerprint: the `nonce` from `help-state.sh mark` (also
-  `scv/journal/.help-nonce`). The stop hook checks it — missing or wrong → next turn `load`.
 - **One shape per turn**: the lead (`Plain language first`), the slots the question calls
   for (`Answer shape`), then either one dependent question or one Decisions table — never both.
   Ask one question per turn when the next depends on this answer.

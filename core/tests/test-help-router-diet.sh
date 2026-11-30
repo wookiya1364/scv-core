@@ -46,10 +46,15 @@ grep -q '^## Deep questions go to a background investigator' "$FULL" && ok "full
 [[ "$(section "$FULL" "Deep questions go to a background investigator" | sed -e :a -e '/^\n*$/{$d;N;ba' -e '}' | md5sum)" == "$(sed -e :a -e '/^\n*$/{$d;N;ba' -e '}' "$FIX/help-deep-questions-section.md" | md5sum)" ]] \
   && ok "절 본문 문구 그대로" || fail "절 본문이 다르다"
 
-echo "── [T4] 기록 계약은 라우터에 남는다 ──"
-for a in 'protocol: <fingerprint>' 'Append, never overwrite' 'help.sh" --with-context' 'help-state.sh" mark' 'journal-append.sh" --redact-only' 'PROTOCOL: load' 'PROTOCOL: loaded' '## Plain language first' '## Answer shape' '## Language preference'; do
+echo "── [T4] 매 턴 계약은 라우터에 남고, 기록 지시는 없다 ──"
+for a in 'help.sh" --with-context' 'help-state.sh" mark' 'PROTOCOL: load' 'PROTOCOL: loaded' '## Plain language first' '## Answer shape' '## Language preference'; do
   grep -qF -- "$a" "$ROUTER" && ok "라우터에 [$a]" || fail "라우터에 [$a] 없음"
 done
+# 대화 기록은 턴 끝 훅이 쓴다(계획 20261130-wookiya1364-help-rewrite-only 3단계) — 모델에게 Turn 블록 · 지문 줄 · 가리기 명령을 시키던 글은 없어야 한다.
+for a in 'protocol: <fingerprint>' 'Append, never overwrite' 'journal-append.sh" --redact-only' '## Turn <N>'; do
+  ! grep -qF -- "$a" "$ROUTER" && ok "라우터에 [$a] 없음" || fail "라우터에 [$a] 가 남아 있다"
+done
+grep -qF 'The turn-end hook appends every turn' "$ROUTER" && grep -qF 'contracts/recording.md' "$ROUTER" && ok "라우터: 기록은 턴 끝 훅의 일이라고 적혀 있다" || fail "라우터에 기록 주체 문장이 없다"
 ! grep -q '^## Final notes' "$ROUTER" && ok "Final notes 절 제거" || fail "Final notes 절이 남아 있다"
 
 echo "── [T8] 순수부 — 진단 다듬기 ──"

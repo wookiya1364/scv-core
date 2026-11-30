@@ -128,6 +128,21 @@ fi
 # 서로를 약화시키므로, 같은 요구는 한 곳에서만 한다.
 _scv_always="$(_scv_read SCV_ALWAYS_ON | tr -d '"[:space:]' | tr -d "'" | tr '[:upper:]' '[:lower:]' || true)"
 
+# 계획 안내 세 줄(계획 20261130-wookiya1364-help-rewrite-only 4단계): 고치기 전에 계획 쓰기로 넘기기 · 진행 중인 계획 밖의 요청을 계획에
+# 남기기 · 지난 작업을 보관된 계획과 진행 중인 계획에서 찾기. 도움말 본문과 그 갈래 글에 있던 안내를 규칙 전문과 같은 길에 싣는다 —
+# 세션의 첫 턴과 요약 · 비움 · 재개 뒤에 한 번(위 _scv_rules 판단), 그 밖의 턴에는 싣지 않는다. 글은 순수 함수(lib/rules-plan.sh),
+# 계획 쓰기 액션의 이름은 호스트 프로필이 준다. 기어 턴 · 항상-켬을 끈 프로젝트(SCV_ALWAYS_ON=off)에는 싣지 않는다.
+_scv_rplib="${SCV_CORE_ROOT:-$( cd "$( dirname "${BASH_SOURCE[0]}" )/../.." 2>/dev/null && pwd )}/scripts/lib/rules-plan.sh"
+if [[ -z "$_scv_gear" && "$_scv_rules" == "full" && "${_scv_always:-on}" != "off" && -f "$_scv_rplib" ]]; then
+  ( source "$_scv_rplib" 2>/dev/null || exit 0
+    source "$(dirname "$_scv_rplib")/choices.sh" 2>/dev/null || true
+    source "$(dirname "$_scv_rplib")/host-profile.sh" 2>/dev/null || true
+    _scv_ra="ends"; declare -F scv_ask_mode >/dev/null 2>&1 && _scv_ra="$(scv_ask_mode "${SCV_ASK_MODE:-$(_scv_read SCV_ASK_MODE)}")"
+    _scv_rp=""; declare -F scv_action_ref >/dev/null 2>&1 && _scv_rp="$(scv_action_ref promote 2>/dev/null)"
+    scv_rules_plan_lines "$(_scv_read SCV_LANG | tr -d '"[:space:]' | tr -d "'" | tr '[:upper:]' '[:lower:]')" "$_scv_ra" "$_scv_rp"
+    printf '\n' ) 2>/dev/null || true
+fi
+
 SCRIPT_DIR="$( cd "$( dirname "${BASH_SOURCE[0]}" )" 2>/dev/null && pwd )" || exit 0
 CORE_HOME="${SCV_CORE_ROOT:-$SCRIPT_DIR/../..}"
 JOURNAL_APPEND="$CORE_HOME/scripts/journal-append.sh"
@@ -250,6 +265,14 @@ if [[ "$_scv_kind" != "auto" ]]; then
     if [[ ! -L "$_scv_gtf" && ! -L "$_scv_tdir" ]] && mkdir -p "$_scv_tdir" 2>/dev/null; then printf '%s\n' "$_scv_gear" > "$_scv_gtf" 2>/dev/null || true; fi
   elif [[ -e "$_scv_gtf" || -L "$_scv_gtf" ]]; then rm -f "$_scv_gtf" 2>/dev/null || true
   fi
+  # 지난 턴의 대화 기록을 쓰지 못했으면(턴 끝 훅이 남긴 알림 .help-rec-miss) 한 줄로 한 번 알리고 지운다 — 세션 자리와 공용 자리 둘 다 본다
+  # (계획 20261130-wookiya1364-help-rewrite-only). 알림이 없으면 아무것도 싣지 않는다 — 이 구간을 지운 훅과 출력이 같다.
+  for _scv_mf in "$_scv_tdir/.help-rec-miss" "${SCV_JOURNAL_DIR:-scv/journal}/.help-rec-miss"; do
+    if [[ -f "$_scv_mf" && ! -L "$_scv_mf" ]]; then
+      head -c 512 "$_scv_mf" 2>/dev/null | head -n 1
+      rm -f "$_scv_mf" 2>/dev/null || true
+    fi
+  done
   # 0.107.0+ — 가벼운 턴(계획 20261129-wookiya1364-one-shot-loop): 질문 · 진행 확인으로 보이는 사람 메시지는 도움말 지시 대신 한 줄만 받는다.
   # 판정은 순수 함수(lib/light-turn.sh). 표시(.light-turn)는 턴 끝 훅이 읽어 등록 · 인용 · 도움말 먼저 알림을 요구하지 않는다.
   # 기어 턴 · 자동 알림 턴은 가벼운 턴이 아니다. 끄기: 설정이나 환경 변수 SCV_LIGHT_TURN=off — 이 구간을 지운 훅과 출력이 같다.

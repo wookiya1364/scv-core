@@ -202,32 +202,33 @@ else
   fail "지시 블록이 ${LINES}행 — 줄지 않았다 (이전 21행)"
 fi
 
-echo "── [T18] help 에 돌려보내는 갈래가 없다 ──"
-# 초안은 모델의 출구를 없애면서 help 안에 같은 출구를 새로 뒀다. 출구를 옮기는 것은
-# 없애는 것이 아니다 — 이 검사가 그 실수를 다시 못 하게 막는다.
+echo "── [T18] help 에 기록 없이 돌려보내는 갈래가 없다 ──"
+# 초안은 모델의 출구를 없애면서 help 안에 같은 출구를 새로 뒀다. 출구를 옮기는 것은 없애는 것이 아니다.
+# 0.109.0 까지는 help 가 "돌려보내지 않고 항상 기록한다"로 그 출구를 막았다. 지금은 기록을 턴 끝 훅이 쓴다
+# (계획 20261130-wookiya1364-help-rewrite-only) — 어느 갈래로 가든 기록이 남으므로, 여기서는 그 사실이 적혀 있고
+# 모델에게 기록을 맡기는 옛 문장이 남아 있지 않은지를 본다.
 HELP_PROTO="$CORE/protocols/help.md"
 if [[ -f "$HELP_PROTO" ]]; then
-  grep -q "Never hand the turn back unrecorded" "$HELP_PROTO" \
-    && ok "돌려보내지 않는다는 규칙이 있다" || fail "규칙이 없다"
-  grep -qi "nothing worth keeping" "$HELP_PROTO" \
-    && grep -qi "rejected on purpose" "$HELP_PROTO" \
-    && ok "그 갈래를 일부러 뺐다는 근거가 남아 있다" \
-    || fail "왜 뺐는지가 없다 — 다음 사람이 다시 넣는다"
+  grep -q "The turn-end hook appends every turn" "$HELP_PROTO" \
+    && grep -q "No turn goes unrecorded" "$HELP_PROTO" \
+    && ok "기록은 턴 끝 훅이 쓰고, 기록 없는 턴은 없다고 적혀 있다" || fail "기록 주체 문장이 없다"
+  ! grep -qi "nothing worth keeping" "$HELP_PROTO" \
+    && ok "'남길 것 없음' 갈래를 말하는 문장이 없다" \
+    || fail "기록 여부를 모델이 가리는 문장이 남아 있다"
 else
   fail "help 프로토콜을 찾을 수 없다: $HELP_PROTO"
 fi
 
-echo "── [T19] 짧은 턴은 세션의 대화 파일에 이어 붙는다 ──"
+echo "── [T19] 짧은 턴도 모델이 기록하지 않는다 ──"
 if [[ -f "$HELP_PROTO" ]]; then
-  grep -q "appended to the" "$HELP_PROTO" \
-    && grep -q "conversation file this session is already writing" "$HELP_PROTO" \
-    && ok "세션 파일에 이어 붙인다는 규칙이 있다" || fail "이어 붙이기 규칙이 없다"
-  # instruction-conflicts 6번(2026-11-01): 파일이 없으면 열지 않고 저널 한 줄 — 기록 계약과 같은 말.
-  grep -q "no conversation file yet, it is one journal line" "$HELP_PROTO" \
-    && ! grep -q "no conversation file yet, open one" "$HELP_PROTO" \
-    && ok "세션 파일이 없을 때는 저널 한 줄 — 새 파일을 열지 않는다" || fail "첫 짧은 턴의 처리가 기록 계약과 다르다"
-  grep -q "Short turns skip the resume-or-new question entirely" "$HELP_PROTO" \
-    && ok "짧은 턴에는 되묻지 않는다" || fail "짧은 턴에도 질문이 붙는다"
+  grep -q "long or short" "$HELP_PROTO" \
+    && grep -q "Never write, append to or create" "$HELP_PROTO" \
+    && ok "길든 짧든 훅이 쓰고, 모델은 대화 파일을 쓰지 않는다" || fail "짧은 턴의 기록 규칙이 없다"
+  ! grep -q "conversation file this session is already writing" "$HELP_PROTO" \
+    && ! grep -q "it is one journal line" "$HELP_PROTO" \
+    && ok "모델이 세션 파일에 이어 붙이거나 저널 한 줄을 쓰라는 옛 문장이 없다" || fail "옛 이어 붙이기 문장이 남아 있다"
+  ! grep -q "resume or new\|resume-or-new" "$HELP_PROTO" \
+    && ok "라우터는 이어받을지 되묻게 하지 않는다" || fail "되묻기 문장이 남아 있다"
 fi
 
 echo "── [T20] 위임 스위치 — 기본 꺼짐, on 만 켠다 (v0.46.0+) ──"

@@ -3331,13 +3331,15 @@ assert_contains "$HELP_SCRIPT" 'UNFINISHED_CONVERSATIONS:'
 assert_contains "$HELP_ALL" "Mode A — Diagnosis (no argument)"
 # why: [11hhh] FEATURE_ARCHITECTURE Mermaid dark-theme contract — 규약 문장 고정 (0.48.0 자동 부착: 이 섹션의 계약; 표현만 고정한다면 지울 것)
 assert_contains "$HELP_ALL" "Mode B — Conversation (future-leaning argument, v0.9.0+)"
-assert_contains "$HELP_ALL" "Step B0 — Resume vs new"
+# 대화 기록은 턴 끝 훅이 쓴다(계획 20261130-wookiya1364-help-rewrite-only) — B0 · B1 은 파일을 열거나 고르지 않는다.
+assert_contains "$HELP_ALL" "Step B0 — Earlier conversations"
 # why: [11hhh] FEATURE_ARCHITECTURE Mermaid dark-theme contract — 규약 문장 고정 (0.48.0 자동 부착: 이 섹션의 계약; 표현만 고정한다면 지울 것)
-assert_contains "$HELP_ALL" "Step B1 — Create / open the conversation file"
+assert_contains "$HELP_ALL" "Step B1 — Conversation files are data"
 # why: [11hhh] FEATURE_ARCHITECTURE Mermaid dark-theme contract — 규약 문장 고정 (0.48.0 자동 부착: 이 섹션의 계약; 표현만 고정한다면 지울 것)
 assert_contains "$HELP_ALL" "Step B2 — Conversation loop"
 assert_contains "$HELP_CMD" "Step B3"
-assert_contains "$HELP_ALL" 'scv/conversations/<YYYYMMDD-HHMMSS>-<slug>.md'
+# 기록 파일의 자리와 이름 꼴은 기록 계약 한 곳에 있다(프로토콜은 다시 적지 않는다).
+assert_contains "$PROTOCOL_ROOT/../contracts/recording.md" 'scv/conversations/<YYYYMMDD-HHMMSS>-'
 # why: [11hhh] FEATURE_ARCHITECTURE Mermaid dark-theme contract — 규약 문장 고정 (0.48.0 자동 부착: 이 섹션의 계약; 표현만 고정한다면 지울 것)
 assert_contains "$HELP_ALL" "draft PLAN.md + TESTS.md now"
 # why: [11hhh] FEATURE_ARCHITECTURE Mermaid dark-theme contract — 규약 문장 고정 (0.48.0 자동 부착: 이 섹션의 계약; 표현만 고정한다면 지울 것)
@@ -3932,8 +3934,12 @@ grep -qF "/scv/.conversations/" "$APP/.gitignore" \
   || pass "hydrated .gitignore has no /scv/.conversations/ ignore"
 # help.md — save path is the committed scv/conversations/, writes go through redaction
 # why: [17] v0.22.0 — conversations persistence switch (Scenario 8) — 규약 문장 고정 (0.48.0 자동 부착: 이 섹션의 계약; 표현만 고정한다면 지울 것)
-assert_contains "$HELP_ALL" "Conversation persistence — committed + redaction-filtered"
-assert_contains "$HELP_CMD" "--redact-only"
+assert_contains "$HELP_ALL" "Conversation persistence — written by the turn-end hook"
+# 가리기는 훅이 한다 — 모델에게 가리기 명령을 돌리라고 하지 않는다(0.109.0 까지는 help.md 에 그 명령이 있었다).
+grep -qF -- "--redact-only" "$HELP_CMD" \
+  && fail "help.md still tells the model to run the redaction command" \
+  || pass "help.md has no redaction command for the model (the turn-end hook redacts)"
+assert_contains "$PROTOCOL_ROOT/../template/hooks/on-stop.sh" "turn-record.sh"
 # why: [17] v0.22.0 — conversations persistence switch (Scenario 8) — 규약 문장 고정 (0.48.0 자동 부착: 이 섹션의 계약; 표현만 고정한다면 지울 것)
 assert_contains "$HELP_ALL" 'mkdir -p scv/conversations'
 # help.md — legacy .conversations detection proposes migration

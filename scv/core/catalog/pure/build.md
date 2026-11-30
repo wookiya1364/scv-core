@@ -42,13 +42,13 @@
 ### scv_delegate_block
 - 역할: 위임 스위치가 켜진 프로젝트에 싣는 고정 지시 블록(깊은 질문은 배경 조사로)을 낸다 — 인자 없음
 - 위치: scripts/lib/force-help.sh · @pure · sh
-- 예: `→ $'[SCV delegate] 깊은 질문은 배경 조사로 (SCV_DELEGATE_EFFORT=on).\n- 답은 지금, 세션 그대로 한다. 세션의 노력 단계는 SCV 가 건드리지 않는다.\n- 질문이 깊으면 — 여러 파일을 읽거나 검증이 필요하면 — 호스트에 배경 조사\n  에이전트 scv-investigator 가 있을 때 그것에 넘기고, 답에 "깊은 결과가\n  뒤따른다" 고 한 줄 적는다. 에이전트가 없으면 그냥 답한다.\n- 조사 결과의 전문은 scv/raw/YYYYMMDD-research-주제.md 로 남기게 하고,\n  알림에는 요약만 받는다 — 알림 본문은 잘린다.\n- 위임 도구가 호출별 노력 단계를 지원하면 깊이에 맞춰 고른다. 지원하지\n  않으면 세션 그대로 배경 실행한다.\n- 결과가 도착하면 raw 파일 경로와 요약 한 줄을 세션의 대화 파일에 이어 붙인다.\n- 얕은 질문은 위임하지 않는다. 끄는 법: scv/scv_settings.json SCV_DELEGATE_EFFORT=off.'`
+- 예: `→ $'[SCV delegate] 깊은 질문은 배경 조사로 (SCV_DELEGATE_EFFORT=on).\n- 답은 지금, 세션 그대로 한다. 세션의 노력 단계는 SCV 가 건드리지 않는다.\n- 질문이 깊으면 — 여러 파일을 읽거나 검증이 필요하면 — 호스트에 배경 조사\n  에이전트 scv-investigator 가 있을 때 그것에 넘기고, 답에 "깊은 결과가\n  뒤따른다" 고 한 줄 적는다. 에이전트가 없으면 그냥 답한다.\n- 조사 결과의 전문은 scv/raw/YYYYMMDD-research-주제.md 로 남기게 하고,\n  알림에는 요약만 받는다 — 알림 본문은 잘린다.\n- 위임 도구가 호출별 노력 단계를 지원하면 깊이에 맞춰 고른다. 지원하지\n  않으면 세션 그대로 배경 실행한다.\n- 결과가 도착하면 raw 파일 경로와 요약 한 줄을 답에 적는다(대화 기록은 턴 끝 훅이 남긴다).\n- 얕은 질문은 위임하지 않는다. 끄는 법: scv/scv_settings.json SCV_DELEGATE_EFFORT=off.'`
 
 ### scv_drift_line
-- 역할: 시각 · 턴 · 메아리 판정 · 위반 수 · reload 를 드리프트 로그 한 줄로 만든다
+- 역할: 시각 · 턴 · 위반 수 · reload 를 드리프트 로그 한 줄로 만든다
 - 위치: scripts/lib/help-state.sh · @pure · sh
-- 예: `09:30 3 ok $'lead-missing\n' 1 → "09:30 turn=3 echo=ok lint=1 reload=1"`
-- 예: `09:30 3 ok "" 0 host → "09:30 turn=3 echo=ok lint=0 reload=0 src=host"`
+- 예: `09:30 3 $'lead-missing\n' 1 → "09:30 turn=3 lint=1 reload=1"`
+- 예: `09:30 3 "" 0 host → "09:30 turn=3 lint=0 reload=0 src=host"`
 
 ### scv_evidence_render
 - 역할: 근거 목록을 사람이 읽을 기록용 불릿 줄들로 만든다

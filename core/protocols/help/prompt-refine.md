@@ -16,8 +16,8 @@ Every message, however short (v0.62.0+). Hooks enforce steps 1, 4 and 5.
    before the next write (`register --keep` when the scope is unchanged).
 5. Show it once, first: the rewrite (its REWRITE line) as a `>` block
    that is the answer's first line — `> **다시 쓴 요청**: …` (`> **Rewritten request**: …`) —
-   with what you filled or asked; add `**Rewritten request**:` (e.g. `**다시 쓴 요청**:`)
-   to the turn block; work from it. Never hide the user's words or change model or effort.
+   with what you filled or asked; work from it (the turn-end hook copies the registered
+   rewrite into the turn record). Never hide the user's words or change model or effort.
    The bold topic, its result lines and bullets follow it (`contracts/writing.md`). The `>` block is quoted as
    registered — "no code values" does not reach inside it.
 6. The SCV principle (`contracts/rewrite-principle.md`) is about the answer, not the rewrite:

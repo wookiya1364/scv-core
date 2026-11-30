@@ -6,5 +6,5 @@ when help is invoked directly: answer now at the session's effort (SCV never cha
 and hand only a *deep* question — several files to read, or a claim to verify — to the
 `scv-investigator` agent in the background and say a deeper result
 will follow. Its report
-lands in `scv/raw/<YYYYMMDD>-research-<slug>.md`; when its summary arrives, append the
-path and one line to the session's conversation file. Shallow questions are never delegated.
+lands in `scv/raw/<YYYYMMDD>-research-<slug>.md`; when its summary arrives, name the
+path and give one line in your answer. Shallow questions are never delegated.

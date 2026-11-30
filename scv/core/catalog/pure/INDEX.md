@@ -6,6 +6,8 @@
 
 | 종류 | 하는 일 | 개수 | 파일 |
 |---|---|---|---|
+| 다듬기/install | 글자를 정리한다 — 공백 · 대소문자 · 이스케이프 · 자르기 | 1 | [tidy-install.md](tidy-install.md) |
+| 다듬기/turn | 글자를 정리한다 — 공백 · 대소문자 · 이스케이프 · 자르기 | 3 | [tidy-turn.md](tidy-turn.md) |
 | 다듬기/words | 글자를 정리한다 — 공백 · 대소문자 · 이스케이프 · 자르기 | 2 | [tidy-words.md](tidy-words.md) |
 | 다듬기 | 글자를 정리한다 — 공백 · 대소문자 · 이스케이프 · 자르기 | 19 | [tidy.md](tidy.md) |
 | 꺼내기/arrange | 글 · JSON · 표에서 값이나 필드를 뽑는다 | 1 | [extract-arrange.md](extract-arrange.md) |
@@ -20,21 +22,24 @@
 | 세기/arrange | 개수 · 길이 · 합계를 센다 | 3 | [count-arrange.md](count-arrange.md) |
 | 세기/dead | 개수 · 길이 · 합계를 센다 | 1 | [count-dead.md](count-dead.md) |
 | 세기/gear | 개수 · 길이 · 합계를 센다 | 2 | [count-gear.md](count-gear.md) |
+| 세기/turn | 개수 · 길이 · 합계를 센다 | 1 | [count-turn.md](count-turn.md) |
 | 세기 | 개수 · 길이 · 합계를 센다 | 25 | [count.md](count.md) |
 | 비교 | 둘을 비교해 순서나 같음을 낸다 — 버전 · 숫자 · 집합 | 4 | [compare.md](compare.md) |
-| 판정/answer | 답 · 메시지 글을 보고 판정한다 — 표가 있나, 묻는 글인가, 확인인가 | 31 | [judge-answer.md](judge-answer.md) |
+| 판정/answer | 답 · 메시지 글을 보고 판정한다 — 표가 있나, 묻는 글인가, 확인인가 | 30 | [judge-answer.md](judge-answer.md) |
 | 판정/ask | 입력을 보고 예/아니오나 판정 이름 하나를 낸다 | 4 | [judge-ask.md](judge-ask.md) |
 | 판정/dead | 입력을 보고 예/아니오나 판정 이름 하나를 낸다 | 1 | [judge-dead.md](judge-dead.md) |
 | 판정/gate | 훅이 막을지 · 넘길지 · 다시 물을지를 정한다 | 32 | [judge-gate.md](judge-gate.md) |
 | 판정/gear | 입력을 보고 예/아니오나 판정 이름 하나를 낸다 | 18 | [judge-gear.md](judge-gear.md) |
 | 판정/plan | 입력을 보고 예/아니오나 판정 이름 하나를 낸다 | 1 | [judge-plan.md](judge-plan.md) |
-| 판정/turn | 입력을 보고 예/아니오나 판정 이름 하나를 낸다 | 1 | [judge-turn.md](judge-turn.md) |
+| 판정/turn | 입력을 보고 예/아니오나 판정 이름 하나를 낸다 | 3 | [judge-turn.md](judge-turn.md) |
 | 판정/words | 입력을 보고 예/아니오나 판정 이름 하나를 낸다 | 3 | [judge-words.md](judge-words.md) |
 | 판정/wrapup | 입력을 보고 예/아니오나 판정 이름 하나를 낸다 | 2 | [judge-wrapup.md](judge-wrapup.md) |
 | 판정 | 입력을 보고 예/아니오나 판정 이름 하나를 낸다 | 51 | [judge.md](judge.md) |
 | 고르기/arrange | 여럿 중 일부를 골라내거나 순서를 매긴다 | 2 | [select-arrange.md](select-arrange.md) |
 | 고르기/dead | 여럿 중 일부를 골라내거나 순서를 매긴다 | 1 | [select-dead.md](select-dead.md) |
 | 고르기/gear | 여럿 중 일부를 골라내거나 순서를 매긴다 | 2 | [select-gear.md](select-gear.md) |
+| 고르기/install | 여럿 중 일부를 골라내거나 순서를 매긴다 | 1 | [select-install.md](select-install.md) |
+| 고르기/turn | 여럿 중 일부를 골라내거나 순서를 매긴다 | 2 | [select-turn.md](select-turn.md) |
 | 고르기/words | 여럿 중 일부를 골라내거나 순서를 매긴다 | 2 | [select-words.md](select-words.md) |
 | 고르기/wrapup | 여럿 중 일부를 골라내거나 순서를 매긴다 | 3 | [select-wrapup.md](select-wrapup.md) |
 | 고르기 | 여럿 중 일부를 골라내거나 순서를 매긴다 | 47 | [select.md](select.md) |
@@ -43,10 +48,11 @@
 | 조립/choice | 조각을 받아 정해진 모양의 글을 만든다 — 줄 · 표 · 메시지 | 1 | [build-choice.md](build-choice.md) |
 | 조립/gate | 조각을 받아 정해진 모양의 글을 만든다 — 줄 · 표 · 메시지 | 2 | [build-gate.md](build-gate.md) |
 | 조립/gear | 조각을 받아 정해진 모양의 글을 만든다 — 줄 · 표 · 메시지 | 12 | [build-gear.md](build-gear.md) |
+| 조립/install | 조각을 받아 정해진 모양의 글을 만든다 — 줄 · 표 · 메시지 | 2 | [build-install.md](build-install.md) |
 | 조립/lang | 조각을 받아 정해진 모양의 글을 만든다 — 줄 · 표 · 메시지 | 1 | [build-lang.md](build-lang.md) |
 | 조립/measure | 조각을 받아 정해진 모양의 글을 만든다 — 줄 · 표 · 메시지 | 7 | [build-measure.md](build-measure.md) |
 | 조립/notice | 조각을 받아 정해진 모양의 글을 만든다 — 줄 · 표 · 메시지 | 2 | [build-notice.md](build-notice.md) |
-| 조립/turn | 조각을 받아 정해진 모양의 글을 만든다 — 줄 · 표 · 메시지 | 1 | [build-turn.md](build-turn.md) |
+| 조립/turn | 조각을 받아 정해진 모양의 글을 만든다 — 줄 · 표 · 메시지 | 6 | [build-turn.md](build-turn.md) |
 | 조립/words | 조각을 받아 정해진 모양의 글을 만든다 — 줄 · 표 · 메시지 | 3 | [build-words.md](build-words.md) |
 | 조립/wrapup | 조각을 받아 정해진 모양의 글을 만든다 — 줄 · 표 · 메시지 | 3 | [build-wrapup.md](build-wrapup.md) |
 | 조립 | 조각을 받아 정해진 모양의 글을 만든다 — 줄 · 표 · 메시지 | 60 | [build.md](build.md) |
@@ -55,4 +61,4 @@
 | 변환 | 한 표기를 다른 표기로 바꾼다 — 경로 · 날짜 · 단위 · 인코딩 | 42 | [convert.md](convert.md) |
 | 지문 | 내용에서 짧은 식별값을 만든다 — 해시 · 키 · 이름 | 6 | [fingerprint.md](fingerprint.md) |
 
-전체 494개
+전체 510개
