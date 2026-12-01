@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="174" viewBox="0 0 720 174" font-family="-apple-system, sans-serif">
+<rect width="720" height="174" fill="#fcfcfb"/>
+<text x="20" y="34" font-size="17" font-weight="500" fill="#0b0b0b">앱이 세션 시작 훅의 글을 자르는 길이 — 실제 실행 6번</text>
+<text x="290" y="70" font-size="12" text-anchor="end" fill="#52514e">그대로 실린 가장 긴 글(자)</text>
+<rect x="300" y="56" width="101" height="16" rx="3" fill="#2a78d6"/>
+<text x="409" y="69" font-size="12" fill="#0b0b0b">10000</text>
+<text x="290" y="96" font-size="12" text-anchor="end" fill="#52514e">잘린 가장 짧은 글(자)</text>
+<rect x="300" y="82" width="101" height="16" rx="3" fill="#2a78d6"/>
+<text x="409" y="95" font-size="12" fill="#0b0b0b">10001</text>
+<text x="290" y="122" font-size="12" text-anchor="end" fill="#52514e">그대로 실린 한글 9,900자의 바이트</text>
+<rect x="300" y="108" width="300" height="16" rx="3" fill="#2a78d6"/>
+<text x="608" y="121" font-size="12" fill="#0b0b0b">29700</text>
+<text x="290" y="148" font-size="12" text-anchor="end" fill="#52514e">잘린 뒤 모델에게 보이는 앞부분(자)</text>
+<rect x="300" y="134" width="20" height="16" rx="3" fill="#2a78d6"/>
+<text x="328" y="147" font-size="12" fill="#0b0b0b">2000</text>
+</svg>
