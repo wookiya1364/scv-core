@@ -1,6 +1,6 @@
 # 꺼내기 — 글 · JSON · 표에서 값이나 필드를 뽑는다
 
-> 생성물 — 원본은 각 함수 위 주석(역할 · 종류 · 예). 60개.
+> 생성물 — 원본은 각 함수 위 주석(역할 · 종류 · 예). 61개.
 
 ### pc_extract_entries
 - 역할: 소스 글에서 표식(어떤 주석 모양이든 '@pure 이름', 셸은 이름 없이도) 달린 함수마다 역할 · 종류 · 예시를 뽑아 항목 줄로 낸다
@@ -152,10 +152,18 @@
 - 예: `$'m-1\tk1\tf1.md\tu\t2026-01-01\nm-2\tk2\tf2.md\tu\t2026-02-02' → ""`
 
 ### scv_mp_guide_fold
-- 역할: 모델이 실행한 mark 명령 사건들로 읽은 모델 집합을 쌓는다(경계 "B" 는 집합을 비운다)
+- 역할: 대화 기록의 사건 줄들을 접어 가이드 파일마다 모델에게 간 바이트를 쌓는다(경계 "B" 는 모두 비운다)
 - 위치: scripts/lib/model-prompting.sh · @pure · sh
-- 예: `'' $'M\x1fbash model-prompting.sh mark --model Model-4' → $'model-4'`
-- 예: `'m-1' $'B' → ""`
+- 예: `'' $'C\x1ft1\x1fg.md\nO\x1ft1\x1f900' 'g.md=1000' → 'r:g.md:900'`
+- 예: `'r:g.md:900' 'B' 'g.md=1000' → ""`
+- 예: `'' $'C\x1ft1\x1fg.md' 'g.md=1000' → 'p:t1:g.md'`
+
+### scv_mp_guide_missing
+- 역할: 필요한 가이드 파일 중 모델에게 간 글이 크기의 90% 에 못 미친 것의 이름을 고른다
+- 위치: scripts/lib/model-prompting.sh · @pure · sh
+- 예: `'r:g.md:900' 'g.md=1000 c.md=500' → 'c.md'`
+- 예: `'r:g.md:899' 'g.md=1000' → 'g.md'`
+- 예: `'r:g.md:900 r:c.md:450' 'g.md=1000 c.md=500' → ""`
 
 ### scv_mp_harm_line
 - 역할: 구역에서 통로(choice|text|none)에 맞는 "harm-" 줄의 값을 꺼낸다

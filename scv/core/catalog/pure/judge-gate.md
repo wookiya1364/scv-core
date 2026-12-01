@@ -84,17 +84,11 @@
 - 예: `0 "" n1 m → "none"`
 
 ### scv_mp_guide_decide
-- 역할: 읽은 모델 집합에 이 모델이 있으면 loaded, 없으면 load 로 정한다
+- 역할: 필요한 가이드 파일을 모두 읽었으면 loaded, 덜 읽은 것이 있으면 load 로 정한다
 - 위치: scripts/lib/model-prompting.sh · @pure · sh
-- 예: `"m-1 m-2" m-1 → "loaded"`
-- 예: `"m-1" m-2 → "load"`
-- 예: `N m-1 → ""`
-
-### scv_mp_guide_from_events
-- 역할: 사건 줄들을 접어 이 모델 원문을 읽었는지(loaded · load) 한 번에 정한다
-- 위치: scripts/lib/model-prompting.sh · @pure · sh
-- 예: `$'M\x1fbash model-prompting.sh mark --model m-1' m-1 → "loaded"`
-- 예: `N m-1 → ""`
+- 예: `'r:g.md:950' 'g.md=1000' → "loaded"`
+- 예: `'' 'g.md=1000' → "load"`
+- 예: `N 'g.md=1000' → ""`
 
 ### scv_mp_not_asked
 - 역할: 등록 글의 '요청에 없는 일' 줄에서 보탠 일이 있는지 본다 — 비었거나 없음을 뜻하는 말이면 none, 그 밖은 added
@@ -151,6 +145,12 @@
 - 예: `load 0 0 "" → $'unread\n'`
 - 예: `loaded 1 1 0 → $'unshown\n'`
 - 예: `none 0 0 0 → ""`
+
+### scv_mp_warn_carries_guide
+- 역할: 예약된 경고 글이 가이드 파일 줄을 싣고 있는지 1|0 으로 정한다
+- 위치: scripts/lib/model-prompting.sh · @pure · sh
+- 예: `$'[SCV 가이드] 직전 턴에 …\n  GUIDE_FILE: /g/a.md' → "1"`
+- 예: `'[SCV 가이드] 직전 턴: 다시 쓴 요청을 답에 보이지 않았다' → "0"`
 
 ### scv_mp_warn_has_principle
 - 역할: 경고 글에 원칙 검사가 남긴 줄("[SCV 원칙]")이 있는지 가른다
