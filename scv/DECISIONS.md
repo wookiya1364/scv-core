@@ -3119,3 +3119,19 @@ merge_policy: preserve
 - discarded alternatives: 예시 B(단계 흐름의 각 단계 아래에 에이전트를 가지로 붙임) — 어느 단계의 일인지가 추정이라 흐름 자체에 붙이면 틀렸을 때 더 헷갈린다. 사용자가 A+C 를 골랐다 / 에이전트를 멈추는 버튼 — 요청에 없다
 - refs: scv/promote/20261201-wookiya1364-pane-subagent-card-toasts/PLAN.md
 - conversation: scv/conversations/20261130-173417-feat-help-rewrite-only.md
+
+## [2026-12-01 22:46] wookiya1364 — 기어 하나만 확인 없이 끝까지 돈다 — 기어 글의 confirm: none 한 줄
+
+- verdict: adopted
+- why: 배포 기어가 네 단계 모두 밖으로 나가는 단계라 부를 때마다 네 번 확인을 받았다(사용자: 매번 확인받는 것이 지겹다). 기어 글 맨 위에 confirm: none 한 줄이 있으면 직접 부른 그 기어만 밖으로 나가는 단계에서 멈추지 않는다. 건너뛴 단계마다 알림 한 줄, 목록 · 사전 · 검사 · 창에 '확인 없이' 표시. 판단 단계의 멈춤과 위험한 명령 검사는 그대로.
+- discarded alternatives: 처음 한 번 허락받고 내용이 바뀌면 다시 묻기 — 추천했으나 사용자가 고르지 않음(줄만 적으면 꺼지는 쪽을 고름) / 표시를 effect 로 낮추기 — 위험한 명령 검사가 막고, 명령을 바꿔 써서 피하는 것은 검사를 돌아가는 일 / 모든 기어의 확인을 끄는 설정 — 2026-11-29 에 밖으로 나가는 일까지 묻지 않고 하기를 버린 결정과 부딪침
+- refs: scv/promote/20261201-wookiya1364-gear-confirm-none-switch/PLAN.md
+- conversation: scv/conversations/20261130-173417-feat-help-rewrite-only.md
+
+## [2026-12-01 23:06] wookiya1364 — 기어 하나만 확인 없이 끝까지 돈다 — 기어 글의 confirm: none 한 줄 archived
+
+- verdict: archived
+- why: 기어 글 맨 위에 confirm: none 이 있으면 직접 부른 그 기어만 밖으로 표시 톱니 앞에서 멈추지 않는다(판정은 순수 함수 scv_gear_confirm_switch · scv_gear_step_mode). 건너뛴 단계마다 GEAR_NO_CONFIRM 한 줄, 목록 · 사전 · 검사 · 창에 표시. 지킬 것: 값은 none 만, 줄이 없는 기어의 동작과 사전 줄은 그대로, 판단 단계의 멈춤과 위험한 명령 검사는 그대로, 안쪽 기어의 줄은 번지지 않는다. 다른 세션이 전한 요청이라 이 세션의 사용자에게 방식을 먼저 물었고, 사용자는 허락 절차 없는 쪽을 골랐다.
+- path delta: 창은 기어 글이 아니라 사전의 줄 끝 칸(confirm=none)을 읽는다 — 창이 이미 사전을 읽고 있어 파일 읽기가 하나 줄어든다. 새 판 내기와 요청한 세션에 알림은 단계에서 빼 보관 뒤로 옮겼다(코드 PR 에는 보관된 계획이 있어야 한다).
+- refs: scv/archive/20261201-wookiya1364-gear-confirm-none-switch/PLAN.md
+- conversation: scv/conversations/20261130-173417-feat-help-rewrite-only.md

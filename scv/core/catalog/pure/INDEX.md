@@ -29,7 +29,7 @@
 | 판정/ask | 입력을 보고 예/아니오나 판정 이름 하나를 낸다 | 4 | [judge-ask.md](judge-ask.md) |
 | 판정/dead | 입력을 보고 예/아니오나 판정 이름 하나를 낸다 | 1 | [judge-dead.md](judge-dead.md) |
 | 판정/gate | 훅이 막을지 · 넘길지 · 다시 물을지를 정한다 | 31 | [judge-gate.md](judge-gate.md) |
-| 판정/gear | 입력을 보고 예/아니오나 판정 이름 하나를 낸다 | 18 | [judge-gear.md](judge-gear.md) |
+| 판정/gear | 입력을 보고 예/아니오나 판정 이름 하나를 낸다 | 19 | [judge-gear.md](judge-gear.md) |
 | 판정/plan | 입력을 보고 예/아니오나 판정 이름 하나를 낸다 | 1 | [judge-plan.md](judge-plan.md) |
 | 판정/turn | 입력을 보고 예/아니오나 판정 이름 하나를 낸다 | 3 | [judge-turn.md](judge-turn.md) |
 | 판정/words | 입력을 보고 예/아니오나 판정 이름 하나를 낸다 | 3 | [judge-words.md](judge-words.md) |
@@ -48,7 +48,7 @@
 | 조립/ask | 조각을 받아 정해진 모양의 글을 만든다 — 줄 · 표 · 메시지 | 1 | [build-ask.md](build-ask.md) |
 | 조립/choice | 조각을 받아 정해진 모양의 글을 만든다 — 줄 · 표 · 메시지 | 1 | [build-choice.md](build-choice.md) |
 | 조립/gate | 조각을 받아 정해진 모양의 글을 만든다 — 줄 · 표 · 메시지 | 2 | [build-gate.md](build-gate.md) |
-| 조립/gear | 조각을 받아 정해진 모양의 글을 만든다 — 줄 · 표 · 메시지 | 12 | [build-gear.md](build-gear.md) |
+| 조립/gear | 조각을 받아 정해진 모양의 글을 만든다 — 줄 · 표 · 메시지 | 13 | [build-gear.md](build-gear.md) |
 | 조립/help | 조각을 받아 정해진 모양의 글을 만든다 — 줄 · 표 · 메시지 | 1 | [build-help.md](build-help.md) |
 | 조립/install | 조각을 받아 정해진 모양의 글을 만든다 — 줄 · 표 · 메시지 | 2 | [build-install.md](build-install.md) |
 | 조립/lang | 조각을 받아 정해진 모양의 글을 만든다 — 줄 · 표 · 메시지 | 1 | [build-lang.md](build-lang.md) |
@@ -64,4 +64,4 @@
 | 변환 | 한 표기를 다른 표기로 바꾼다 — 경로 · 날짜 · 단위 · 인코딩 | 38 | [convert.md](convert.md) |
 | 지문 | 내용에서 짧은 식별값을 만든다 — 해시 · 키 · 이름 | 6 | [fingerprint.md](fingerprint.md) |
 
-전체 503개
+전체 505개

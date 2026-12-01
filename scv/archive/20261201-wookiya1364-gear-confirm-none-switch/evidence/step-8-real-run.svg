@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1040" height="434" viewBox="0 0 1040 434"><rect width="1040" height="434" rx="10" fill="#0d1117"/>
+<text x="24" y="30" font-family="Menlo, monospace" font-size="13" fill="#7d8590">실제 실행 — 시험용 기어 둘(네 단계 모두 밖으로 나가는 단계) · 2026-12-01</text>
+<text x="24" y="62" font-family="Menlo, monospace" font-size="13" font-weight="bold" fill="#e6edf3" xml:space="preserve">1) 기어 글에 줄이 없는 기어 — send-ask</text>
+<text x="24" y="84" font-family="Menlo, monospace" font-size="13" fill="#9da7b3" xml:space="preserve">GEAR_CONFIRM: 410d741d</text>
+<text x="24" y="106" font-family="Menlo, monospace" font-size="13" fill="#9da7b3" xml:space="preserve">GEAR_STEP: 1/4 step-one — 첫 일을 밖으로 보낸다</text>
+<text x="24" y="128" font-family="Menlo, monospace" font-size="13" font-weight="bold" fill="#d29922" xml:space="preserve">→ 종료 코드 11 · 돈 톱니 0개 · 첫 단계 앞에서 멈춤</text>
+<text x="24" y="150" font-family="Menlo, monospace" font-size="13" font-weight="bold" fill="#e6edf3" xml:space="preserve">2) 기어 글에 confirm: none 이 있는 기어 — send-free</text>
+<text x="24" y="172" font-family="Menlo, monospace" font-size="13" fill="#9da7b3" xml:space="preserve">GEAR_NO_CONFIRM: 1/4 step-one — 첫 일을 밖으로 보낸다 · 확인 없이 실행(기어 글의 confirm: none)</text>
+<text x="24" y="194" font-family="Menlo, monospace" font-size="13" fill="#9da7b3" xml:space="preserve">GEAR_NO_CONFIRM: 2/4 step-two — 둘째 일을 밖으로 보낸다 · 확인 없이 실행(기어 글의 confirm: none)</text>
+<text x="24" y="216" font-family="Menlo, monospace" font-size="13" fill="#9da7b3" xml:space="preserve">GEAR_NO_CONFIRM: 3/4 step-three — 셋째 일을 밖으로 보낸다 · 확인 없이 실행(기어 글의 confirm: none)</text>
+<text x="24" y="238" font-family="Menlo, monospace" font-size="13" fill="#9da7b3" xml:space="preserve">GEAR_NO_CONFIRM: 4/4 step-four — 넷째 일을 밖으로 보낸다 · 확인 없이 실행(기어 글의 confirm: none)</text>
+<text x="24" y="260" font-family="Menlo, monospace" font-size="13" fill="#9da7b3" xml:space="preserve">결과: v1</text>
+<text x="24" y="282" font-family="Menlo, monospace" font-size="13" font-weight="bold" fill="#3fb950" xml:space="preserve">→ 종료 코드 0 · 돈 톱니 4개 · 멈춤 0번</text>
+<text x="24" y="304" font-family="Menlo, monospace" font-size="13" font-weight="bold" fill="#e6edf3" xml:space="preserve">3) 기어 목록 · 검사</text>
+<text x="24" y="326" font-family="Menlo, monospace" font-size="13" fill="#9da7b3" xml:space="preserve">이름  │  값  │  인자  │  하는 일  │  확인  │  흐름</text>
+<text x="24" y="348" font-family="Menlo, monospace" font-size="13" fill="#9da7b3" xml:space="preserve">send-ask  │  text → text  │  -  │  네 단계(확인 받음)  │  -  │  step-one | step-two | step-three | step-four</text>
+<text x="24" y="370" font-family="Menlo, monospace" font-size="13" fill="#9da7b3" xml:space="preserve">send-free  │  text → text  │  -  │  네 단계(확인 없이)  │  확인 없이  │  step-one | step-two | step-three | step-four</text>
+<text x="24" y="392" font-family="Menlo, monospace" font-size="13" fill="#9da7b3" xml:space="preserve">GEAR_NO_CONFIRM: send-free — 확인 없이 도는 기어: 밖으로 나가는 단계 4개(기어 글의 confirm: none)</text>
+<text x="24" y="414" font-family="Menlo, monospace" font-size="13" fill="#9da7b3" xml:space="preserve">GEAR_CHECK: 통과 — 기어 2개 · 톱니 4개 · 알림 4건</text>
+</svg>
