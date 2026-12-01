@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 300" font-family="-apple-system, 'Apple SD Gothic Neo', sans-serif">
+  <title>5단계 — 모드 시험 결과 (2026-12-01 16:22 KST)</title>
+  <rect width="640" height="300" fill="#0d1117"/>
+  <text x="24" y="36" fill="#e6edf3" font-size="18" font-weight="600">5단계 — 모드 시험 결과</text>
+  <text x="24" y="58" fill="#8b949e" font-size="12">2026-12-01 16:22 KST · 창 모드 전체 시험 한 번 (74초)</text>
+
+  <text x="24" y="96" fill="#8b949e" font-size="12">첫 실행 (16:19)</text>
+  <rect x="150" y="84" width="440" height="16" rx="3" fill="#238636"/>
+  <rect x="588" y="84" width="4" height="16" fill="#f85149"/>
+  <text x="150" y="118" fill="#e6edf3" font-size="12">430 통과 · 2 실패 — 끝난 에이전트를 일하는 에이전트로 셈</text>
+
+  <text x="24" y="156" fill="#8b949e" font-size="12">고친 뒤 (16:22)</text>
+  <rect x="150" y="144" width="442" height="16" rx="3" fill="#238636"/>
+  <text x="150" y="178" fill="#e6edf3" font-size="12">432 통과 · 0 실패 (지난 423 + 새 9)</text>
+
+  <line x1="24" y1="200" x2="616" y2="200" stroke="#30363d"/>
+  <text x="24" y="226" fill="#e6edf3" font-size="13">타입 오류 수</text>
+  <text x="150" y="226" fill="#3fb950" font-size="13">10개 — 고치기 전과 같음</text>
+  <text x="24" y="250" fill="#e6edf3" font-size="13">엔진 검사</text>
+  <text x="150" y="250" fill="#3fb950" font-size="13">통과 (경고 있음)</text>
+  <text x="24" y="274" fill="#e6edf3" font-size="13">고친 곳</text>
+  <text x="150" y="274" fill="#8b949e" font-size="13">차례 판단 · 단계의 주인 · 비운 뒤 남은 일 — 일하는 에이전트만 셈</text>
+</svg>

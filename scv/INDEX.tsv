@@ -308,3 +308,8 @@ decision	가이드-읽음은-읽은-증거로-정한다-읽지-않은-표시-등
 decision	가이드-읽음은-읽은-증거로-정한다-읽지-않은-표시-등록을-거절하고-가려진-안내를-고친다	scv/DECISIONS.md	381053	1382	2026-12-01 08:49	[archived] 가이드 읽음은 읽은 증거로 정한다 — 읽지 않은 표시 · 등록을 거절하고 가려진 안내를 고친다 archived
 decision	비운-뒤에도-방금-대화를-기억하고-하던-일을-이어-간다	scv/DECISIONS.md	382435	1145	2026-12-01 11:17	[adopted] 비운 뒤에도 방금 대화를 기억하고 하던 일을 이어 간다
 decision	비운-뒤에도-방금-대화를-기억하고-하던-일을-이어-간다-archived	scv/DECISIONS.md	383580	1318	2026-12-01 11:46	[archived] 비운 뒤에도 방금 대화를 기억하고 하던 일을 이어 간다 archived
+decision	비운-뒤에도-직전-대화의-그림이-다시-보인다	scv/DECISIONS.md	384898	929	2026-12-01 14:05	[adopted] 비운 뒤에도 직전 대화의 그림이 다시 보인다
+decision	scv-창에-버전-줄-업데이트-버튼-갱신-버튼을-둔다	scv/DECISIONS.md	385827	1014	2026-12-01 15:21	[adopted] SCV 창에 버전 줄 · 업데이트 버튼 · 갱신 버튼을 둔다
+decision	scv-창에-서브에이전트를-눈에-띄게-보인다-에이전트-칸과-시작-끝-알림	scv/DECISIONS.md	386841	996	2026-12-01 16:11	[adopted] SCV 창에 서브에이전트를 눈에 띄게 보인다 — 에이전트 칸과 시작 · 끝 알림
+decision	기어-하나만-확인-없이-끝까지-돈다-기어-글의-confirm-none-한-줄	scv/DECISIONS.md	387837	1231	2026-12-01 22:46	[adopted] 기어 하나만 확인 없이 끝까지 돈다 — 기어 글의 confirm: none 한 줄
+decision	기어-하나만-확인-없이-끝까지-돈다-기어-글의-confirm-none-한-줄-archi	scv/DECISIONS.md	389068	1275	2026-12-01 23:06	[archived] 기어 하나만 확인 없이 끝까지 돈다 — 기어 글의 confirm: none 한 줄 archived

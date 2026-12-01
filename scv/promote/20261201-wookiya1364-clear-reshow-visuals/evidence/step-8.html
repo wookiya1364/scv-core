@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>8단계 — 실제 자동 비우기 뒤 그림 다시 그리기</title>
+<style>
+  :root { color-scheme: light dark; --fg:#1f1f1c; --mute:#6b6a64; --line:#d9d7cf; --a:#b5d4f4; --at:#0c447c; --w:#fac775; --wt:#633806; --s:#9fe1cb; --st:#085041; --n:#d3d1c7; --bg:#ffffff; }
+  @media (prefers-color-scheme: dark) { :root { --fg:#ecebe5; --mute:#a3a199; --line:#3a3a36; --a:#0c447c; --at:#b5d4f4; --w:#633806; --wt:#fac775; --s:#085041; --st:#9fe1cb; --n:#444441; --bg:#1c1c1a; } }
+  body { font: 15px/1.6 system-ui, sans-serif; color: var(--fg); background: var(--bg); max-width: 720px; margin: 24px auto; padding: 0 16px; }
+  h1 { font-size: 18px; font-weight: 600; margin: 0 0 4px; }
+  p.sub { color: var(--mute); margin: 0 0 20px; }
+  .bar { display: flex; height: 40px; gap: 2px; border-radius: 8px; overflow: hidden; }
+  .bar div { display: flex; align-items: center; justify-content: center; font-size: 13px; }
+  .ends { display: flex; justify-content: space-between; font-size: 12px; color: var(--mute); margin: 4px 0 14px; }
+  .key { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 6px 16px; font-size: 13px; }
+  .key i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; }
+  table { border-collapse: collapse; width: 100%; margin-top: 24px; font-size: 14px; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); }
+  th { color: var(--mute); font-weight: 500; }
+</style>
+</head>
+<body>
+<h1>실제 자동 비우기 뒤 그림 다시 그리기</h1>
+<p class="sub">2026-12-01 14:30 KST · 이 맥의 실제 창 · 비우기 전후 두 세션의 기록으로 측정</p>
+
+<div class="bar" role="img" aria-label="비운 때부터 그림이 보일 때까지 15.4초의 나눔">
+  <div style="flex:1.9;background:var(--n)"></div>
+  <div style="flex:7.8;background:var(--a);color:var(--at)">7.8초</div>
+  <div style="flex:1.4;background:var(--w);color:var(--wt)">1.4</div>
+  <div style="flex:4.2;background:var(--s);color:var(--st)">4.2초</div>
+</div>
+<div class="ends"><span>비움 14:30:12.9</span><span>그림 보임 14:30:28.3 · 모두 15.4초</span></div>
+<div class="key">
+  <div><i style="background:var(--n)"></i>비움 → 모델에 보냄 1.9초</div>
+  <div><i style="background:var(--a)"></i>모델이 첫 도구를 부르기까지 7.8초</div>
+  <div><i style="background:var(--w)"></i>그림 안내서 읽기 1.4초</div>
+  <div><i style="background:var(--s)"></i>그림 코드 다시 쓰기 3.4초 · 그리기 0.8초</div>
+</div>
+
+<table>
+  <tr><th>무엇</th><th>결과</th></tr>
+  <tr><td>다시 그려진 그림</td><td>1개 (기대 1개)</td></tr>
+  <tr><td>제목</td><td>비우기 전과 같음</td></tr>
+  <tr><td>그림 코드 (983자)</td><td>글자 하나까지 같음</td></tr>
+  <tr><td>기다리는 글</td><td>비우기 전과 같음</td></tr>
+  <tr><td>폰 화면</td><td>보이지 않음 (사용자의 말)</td></tr>
+  <tr><td>다시 그리기 전에 읽은 안내서</td><td>65,369자</td></tr>
+  <tr><td>모드 시험</td><td>407개 통과 · 실패 0</td></tr>
+  <tr><td>아직 보지 못한 것</td><td>그림 2개 · 큰 그림 · 할 일 목록과 함께</td></tr>
+</table>
+</body>
+</html>

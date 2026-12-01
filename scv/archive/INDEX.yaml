@@ -1,6 +1,6 @@
-# scv/archive/INDEX.yaml — auto-managed by action:work --archive and scripts/archive-index.sh (v0.11.0+).
+# scv/archive/INDEX.yaml — auto-managed by /scv:work --archive and scripts/archive-index.sh (v0.11.0+).
 # Do not edit manually. Regenerated on every archive and on every obsolete marking.
-generated_at: 2026-12-01T02:46:11Z
+generated_at: 2026-12-01T14:06:25Z
 archives:
   - slug: 20260804-wookiya1364-team-journal
     title: "전면 기록화 — 작성자 귀속 journal + DECISIONS + TODO + 호스트 훅"
@@ -716,6 +716,10 @@ archives:
     status: testing
   - slug: 20261201-wookiya1364-after-clear-continue-remember
     title: "비운 뒤에도 방금 대화를 기억하고 하던 일을 이어 간다"
+    kind: feature
+    status: testing
+  - slug: 20261201-wookiya1364-gear-confirm-none-switch
+    title: "기어 하나만 확인 없이 끝까지 돈다 — 기어 글의 confirm: none 한 줄"
     kind: feature
     status: testing
   - slug: 20261201-wookiya1364-guide-read-proof
