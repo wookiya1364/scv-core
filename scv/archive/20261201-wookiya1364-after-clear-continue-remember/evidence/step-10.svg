@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="330" viewBox="0 0 720 330" font-family="-apple-system, sans-serif">
+<rect width="720" height="330" fill="#fcfcfb"/>
+<text x="20" y="34" font-size="17" font-weight="500" fill="#0b0b0b">마무리 검사(2026-12-01) — 12개 중 12개 통과, 처음에는 10개</text>
+
+<text x="330" y="68" font-size="12" text-anchor="end" fill="#52514e">처음 돌린 결과(11:36 ~ 11:39)</text>
+<rect x="340" y="54" width="250" height="16" rx="3" fill="#b9b8b3"/>
+<text x="598" y="67" font-size="12" fill="#0b0b0b">10 / 12</text>
+<text x="330" y="94" font-size="12" text-anchor="end" fill="#52514e">틀 지문 값을 다시 계산한 뒤</text>
+<rect x="340" y="80" width="300" height="16" rx="3" fill="#2a78d6"/>
+<text x="648" y="93" font-size="12" fill="#0b0b0b">12 / 12</text>
+
+<text x="20" y="128" font-size="13" font-weight="500" fill="#0b0b0b">검사별 결과(두 셸 = 시스템 셸 · 둘째 셸)</text>
+<text x="40" y="152" font-size="12" fill="#0b0b0b">비운 뒤 이어받기 새 시험 — 38개 통과 · 실패 0 (두 셸)</text>
+<text x="40" y="172" font-size="12" fill="#0b0b0b">끝부분 자르기 기존 시험 — 47개 통과 · 실패 0 (두 셸)</text>
+<text x="40" y="192" font-size="12" fill="#0b0b0b">세션 이어받기 시험 — 44개 통과 · 실패 1 → 지문 값 고친 뒤 45개 통과 · 실패 0 (두 셸)</text>
+<text x="40" y="212" font-size="12" fill="#0b0b0b">턴마다 싣는 글의 분량 — 통과(전과 같음)</text>
+<text x="40" y="232" font-size="12" fill="#0b0b0b">호스트 중립 · 문법 · 문서 머리와 개인정보 · 마른 실행 — 넷 모두 통과</text>
+<text x="40" y="252" font-size="12" fill="#0b0b0b">저장소 시험 — 14개 통과 · 실패 0</text>
+
+<text x="20" y="286" font-size="13" font-weight="500" fill="#0b0b0b">걸렸던 까닭</text>
+<text x="40" y="308" font-size="12" fill="#0b0b0b">세션 시작 훅(틀 파일)을 고치고 틀 지문 값을 다시 계산하지 않았음 — 동작의 문제가 아님. 지문을 보는 다른 시험 둘도 통과</text>
+</svg>

@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="148" viewBox="0 0 720 148" font-family="-apple-system, sans-serif">
+<rect width="720" height="148" fill="#fcfcfb"/>
+<text x="20" y="34" font-size="17" font-weight="500" fill="#0b0b0b">SCV 창 mod 시험 — 비운 직후 글이 남은 단계 수에 따라 달라진다</text>
+<text x="290" y="70" font-size="12" text-anchor="end" fill="#52514e">통과</text>
+<rect x="300" y="56" width="300" height="16" rx="3" fill="#2a78d6"/>
+<text x="608" y="69" font-size="12" fill="#0b0b0b">395</text>
+<text x="290" y="96" font-size="12" text-anchor="end" fill="#52514e">실패</text>
+<rect x="300" y="82" width="0" height="16" rx="3" fill="#2a78d6"/>
+<text x="308" y="95" font-size="12" fill="#0b0b0b">0</text>
+<text x="290" y="122" font-size="12" text-anchor="end" fill="#52514e">글의 종류(남은 단계 있음 · 없음)</text>
+<rect x="300" y="108" width="1" height="16" rx="3" fill="#2a78d6"/>
+<text x="309" y="121" font-size="12" fill="#0b0b0b">2</text>
+</svg>

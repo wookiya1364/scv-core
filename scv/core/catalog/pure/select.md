@@ -1,6 +1,6 @@
 # 고르기 — 여럿 중 일부를 골라내거나 순서를 매긴다
 
-> 생성물 — 원본은 각 함수 위 주석(역할 · 종류 · 예). 44개.
+> 생성물 — 원본은 각 함수 위 주석(역할 · 종류 · 예). 45개.
 
 ### attachment_scope_filter
 - 역할: 표준입력 줄들에서 슬러그가 든 줄만 남긴다 — 슬러그가 비면 전부 통과
@@ -193,6 +193,14 @@
 - 예: `$'bash t/a.sh\necho x\n  bash t/a.sh >/dev/null\nbash t/b.sh' → $'bash t/a.sh\nbash t/b.sh'`
 - 예: `"bash t/a.sh && bash t/c.sh" → $'bash t/a.sh\nbash t/c.sh'`
 - 예: `"echo x" → ""`
+
+### scv_resume_live_pick
+- 역할: 세션을 시작할 때 실을 기록을 고른다 — 뒤에 준 후보(이 세션이 잇는 기록, 가장 최근에 손댄 기록, 지금 순서로 고른 것)를 차례로 보고 줄 목록에 있는 첫 번째 경로를 돌려준다
+- 위치: scripts/lib/resume-recap.sh · @pure · sh
+- 예: `$'a.md\tactive\t5\nb.md\tpromoted\t9' b.md "" a.md → "b.md"`
+- 예: `$'a.md\tactive\t5\nb.md\tpromoted\t9' "" b.md a.md → "b.md"`
+- 예: `$'a.md\tactive\t5' gone.md "" a.md → "a.md"`
+- 예: `$'a.md\tactive\t5' "" "" "" → ""`
 
 ### scv_resume_other_active
 - 역할: 고른 경로를 뺀 나머지 active 경로들을 한 줄씩 낸다 — 기준 초보다 오래 손대지 않은 것은 빼고(그것은 따로 알린다)
