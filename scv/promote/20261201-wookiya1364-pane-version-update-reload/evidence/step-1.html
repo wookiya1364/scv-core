@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>1단계 실험 — 창(모드)이 /reload-plugins 를 부를 수 있는가</title>
+<style>
+  :root { color-scheme: light dark; --fg:#1f1f1c; --sub:#55544e; --mute:#8a8880; --line:#d9d7cf; --ok-bg:#e1f5ee; --ok-fg:#085041; --no-bg:#fcebeb; --no-fg:#791f1f; --bg:#ffffff; }
+  @media (prefers-color-scheme: dark) { :root { --fg:#ecebe5; --sub:#bdbbb2; --mute:#8a8880; --line:#3a3a36; --ok-bg:#085041; --ok-fg:#9fe1cb; --no-bg:#791f1f; --no-fg:#f7c1c1; --bg:#1c1c1a; } }
+  body { font: 14px/1.6 system-ui, sans-serif; color: var(--sub); background: var(--bg); max-width: 760px; margin: 24px auto; padding: 0 16px; }
+  h1 { font-size: 18px; font-weight: 600; color: var(--fg); margin: 0 0 4px; }
+  table { border-collapse: collapse; width: 100%; margin-top: 18px; }
+  th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--mute); font-weight: 500; }
+  .tag { display: inline-block; border-radius: 6px; padding: 1px 8px; font-weight: 600; white-space: nowrap; }
+  .ok { background: var(--ok-bg); color: var(--ok-fg); }
+  .no { background: var(--no-bg); color: var(--no-fg); }
+  code { font-size: 12.5px; }
+  p.note { color: var(--mute); font-size: 13px; }
+</style>
+</head>
+<body>
+<h1>창(모드)이 /reload-plugins 를 부를 수 있는가</h1>
+<div>2026-12-01 · 임시 폴더의 시험용 모드 · 화면 없는 실행 · 터미널용 엔진 2.1.329 · 각 6초 안팎</div>
+<table>
+  <tr><th>누가 어떻게</th><th>결과</th><th>엔진이 답한 글</th></tr>
+  <tr><td>사람이 <code>/reload-plugins</code> 를 침</td><td><span class="tag ok">갱신됨</span></td><td>Reloaded: 3 plugins · 26 skills · 8 agents · 10 hooks · 0 plugin LSP servers</td></tr>
+  <tr><td>모드가 명령으로 부름</td><td><span class="tag no">갱신 안 됨</span></td><td>/reload-plugins isn't available over a remote connection in this session.</td></tr>
+  <tr><td>모드가 사용자의 말로 냄</td><td><span class="tag no">거절</span></td><td>a text beginning with / would run a command as the user; run one with $.command.run (host check)</td></tr>
+  <tr><td>같은 세 가지를 데스크톱 앱의 환경 값 없이</td><td><span class="tag no">같은 답</span></td><td>사람이 친 것만 갱신됨</td></tr>
+</table>
+<p class="note">명령 목록에는 reload-plugins 가 있었다(110개 중 하나). 그래서 갱신 버튼은 먼저 직접 부르고, 엔진의 답이 "Reloaded" 로 시작하지 않으면 입력 칸에 명령을 넣고 Enter 를 알린다. 앱의 실제 창(엔진 2.1.331)에서의 결과는 9단계에서 확인한다.</p>
+</body>
+</html>

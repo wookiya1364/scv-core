@@ -1,0 +1,29 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><title>비운 뒤 그림 다시 그리기 — 실제로 만들어진 글</title>
+<style>body{font:15px/1.6 -apple-system,'Apple SD Gothic Neo',sans-serif;margin:24px;max-width:860px;color:#1a1a1a;background:#fcfcfb}h1{font-size:20px}h2{font-size:16px;margin-top:28px}pre{white-space:pre-wrap;word-break:break-all;background:#f1efe8;border-radius:8px;padding:12px;font:12.5px/1.5 ui-monospace,Menlo,monospace}.row{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}.tile{background:#f1efe8;border-radius:8px;padding:10px 12px}.tile b{display:block;font-size:22px;font-weight:500}.ok{color:#0f6e56}.bar{height:16px;border-radius:0 4px 4px 0;background:#2a78d6}.lane{display:grid;grid-template-columns:150px 1fr 70px;gap:8px;align-items:center;margin:4px 0}small{color:#5f5e5a}</style>
+<h1>비운 뒤 그림 다시 그리기 — 고친 코드가 실제로 만든 글</h1>
+<p><small>그림 3개를 그린 대화를 비운 경우를 고친 함수에 그대로 넣어 만든 값입니다(2026-12-01). 가장 새 2개만 실립니다.</small></p>
+<div class="row"><div class="tile">그린 그림<b>3개</b></div><div class="tile">다시 그릴 그림<b>2개</b></div><div class="tile">안내 글 크기<b>3,341자</b></div><div class="tile">보낸 값과 같음<b class="ok">같음</b></div></div>
+<h2>1. 대시보드가 보내는 글 (목록과 그림이 모두 있을 때)</h2><pre>&lt;scv-dashboard&gt;
+비우기 전 할 일 목록을 다시 띄우세요 — 목록과 방법은 이 대화 첫머리의 "[SCV 비우기 전 할 일 목록]" 안내에 있습니다. 첫 도구 호출로 띄운 뒤, 이 대화 첫머리의 "[SCV 비우기 전 그림]" 안내대로 그림을 다시 그리세요. 그 다음에는 끝나지 않은 단계를 묻지 않고 이어서 하세요. 방금까지의 대화는 이 대화 첫머리의 "[SCV resume]" 글에 있습니다 — 그 마지막 턴에서 이어 갑니다. 비웠다는 이유로 멈추거나 다시 묻지 마세요: 릴리스처럼 되돌릴 수 없는 단계도 남은 단계면 합니다. 목록에 없던 일을 새로 시작하지는 마세요.
+&lt;/scv-dashboard&gt;</pre>
+<h2>2. 그림만 있을 때 보내는 글</h2><pre>&lt;scv-dashboard&gt;
+비우기 전에 그렸던 그림을 다시 그리세요 — 그림과 방법은 이 대화 첫머리의 "[SCV 비우기 전 그림]" 안내에 있습니다. 다시 그린 뒤, 이 대화 첫머리의 "[SCV resume]" 글에서 마지막 턴을 읽고, 지금 상태와 다음 할 일을 한 줄로 알린 뒤 끝내세요. 새 일을 시작하지는 마세요.
+&lt;/scv-dashboard&gt;</pre>
+<h2>3. 새 대화 첫머리에 실리는 안내 — Claude 만 읽음</h2><pre>[SCV 비우기 전 할 일 목록] 대화를 비우기 전에 떠 있던 할 일 목록입니다. 대시보드가 곧 "&lt;scv-dashboard&gt;" 로 감싼 글을 보내면, 첫 도구 호출로 mcp__ccd_turn__update_plan 에 아래 값을 그대로 보내 목록을 다시 띄우세요. 그 뒤에는 끝나지 않은 단계를 묻지 않고 이어서 하세요. 방금까지의 대화는 이 대화 첫머리의 "[SCV resume]" 글에 있습니다 — 그 마지막 턴에서 이어 갑니다. 비웠다는 이유로 멈추거나 다시 묻지 마세요: 릴리스처럼 되돌릴 수 없는 단계도 남은 단계면 합니다. 목록에 없던 일을 새로 시작하지는 마세요.
+
+{"items":[{"content":"계획 쓰기","status":"completed"},{"content":"구현","status":"in_progress"}],"scope":"continuation"}
+
+
+
+[SCV 비우기 전 그림] 대화를 비우기 전에 대화창에 그렸던 그림 2개입니다. 대시보드가 곧 "&lt;scv-dashboard&gt;" 로 감싼 글을 보내면, 아래 한 줄마다 mcp__visualize__show_widget 을 한 번씩, 적힌 차례대로 부르세요 — 줄의 값을 글자 하나 바꾸지 않고 그대로 보냅니다. 새로 그리거나 고쳐 그리지 마세요.
+
+{"title":"sample_three_bars","widget_code":"&lt;svg viewBox=\"0 0 320 120\" xmlns=\"http://www.w3.org/2000/svg\" role=\"img\"&gt;&lt;title&gt;보기 막대 셋&lt;/title&gt;&lt;rect x=\"20\" y=\"60\" width=\"60\" height=\"40\" rx=\"4\"/&gt;&lt;rect x=\"120\" y=\"30\" width=\"60\" height=\"70\" rx=\"4\"/&gt;&lt;rect x=\"220\" y=\"10\" width=\"60\" height=\"90\" rx=\"4\"/&gt;&lt;/svg&gt;","loading_messages":["막대 세우는 중"]}
+
+{"title":"clear_reshow_visuals_plan_outline","widget_code":"&lt;h2 class=\"sr-only\"&gt;지금은 비운 뒤 글만 다시 보이고 그림은 사라짐. 고친 뒤에는 그림을 그릴 때 내용을 적어 두었다가, 비운 뒤 가장 새 그림 두 개를 대화창에 다시 그림.&lt;/h2&gt;\n&lt;div style=\"padding:0.5rem 0;font-size:13px;color:var(--text-secondary);display:grid;gap:14px\"&gt;\n  &lt;div&gt;\n    &lt;div style=\"font-weight:500;color:var(--text-primary);margin-bottom:6px\"&gt;지금&lt;/div&gt;\n    &lt;div style=\"display:grid;grid-template-colu … (화면에서만 줄임 — 실제로는 2,336자 전부 실림)</pre>
+<p><small>다시 그릴 그림의 제목: sample_three_bars → clear_reshow_visuals_plan_outline · 빠진 그림: older_picture (3번째라 다시 그리지 않음, 알리지도 않음)</small></p>
+<h2>4. 걸리는 시간 — 지난 5일 그림 86개를 그릴 때 실제로 걸린 초</h2>
+<div class="lane"><span>그림 1개 · 보통</span><div><div class="bar" style="width:15.833333333333332%"></div></div><span>9.5초</span></div>
+<div class="lane"><span>그림 1개 · 느린 10%</span><div><div class="bar" style="width:29.83333333333333%"></div></div><span>17.9초</span></div>
+<div class="lane"><span>그림 2개 · 보통</span><div><div class="bar" style="width:31.666666666666664%"></div></div><span>약 19초</span></div>
+<div class="lane"><span>그림 2개 · 느린 10%</span><div><div class="bar" style="width:59.66666666666666%"></div></div><span>약 36초</span></div>
+<p><small>막대 끝 = 60초. 처음 그릴 때의 값이며, 비운 뒤 다시 그릴 때의 초는 실제 창에서 아직 측정하지 못했습니다.</small></p></html>

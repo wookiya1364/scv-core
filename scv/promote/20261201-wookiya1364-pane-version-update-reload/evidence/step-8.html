@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>8단계 — 모드 시험 결과와 시험에서 그려진 버전 줄</title>
+<style>
+  :root { color-scheme: light dark; --fg:#1f1f1c; --sub:#55544e; --mute:#8a8880; --line:#d9d7cf; --ok-bg:#e1f5ee; --ok-fg:#085041; --bg:#ffffff; --card:#f6f5f1; --accent:#2f6fed; --accent-fg:#ffffff; }
+  @media (prefers-color-scheme: dark) { :root { --fg:#ecebe5; --sub:#bdbbb2; --mute:#8a8880; --line:#3a3a36; --ok-bg:#085041; --ok-fg:#9fe1cb; --bg:#1c1c1a; --card:#262624; --accent:#4f8cff; --accent-fg:#0d1320; } }
+  body { font: 14px/1.6 system-ui, sans-serif; color: var(--sub); background: var(--bg); max-width: 780px; margin: 24px auto; padding: 0 16px; }
+  h1 { font-size: 18px; font-weight: 600; color: var(--fg); margin: 0 0 4px; }
+  h2 { font-size: 15px; font-weight: 600; color: var(--fg); margin: 28px 0 8px; }
+  .nums { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-top: 16px; }
+  .num { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
+  .num b { display: block; font-size: 22px; color: var(--fg); font-weight: 600; }
+  .states { display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: 14px; }
+  .cap { font-size: 12px; color: var(--mute); margin-bottom: 6px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; font: 13px/1.7 ui-monospace, SFMono-Regular, Menlo, monospace; }
+  .row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .row b { color: var(--fg); font-weight: 600; }
+  .dim { color: var(--mute); }
+  .btn { border: 1px solid var(--line); border-radius: 6px; padding: 0 8px; color: var(--fg); }
+  .btn.off { color: var(--mute); }
+  .btn.on { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); font-weight: 600; }
+  table { border-collapse: collapse; width: 100%; margin-top: 8px; }
+  th, td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--mute); font-weight: 500; }
+  .tag { display: inline-block; border-radius: 6px; padding: 1px 8px; font-weight: 600; white-space: nowrap; background: var(--ok-bg); color: var(--ok-fg); }
+  p.note { color: var(--mute); font-size: 13px; }
+</style>
+</head>
+<body>
+<h1>모드 시험 결과와 시험에서 그려진 버전 줄</h1>
+<div>2026-12-01 · 창 모드(scv-dashboard) 시험 전체 한 번 · 72초</div>
+
+<div class="nums">
+  <div class="num"><b>422 / 422</b>통과 · 실패 0</div>
+  <div class="num"><b>407</b>지난 시험 — 기대값 그대로</div>
+  <div class="num"><b>15</b>이 계획의 새 시험</div>
+  <div class="num"><b>10 → 10</b>타입 오류 수 (전과 같음)</div>
+  <div class="num"><b>통과</b>엔진 검사 (경고 있음)</div>
+</div>
+
+<h2>시험에서 실제로 그려진 칸 (값은 시험 출력 그대로, 모양은 옮겨 그린 것)</h2>
+<div class="states">
+  <div>
+    <div class="cap">최신일 때 — 업데이트 버튼 흐림</div>
+    <div class="card">
+      <div class="row"><b>버전</b><span class="dim">scv 0.112.0 · panel 0.12.0</span><span class="btn off">업데이트</span><span class="btn">↻</span></div>
+      <div class="row"><b>폴더</b><span class="dim">/work</span></div>
+      <div class="row"><b>언어</b><span class="btn">한국어 ▾</span></div>
+    </div>
+  </div>
+  <div>
+    <div class="cap">새 판이 나왔을 때 — 업데이트 버튼 켜짐</div>
+    <div class="card">
+      <div class="row"><b>버전</b><span class="dim">scv 0.112.0 → 0.113.0 · panel 0.12.0</span><span class="btn on">업데이트</span><span class="btn">↻</span></div>
+      <div class="row"><b>폴더</b><span class="dim">/work</span></div>
+      <div class="row"><b>언어</b><span class="btn">한국어 ▾</span></div>
+    </div>
+  </div>
+  <div>
+    <div class="cap">올린 뒤 엔진이 갱신을 거절했을 때 — 버튼은 다시 켜지지 않음</div>
+    <div class="card">
+      <div class="row"><b>버전</b><span class="dim">scv 0.112.0 → 0.113.0 · panel 0.12.0</span><span class="btn off">업데이트</span><span class="btn">↻</span></div>
+      <div class="dim">올림: scv 0.112.0 → 0.113.0 · 입력 칸에 /reload-plugins 를 넣었습니다 — Enter 를 누르면 갱신됩니다</div>
+      <div class="row"><b>폴더</b><span class="dim">/work</span></div>
+      <div class="row"><b>언어</b><span class="btn">한국어 ▾</span></div>
+    </div>
+  </div>
+</div>
+<p class="note">시험용 세션이라 폴더는 /work 이고 브랜치 · 컨텍스트 줄은 없다. 실제 창의 글꼴 · 색 · 버튼 모양은 이 그림과 다를 수 있다 — 9단계에서 실제 창으로 본다.</p>
+
+<h2>새 시험 15개</h2>
+<table>
+  <tr><th>무엇을 보는가</th><th>결과</th></tr>
+  <tr><td>T1 진단 글에서 지금 판과 최신 판을 읽는다</td><td><span class="tag">통과</span></td></tr>
+  <tr><td>T2 태그 줄들에서 창의 가장 높은 판을 숫자 순으로 고른다</td><td><span class="tag">통과</span></td></tr>
+  <tr><td>T3 버전 줄의 글과 업데이트 버튼의 켜짐</td><td><span class="tag">통과</span></td></tr>
+  <tr><td>T4 버전 줄이 폴더 줄 위에 그려지고, 업데이트 · 갱신 버튼이 차례로 있다</td><td><span class="tag">통과</span></td></tr>
+  <tr><td>T5 버전을 읽지 못하면 버전 줄이 없고, 확인 명령도 돌지 않는다</td><td><span class="tag">통과</span></td></tr>
+  <tr><td>T6 갱신 버튼 — 엔진이 갱신하면 그것으로 끝난다</td><td><span class="tag">통과</span></td></tr>
+  <tr><td>T7 갱신 버튼 — 엔진이 거절하면 빈 입력 칸에 명령을 넣고 Enter 를 알린다</td><td><span class="tag">통과</span></td></tr>
+  <tr><td>T7 갱신 버튼 — 오류로 끝나도 입력 칸으로 가고, 쓰던 글이 있으면 넣지 않는다</td><td><span class="tag">통과</span></td></tr>
+  <tr><td>T8 업데이트 버튼 — 엔진을 한 번 돌리고, 바뀌었으면 갱신으로 이어 간다</td><td><span class="tag">통과</span></td></tr>
+  <tr><td>T8 올린 뒤 갱신이 거절되면 버튼은 다시 켜지지 않고, 누르면 명령을 다시 넣는다</td><td><span class="tag">통과</span></td></tr>
+  <tr><td>T9 업데이트 버튼 — 바뀐 것이 없거나 실패하면 갱신하지 않고 알린다</td><td><span class="tag">통과</span></td></tr>
+  <tr><td>T9 꺼진 업데이트 버튼을 누르면 올리지 않고 새 판을 지금 확인한다</td><td><span class="tag">통과</span></td></tr>
+  <tr><td>T10 새 판 알림은 같은 판으로 한 번만 뜨고, 버전 줄에 새 번호가 남는다</td><td><span class="tag">통과</span></td></tr>
+  <tr><td>T11 글 상태 명령이 창의 값을 글로 답한다</td><td><span class="tag">통과</span></td></tr>
+  <tr><td>T11 진행 중인 계획이 없는 세션의 글 상태</td><td><span class="tag">통과</span></td></tr>
+</table>
+<p class="note">시험으로 보지 못한 것: 업데이트가 도는 중에 한 번 더 누르는 경우(시험 도구가 누름을 하나씩 차례로 처리함), 앱의 엔진이 창의 갱신 버튼을 실제로 거절하는지, 폰에서 글 상태 명령의 답이 보이는지.</p>
+</body>
+</html>
