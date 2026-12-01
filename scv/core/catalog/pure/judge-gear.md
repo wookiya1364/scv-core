@@ -1,6 +1,6 @@
 # 판정/gear — 입력을 보고 예/아니오나 판정 이름 하나를 낸다
 
-> 생성물 — 원본은 각 함수 위 주석(역할 · 종류 · 예). 18개.
+> 생성물 — 원본은 각 함수 위 주석(역할 · 종류 · 예). 19개.
 
 ### scv_gear_answer_effect
 - 역할: 기어 확인 물음의 답을 할 일로 바꾼다 — '실행'이면 확인으로 적기(confirm), 거절하는 답이면 그 실행을 끝내기(end), 그 밖의 글(되물음 등)이면 그대로 둠(keep)
@@ -49,6 +49,17 @@
 - 예: `"Run" → "yes"`
 - 예: `"Run later" → "no"`
 - 예: `"Do not run" → "no"`
+
+### scv_gear_confirm_switch
+- 역할: 기어 글의 맨 위 confirm 칸을 읽어 확인 스위치를 낸다 — 값이 글자까지 none 이면 off, 다른 값이면 bad, 줄이 없으면 빈 값
+- 위치: scripts/lib/gear.sh · @pure · sh
+- 예: `$'flow: a | b\nconfirm: none\ndoes: x' → "off"`
+- 예: `$'flow: a | b\nconfirm:   none  ' → "off"`
+- 예: `$'flow: a | b\nconfirm: None' → "bad"`
+- 예: `$'flow: a | b\nconfirm: off' → "bad"`
+- 예: `$'flow: a | b\nconfirm:' → "bad"`
+- 예: `$'flow: a | b\ndoes: x' → ""`
+- 예: `$'flow: a\n\nconfirm: none' → ""`
 
 ### scv_gear_example_mode
 - 역할: 기어의 예시를 실제로 돌려 맞출지(run) 보기용으로 둘지(show) 정한다 — 펼친 흐름이 순수 톱니로만 되어 있을 때만 돌린다
@@ -144,7 +155,7 @@
 - 예: `"" "lines" "text" "*" → ""`
 
 ### scv_gear_step_mode
-- 역할: 단계 하나를 어떻게 다룰지 정한다 — 톱니는 직접(direct), 기어의 글은 모델에게 넘김(handoff), 밖으로 표시 톱니는 확인 전에는 멈춤(confirm)
+- 역할: 단계 하나를 어떻게 다룰지 정한다 — 톱니는 직접(direct), 기어의 글은 모델에게 넘김(handoff), 밖으로 표시 톱니는 확인 전에는 멈춤(confirm) — 기어의 확인 스위치가 off 이면 멈추지 않는다
 - 위치: scripts/lib/gear.sh · @pure · sh
 - 예: `tooth pure "" → "direct"`
 - 예: `text - "" → "handoff"`
@@ -152,6 +163,10 @@
 - 예: `tooth outward yes → "direct"`
 - 예: `tooth "outward (push)" "" → "error"`
 - 예: `tooth "?" "" → "error"`
+- 예: `tooth outward "" off → "direct"`
+- 예: `tooth outward "" bad → "confirm"`
+- 예: `text - "" off → "handoff"`
+- 예: `tooth "?" "" off → "error"`
 
 ### scv_gear_turn
 - 역할: 요청 글이 기어를 돌리라는 것인지 가려 그 기어 이름을 낸다 — 글 첫 줄이 기어 액션 꼴(… gear run 이름)이거나, "[SCV 기어]" 로 시작하는 줄에 "gear run 이름" 이 있을 때. 이름은 주어진 기어 목록에 있어야 한다

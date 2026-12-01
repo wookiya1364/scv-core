@@ -1,6 +1,6 @@
 # 조립/gear — 조각을 받아 정해진 모양의 글을 만든다 — 줄 · 표 · 메시지
 
-> 생성물 — 원본은 각 함수 위 주석(역할 · 종류 · 예). 12개.
+> 생성물 — 원본은 각 함수 위 주석(역할 · 종류 · 예). 13개.
 
 ### scv_gear_args_apply
 - 역할: 톱니가 선언한 인자 줄들에 덮는 값을 얹는다 — 선언한 이름만 남고, 덮는 묶음에 있으면 그 값, 없으면 기본값
@@ -41,9 +41,10 @@
 - 예: `"" → ""`
 
 ### scv_gear_list_rows
-- 역할: 사전 글에서 목록에 낼 줄들을 만든다 — 톱니는 이름 · 표시 · 값 · 인자 · 하는 일, 기어는 이름 · 값 · 인자 · 하는 일(인자가 없으면 -)
+- 역할: 사전 글에서 목록에 낼 줄들을 만든다 — 톱니는 이름 · 표시 · 값 · 인자 · 하는 일, 기어는 이름 · 값 · 인자 · 하는 일 · 확인(인자가 없으면 -, 확인 스위치를 켠 기어는 "확인 없이" 아니면 -)
 - 위치: scripts/lib/gear.sh · @deterministic · sh
-- 예: `$'g\tgear\t-\tlines\tlines\t앞 줄\t\tcount=3\nup\ttooth\tpure\ttext\ttext\t대문자\t' "gear" → $'g\tlines → lines\tcount=3\t앞 줄'`
+- 예: `$'g\tgear\t-\tlines\tlines\t앞 줄\t\tcount=3\nup\ttooth\tpure\ttext\ttext\t대문자\t' "gear" → $'g\tlines → lines\tcount=3\t앞 줄\t-'`
+- 예: `$'d\tgear\toutward\t*\t*\t배포\t\t\tconfirm=none' "gear" → $'d\t* → *\t-\t배포\t확인 없이'`
 - 예: `$'g\tgear\t-\tlines\tlines\t앞 줄\t\tcount=3\nup\ttooth\tpure\ttext\ttext\t대문자\t' "tooth" → $'up\tpure\ttext → text\t-\t대문자'`
 - 예: `"" "gear" → ""`
 
@@ -71,6 +72,11 @@
 - 예: `"ab12cd34" "deploy" "confirm" "x" "2" "3" "soon" → $'ab12cd34\tdeploy\tconfirm\t-\t2\t3\t-'`
 - 예: `"" "deploy" "confirm" "2" "2" "3" "1" → ""`
 - 예: `"ab12cd34" "" "confirm" "2" "2" "3" "1" → ""`
+
+### scv_gear_skip_line
+- 역할: 확인을 건너뛴 밖으로 톱니의 알림 한 줄을 만든다 — 단계 · 톱니 이름 · 하는 일 · 건너뛴 까닭
+- 위치: scripts/lib/gear.sh · @pure · sh
+- 예: `"2/4" "send" "밖으로 보낸다" → "GEAR_NO_CONFIRM: 2/4 send — 밖으로 보낸다 · 확인 없이 실행(기어 글의 confirm: none)"`
 
 ### scv_gear_tooth_entry
 - 역할: 톱니 사전에 덧붙일 항목 글을 만든다 — 이름 · 역할 · 표시 · 값 · 예시(있으면)
