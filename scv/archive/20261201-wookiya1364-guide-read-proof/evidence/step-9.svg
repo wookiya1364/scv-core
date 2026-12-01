@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="174" viewBox="0 0 720 174" font-family="-apple-system, sans-serif">
+<rect width="720" height="174" fill="#fcfcfb"/>
+<text x="20" y="34" font-size="17" font-weight="500" fill="#0b0b0b">실제 기록 2개: 옛 판정 0개 맞음 → 새 판정 2개 맞음 (모델에게 간 가이드 글, 바이트)</text>
+<text x="290" y="70" font-size="12" text-anchor="end" fill="#52514e">출력을 버린 세션: 모델에게 간 글</text>
+<rect x="300" y="56" width="39" height="16" rx="3" fill="#2a78d6"/>
+<text x="347" y="69" font-size="12" fill="#0b0b0b">4332</text>
+<text x="290" y="96" font-size="12" text-anchor="end" fill="#52514e">출력을 버린 세션: 읽어야 할 크기</text>
+<rect x="300" y="82" width="268" height="16" rx="3" fill="#2a78d6"/>
+<text x="576" y="95" font-size="12" fill="#0b0b0b">29203</text>
+<text x="290" y="122" font-size="12" text-anchor="end" fill="#52514e">끝까지 읽은 세션: 모델에게 간 글</text>
+<rect x="300" y="108" width="300" height="16" rx="3" fill="#2a78d6"/>
+<text x="608" y="121" font-size="12" fill="#0b0b0b">32595</text>
+<text x="290" y="148" font-size="12" text-anchor="end" fill="#52514e">끝까지 읽은 세션: 읽어야 할 크기</text>
+<rect x="300" y="134" width="288" height="16" rx="3" fill="#2a78d6"/>
+<text x="596" y="147" font-size="12" fill="#0b0b0b">31347</text>
+</svg>
