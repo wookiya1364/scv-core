@@ -311,3 +311,5 @@ decision	비운-뒤에도-방금-대화를-기억하고-하던-일을-이어-간
 decision	비운-뒤에도-직전-대화의-그림이-다시-보인다	scv/DECISIONS.md	384898	929	2026-12-01 14:05	[adopted] 비운 뒤에도 직전 대화의 그림이 다시 보인다
 decision	scv-창에-버전-줄-업데이트-버튼-갱신-버튼을-둔다	scv/DECISIONS.md	385827	1014	2026-12-01 15:21	[adopted] SCV 창에 버전 줄 · 업데이트 버튼 · 갱신 버튼을 둔다
 decision	scv-창에-서브에이전트를-눈에-띄게-보인다-에이전트-칸과-시작-끝-알림	scv/DECISIONS.md	386841	996	2026-12-01 16:11	[adopted] SCV 창에 서브에이전트를 눈에 띄게 보인다 — 에이전트 칸과 시작 · 끝 알림
+decision	기어-하나만-확인-없이-끝까지-돈다-기어-글의-confirm-none-한-줄	scv/DECISIONS.md	387837	1231	2026-12-01 22:46	[adopted] 기어 하나만 확인 없이 끝까지 돈다 — 기어 글의 confirm: none 한 줄
+decision	기어-하나만-확인-없이-끝까지-돈다-기어-글의-confirm-none-한-줄-archi	scv/DECISIONS.md	389068	1275	2026-12-01 23:06	[archived] 기어 하나만 확인 없이 끝까지 돈다 — 기어 글의 confirm: none 한 줄 archived
