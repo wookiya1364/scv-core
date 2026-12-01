@@ -3095,3 +3095,27 @@ merge_policy: preserve
 - path delta: 실제 비우기 확인(9단계)은 고친 파일을 설치본에 덧씌워서 했고, 그때 SCV 창은 옛 글을 보냈다(앱이 mod 를 다시 읽기 전) — 새 글은 mod 시험으로만 확인하고 릴리스 뒤 첫 비우기에서 본다. 마무리 검사에서 틀 지문 값을 다시 계산했다(계획에 없던 한 줄). 그림 문서는 만들지 않았다.
 - refs: scv/archive/20261201-wookiya1364-after-clear-continue-remember/PLAN.md
 - conversation: scv/conversations/20261130-173417-feat-help-rewrite-only.md
+
+## [2026-12-01 14:05] wookiya1364 — 비운 뒤에도 직전 대화의 그림이 다시 보인다
+
+- verdict: adopted
+- why: 대시보드가 직전 대화를 글로만 적어 두어 비운 뒤 그림이 사라진다. 그림을 그릴 때 내용을 적어 두었다가 비운 직후 가장 새 2개를 대화창에 다시 그린다 — 사용자가 2026-12-01 에 방법(대화창에 다시 그림)과 개수(가장 새 2개)를 골랐다.
+- discarded alternatives: 파일로 저장해 직전 대화 줄에 링크를 붙이기 — 기다림 0초지만 대화창에 바로 보이지 않아 고르지 않음 / 가장 새 하나만 다시 그리고 나머지는 링크 — 같은 이유 / 직전 대화 3개의 그림 전부 — 그림 6개면 약 2~4분 기다려서 고르지 않음
+- refs: scv/promote/20261201-wookiya1364-clear-reshow-visuals/PLAN.md
+- conversation: scv/conversations/20261130-173417-feat-help-rewrite-only.md
+
+## [2026-12-01 15:21] wookiya1364 — SCV 창에 버전 줄 · 업데이트 버튼 · 갱신 버튼을 둔다
+
+- verdict: adopted
+- why: 업데이트와 갱신을 매번 치지 않게 창의 버튼으로 옮긴다. 버전 줄은 scv · panel 둘 다 보이고, 업데이트는 끝나면 갱신으로 이어 간다. 엔진이 모드의 /reload-plugins 를 막아서(실험으로 측정) 갱신은 직접 시도 후 거절되면 입력 칸에 채워 넣고 Enter 를 알린다.
+- discarded alternatives: 갱신 버튼을 빼는 길 — 사용자가 꼭 있어야 한다고 함 / 직접 될 때만 두는 길 — 막히면 버튼이 사라져 Enter 한 번의 이득도 잃음 / 엔진이 막은 것을 키 입력 흉내로 돌아가는 길 — 일부러 둔 장치라 쓰지 않음 / 스피너 옆 단계 표시 · 테마 소리 — 사용자가 고르지 않음
+- refs: scv/promote/20261201-wookiya1364-pane-version-update-reload/PLAN.md
+- conversation: scv/conversations/20261130-173417-feat-help-rewrite-only.md
+
+## [2026-12-01 16:11] wookiya1364 — SCV 창에 서브에이전트를 눈에 띄게 보인다 — 에이전트 칸과 시작 · 끝 알림
+
+- verdict: adopted
+- why: 서브에이전트가 시작돼도 창에 흐린 글 한 줄뿐이라 무엇이 도는지 알기 어렵다. 단계 흐름 위의 에이전트 칸(일 이름 · 종류 · 모델 · 어느 단계 · 도구 · 시간)과 시작 · 끝 알림으로 보인다. 어느 단계의 일인지는 엔진이 알려 주지 않아 시작될 때 진행 중이던 단계로 적는다(추정).
+- discarded alternatives: 예시 B(단계 흐름의 각 단계 아래에 에이전트를 가지로 붙임) — 어느 단계의 일인지가 추정이라 흐름 자체에 붙이면 틀렸을 때 더 헷갈린다. 사용자가 A+C 를 골랐다 / 에이전트를 멈추는 버튼 — 요청에 없다
+- refs: scv/promote/20261201-wookiya1364-pane-subagent-card-toasts/PLAN.md
+- conversation: scv/conversations/20261130-173417-feat-help-rewrite-only.md
