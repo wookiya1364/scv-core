@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="174" viewBox="0 0 720 174" font-family="-apple-system, sans-serif">
+<rect width="720" height="174" fill="#fcfcfb"/>
+<text x="20" y="34" font-size="17" font-weight="500" fill="#0b0b0b">비운 직후 SCV 창의 글로 열린 턴에서 파일을 고칠 수 있나 — 실제 훅으로 확인</text>
+<text x="290" y="70" font-size="12" text-anchor="end" fill="#52514e">기계가 연 턴: 등록 요구 줄</text>
+<rect x="300" y="56" width="0" height="16" rx="3" fill="#2a78d6"/>
+<text x="308" y="69" font-size="12" fill="#0b0b0b">0</text>
+<text x="290" y="96" font-size="12" text-anchor="end" fill="#52514e">기계가 연 턴: 파일 쓰기 거절 글(바이트)</text>
+<rect x="300" y="82" width="0" height="16" rx="3" fill="#2a78d6"/>
+<text x="308" y="95" font-size="12" fill="#0b0b0b">0</text>
+<text x="290" y="122" font-size="12" text-anchor="end" fill="#52514e">사람이 연 턴(견줄 값): 등록 요구 줄</text>
+<rect x="300" y="108" width="1" height="16" rx="3" fill="#2a78d6"/>
+<text x="309" y="121" font-size="12" fill="#0b0b0b">1</text>
+<text x="290" y="148" font-size="12" text-anchor="end" fill="#52514e">사람이 연 턴(견줄 값): 거절 글(바이트)</text>
+<rect x="300" y="134" width="300" height="16" rx="3" fill="#2a78d6"/>
+<text x="608" y="147" font-size="12" fill="#0b0b0b">470</text>
+</svg>

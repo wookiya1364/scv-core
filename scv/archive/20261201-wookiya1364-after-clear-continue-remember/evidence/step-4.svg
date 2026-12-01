@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="174" viewBox="0 0 720 174" font-family="-apple-system, sans-serif">
+<rect width="720" height="174" fill="#fcfcfb"/>
+<text x="20" y="34" font-size="17" font-weight="500" fill="#0b0b0b">세션 시작 훅이 싣는 글 — 이 프로젝트의 실제 기록(99 KB)으로 전후</text>
+<text x="290" y="70" font-size="12" text-anchor="end" fill="#52514e">고치기 전 훅이 실은 글(자)</text>
+<rect x="300" y="56" width="300" height="16" rx="3" fill="#2a78d6"/>
+<text x="608" y="69" font-size="12" fill="#0b0b0b">12313</text>
+<text x="290" y="96" font-size="12" text-anchor="end" fill="#52514e">고친 훅이 실은 글(자)</text>
+<rect x="300" y="82" width="171" height="16" rx="3" fill="#2a78d6"/>
+<text x="479" y="95" font-size="12" fill="#0b0b0b">7024</text>
+<text x="290" y="122" font-size="12" text-anchor="end" fill="#52514e">앱이 자르는 길이(자)</text>
+<rect x="300" y="108" width="243" height="16" rx="3" fill="#2a78d6"/>
+<text x="551" y="121" font-size="12" fill="#0b0b0b">10000</text>
+<text x="290" y="148" font-size="12" text-anchor="end" fill="#52514e">훅의 한도(자)</text>
+<rect x="300" y="134" width="219" height="16" rx="3" fill="#2a78d6"/>
+<text x="527" y="147" font-size="12" fill="#0b0b0b">9000</text>
+</svg>

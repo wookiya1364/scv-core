@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="318" viewBox="0 0 720 318" font-family="-apple-system, sans-serif">
+<rect width="720" height="318" fill="#fcfcfb"/>
+<text x="20" y="34" font-size="17" font-weight="500" fill="#0b0b0b">실제 비우기 한 번(2026-12-01 11:39) — 새 대화에 닿은 것</text>
+
+<text x="20" y="66" font-size="13" font-weight="500" fill="#0b0b0b">기억 — 실제 앱에서 확인함</text>
+<text x="220" y="94" font-size="12" text-anchor="end" fill="#52514e">이번에 실린 글</text>
+<rect x="230" y="80" width="297" height="16" rx="3" fill="#2a78d6"/>
+<text x="519" y="93" font-size="12" text-anchor="end" fill="#ffffff">8,736자 — 잘리지 않음</text>
+<text x="220" y="120" font-size="12" text-anchor="end" fill="#52514e">고치기 전(같은 기록으로 돌린 값)</text>
+<rect x="230" y="106" width="419" height="16" rx="3" fill="#b9b8b3"/>
+<text x="657" y="119" font-size="12" fill="#0b0b0b">12,313자</text>
+<line x1="570" y1="72" x2="570" y2="130" stroke="#0b0b0b" stroke-width="1" stroke-dasharray="3 3"/>
+<text x="570" y="144" font-size="11" text-anchor="middle" fill="#52514e">앱이 자르는 길이 10,000자</text>
+
+<text x="40" y="172" font-size="12" fill="#0b0b0b">실린 기록: 방금까지 적던 대화의 기록(42번째 턴까지) — 전에는 전날 오후의 다른 기록</text>
+<text x="40" y="194" font-size="12" fill="#0b0b0b">마지막 턴의 자리: 글의 맨 위(307번째 글자부터), 그 아래에 39 ~ 42번째 턴</text>
+<text x="40" y="216" font-size="12" fill="#0b0b0b">새 대화가 한 일: 남은 단계 둘(실제 비우기 확인 · 마무리 검사)을 묻지 않고 이어 함</text>
+
+<text x="20" y="252" font-size="13" font-weight="500" fill="#b25e09">이어 가기 글 — 실제 앱에서 아직 못 봄</text>
+<text x="40" y="276" font-size="12" fill="#0b0b0b">SCV 창이 보낸 글은 옛 글("상태를 말한 뒤 끝내세요")이었음 — 새 글은 설치본에 들어 있으나</text>
+<text x="40" y="296" font-size="12" fill="#0b0b0b">앱이 다시 읽기 전임(/reload-plugins 를 친 뒤의 다음 비우기부터 나감)</text>
+</svg>
