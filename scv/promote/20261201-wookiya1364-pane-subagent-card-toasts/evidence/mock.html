@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>만들 모습 — 에이전트 칸과 시작 · 끝 알림 (사용자가 2026-12-01 에 본 그림)</title>
+<style>
+  :root { color-scheme: light dark; --fg:#1f1f1c; --sub:#55544e; --mute:#8a8880; --line:#c9c7bf; --bg:#ffffff; --soft:#f3f2ee; --acc:#2f6fed; --acc-bg:#e8f0fe; --ok:#1D9E75; }
+  @media (prefers-color-scheme: dark) { :root { --fg:#ecebe5; --sub:#bdbbb2; --mute:#8a8880; --line:#44443f; --bg:#1c1c1a; --soft:#262624; --acc:#7aa7ff; --acc-bg:#1c2740; } }
+  @keyframes pulse { 0%,100% { opacity: 1 } 50% { opacity: .25 } }
+  body { font: 13px/1.6 system-ui, sans-serif; color: var(--sub); background: var(--bg); max-width: 760px; margin: 24px auto; padding: 0 16px; }
+  h1 { font-size: 17px; font-weight: 600; color: var(--fg); margin: 0 0 14px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; }
+  .cap { font-size: 12px; color: var(--mute); margin-bottom: 6px; }
+  .note { font-size: 12px; color: var(--mute); margin-top: 6px; }
+  .card { border: 1px solid var(--acc); background: var(--acc-bg); border-radius: 12px; padding: 10px 12px; }
+  .row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding-top: 6px; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ok); animation: pulse 1.2s ease-in-out infinite; flex: none; }
+  .name { font-weight: 600; color: var(--fg); }
+  .chip { border: 1px solid var(--line); border-radius: 999px; padding: 0 7px; font-size: 11px; white-space: nowrap; }
+  .sub { padding-left: 14px; font-size: 12px; }
+  .step { color: var(--acc); font-weight: 600; }
+  .mono { font-family: ui-monospace, Menlo, monospace; }
+  .right { margin-left: auto; }
+  .toasts { background: var(--soft); border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 8px; align-items: flex-end; }
+  .toast { background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; max-width: 280px; }
+</style>
+</head>
+<body>
+<h1>만들 모습 — 에이전트 칸과 시작 · 끝 알림</h1>
+<div class="grid">
+  <div>
+    <div class="cap">A — 에이전트 칸 (단계 흐름 바로 위)</div>
+    <div class="card">
+      <div style="display:flex;justify-content:space-between"><span class="name" style="color:var(--acc)">서브에이전트 2개 일하는 중</span><span style="font-size:12px">끝 1</span></div>
+      <div class="row"><span class="dot"></span><span class="name">테스트 조사</span><span class="chip">Explore</span><span class="chip">haiku</span><span class="chip">뒤에서</span><span class="right">2분 10초</span></div>
+      <div class="sub"><span class="step">4단계</span> · 갱신 버튼을 만든다</div>
+      <div class="sub mono">Grep: register.test.tsx</div>
+      <div class="row"><span class="dot"></span><span class="name">문서 읽기</span><span class="chip">web-fetch</span><span class="chip">재개</span><span class="right">5초</span></div>
+      <div class="sub"><span class="step">4단계</span> · 갱신 버튼을 만든다</div>
+      <div class="sub">준비 중</div>
+      <div class="row" style="opacity:.75"><span style="color:var(--ok);font-weight:600">✓</span><span class="name">타입 오류 세기</span><span class="chip">general-purpose</span><span class="right">끝 · 48초</span></div>
+      <div class="sub" style="opacity:.75"><span class="step">3단계</span> · 버전 줄과 두 버튼을 그린다</div>
+    </div>
+    <div class="note">단계 줄 = 그 에이전트가 시작될 때 진행 중이던 단계 · 진행 중인 단계가 없으면 "단계 밖"</div>
+  </div>
+  <div>
+    <div class="cap">C — 시작 · 끝 알림 (화면 구석에 몇 초)</div>
+    <div class="toasts">
+      <div class="toast"><div class="name">SCV: 서브에이전트 시작</div><div>테스트 조사 · Explore · haiku · 4단계</div></div>
+      <div class="toast"><div class="name">SCV: 서브에이전트 끝</div><div>타입 오류 세기 · 48초</div></div>
+      <div class="toast"><div class="name">SCV: 서브에이전트 5개 시작</div><div>한꺼번에 여럿이면 하나로 묶음</div></div>
+    </div>
+    <div class="note">시작 한 번 · 끝 한 번 · 10초 안에 셋을 넘으면 하나로 묶어 알림</div>
+  </div>
+</div>
+<p class="note">실제 창의 글꼴 · 색 · 알약 모양은 이 그림과 다를 수 있다 — 알약은 대괄호 글로 그린다.</p>
+</body>
+</html>

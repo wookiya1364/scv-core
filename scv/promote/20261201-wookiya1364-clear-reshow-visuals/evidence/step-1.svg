@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="200" viewBox="0 0 720 200" font-family="-apple-system, sans-serif">
+<rect width="720" height="200" fill="#fcfcfb"/>
+<text x="20" y="34" font-size="17" font-weight="500" fill="#0b0b0b">1단계 실험 — 모드는 직접 못 그림 · 안내 2만 자는 잘리지 않음</text>
+<text x="290" y="70" font-size="12" text-anchor="end" fill="#52514e">모드가 직접 그릴 수 있는 길(개)</text>
+<rect x="300" y="56" width="0" height="16" rx="3" fill="#2a78d6"/>
+<text x="308" y="69" font-size="12" fill="#0b0b0b">0</text>
+<text x="290" y="96" font-size="12" text-anchor="end" fill="#52514e">안내에 실어 본 글자 수</text>
+<rect x="300" y="82" width="262" height="16" rx="3" fill="#2a78d6"/>
+<text x="570" y="95" font-size="12" fill="#0b0b0b">20000</text>
+<text x="290" y="122" font-size="12" text-anchor="end" fill="#52514e">기록에 실린 글자 수</text>
+<rect x="300" y="108" width="300" height="16" rx="3" fill="#2a78d6"/>
+<text x="608" y="121" font-size="12" fill="#0b0b0b">22888</text>
+<text x="290" y="148" font-size="12" text-anchor="end" fill="#52514e">잘린 글자 수</text>
+<rect x="300" y="134" width="0" height="16" rx="3" fill="#2a78d6"/>
+<text x="308" y="147" font-size="12" fill="#0b0b0b">0</text>
+<text x="290" y="174" font-size="12" text-anchor="end" fill="#52514e">정한 한도: 그림 하나(자)</text>
+<rect x="300" y="160" width="117" height="16" rx="3" fill="#2a78d6"/>
+<text x="425" y="173" font-size="12" fill="#0b0b0b">9000</text>
+</svg>

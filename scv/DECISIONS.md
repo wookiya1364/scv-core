@@ -3095,3 +3095,43 @@ merge_policy: preserve
 - path delta: 실제 비우기 확인(9단계)은 고친 파일을 설치본에 덧씌워서 했고, 그때 SCV 창은 옛 글을 보냈다(앱이 mod 를 다시 읽기 전) — 새 글은 mod 시험으로만 확인하고 릴리스 뒤 첫 비우기에서 본다. 마무리 검사에서 틀 지문 값을 다시 계산했다(계획에 없던 한 줄). 그림 문서는 만들지 않았다.
 - refs: scv/archive/20261201-wookiya1364-after-clear-continue-remember/PLAN.md
 - conversation: scv/conversations/20261130-173417-feat-help-rewrite-only.md
+
+## [2026-12-01 14:05] wookiya1364 — 비운 뒤에도 직전 대화의 그림이 다시 보인다
+
+- verdict: adopted
+- why: 대시보드가 직전 대화를 글로만 적어 두어 비운 뒤 그림이 사라진다. 그림을 그릴 때 내용을 적어 두었다가 비운 직후 가장 새 2개를 대화창에 다시 그린다 — 사용자가 2026-12-01 에 방법(대화창에 다시 그림)과 개수(가장 새 2개)를 골랐다.
+- discarded alternatives: 파일로 저장해 직전 대화 줄에 링크를 붙이기 — 기다림 0초지만 대화창에 바로 보이지 않아 고르지 않음 / 가장 새 하나만 다시 그리고 나머지는 링크 — 같은 이유 / 직전 대화 3개의 그림 전부 — 그림 6개면 약 2~4분 기다려서 고르지 않음
+- refs: scv/promote/20261201-wookiya1364-clear-reshow-visuals/PLAN.md
+- conversation: scv/conversations/20261130-173417-feat-help-rewrite-only.md
+
+## [2026-12-01 15:21] wookiya1364 — SCV 창에 버전 줄 · 업데이트 버튼 · 갱신 버튼을 둔다
+
+- verdict: adopted
+- why: 업데이트와 갱신을 매번 치지 않게 창의 버튼으로 옮긴다. 버전 줄은 scv · panel 둘 다 보이고, 업데이트는 끝나면 갱신으로 이어 간다. 엔진이 모드의 /reload-plugins 를 막아서(실험으로 측정) 갱신은 직접 시도 후 거절되면 입력 칸에 채워 넣고 Enter 를 알린다.
+- discarded alternatives: 갱신 버튼을 빼는 길 — 사용자가 꼭 있어야 한다고 함 / 직접 될 때만 두는 길 — 막히면 버튼이 사라져 Enter 한 번의 이득도 잃음 / 엔진이 막은 것을 키 입력 흉내로 돌아가는 길 — 일부러 둔 장치라 쓰지 않음 / 스피너 옆 단계 표시 · 테마 소리 — 사용자가 고르지 않음
+- refs: scv/promote/20261201-wookiya1364-pane-version-update-reload/PLAN.md
+- conversation: scv/conversations/20261130-173417-feat-help-rewrite-only.md
+
+## [2026-12-01 16:11] wookiya1364 — SCV 창에 서브에이전트를 눈에 띄게 보인다 — 에이전트 칸과 시작 · 끝 알림
+
+- verdict: adopted
+- why: 서브에이전트가 시작돼도 창에 흐린 글 한 줄뿐이라 무엇이 도는지 알기 어렵다. 단계 흐름 위의 에이전트 칸(일 이름 · 종류 · 모델 · 어느 단계 · 도구 · 시간)과 시작 · 끝 알림으로 보인다. 어느 단계의 일인지는 엔진이 알려 주지 않아 시작될 때 진행 중이던 단계로 적는다(추정).
+- discarded alternatives: 예시 B(단계 흐름의 각 단계 아래에 에이전트를 가지로 붙임) — 어느 단계의 일인지가 추정이라 흐름 자체에 붙이면 틀렸을 때 더 헷갈린다. 사용자가 A+C 를 골랐다 / 에이전트를 멈추는 버튼 — 요청에 없다
+- refs: scv/promote/20261201-wookiya1364-pane-subagent-card-toasts/PLAN.md
+- conversation: scv/conversations/20261130-173417-feat-help-rewrite-only.md
+
+## [2026-12-01 22:46] wookiya1364 — 기어 하나만 확인 없이 끝까지 돈다 — 기어 글의 confirm: none 한 줄
+
+- verdict: adopted
+- why: 배포 기어가 네 단계 모두 밖으로 나가는 단계라 부를 때마다 네 번 확인을 받았다(사용자: 매번 확인받는 것이 지겹다). 기어 글 맨 위에 confirm: none 한 줄이 있으면 직접 부른 그 기어만 밖으로 나가는 단계에서 멈추지 않는다. 건너뛴 단계마다 알림 한 줄, 목록 · 사전 · 검사 · 창에 '확인 없이' 표시. 판단 단계의 멈춤과 위험한 명령 검사는 그대로.
+- discarded alternatives: 처음 한 번 허락받고 내용이 바뀌면 다시 묻기 — 추천했으나 사용자가 고르지 않음(줄만 적으면 꺼지는 쪽을 고름) / 표시를 effect 로 낮추기 — 위험한 명령 검사가 막고, 명령을 바꿔 써서 피하는 것은 검사를 돌아가는 일 / 모든 기어의 확인을 끄는 설정 — 2026-11-29 에 밖으로 나가는 일까지 묻지 않고 하기를 버린 결정과 부딪침
+- refs: scv/promote/20261201-wookiya1364-gear-confirm-none-switch/PLAN.md
+- conversation: scv/conversations/20261130-173417-feat-help-rewrite-only.md
+
+## [2026-12-01 23:06] wookiya1364 — 기어 하나만 확인 없이 끝까지 돈다 — 기어 글의 confirm: none 한 줄 archived
+
+- verdict: archived
+- why: 기어 글 맨 위에 confirm: none 이 있으면 직접 부른 그 기어만 밖으로 표시 톱니 앞에서 멈추지 않는다(판정은 순수 함수 scv_gear_confirm_switch · scv_gear_step_mode). 건너뛴 단계마다 GEAR_NO_CONFIRM 한 줄, 목록 · 사전 · 검사 · 창에 표시. 지킬 것: 값은 none 만, 줄이 없는 기어의 동작과 사전 줄은 그대로, 판단 단계의 멈춤과 위험한 명령 검사는 그대로, 안쪽 기어의 줄은 번지지 않는다. 다른 세션이 전한 요청이라 이 세션의 사용자에게 방식을 먼저 물었고, 사용자는 허락 절차 없는 쪽을 골랐다.
+- path delta: 창은 기어 글이 아니라 사전의 줄 끝 칸(confirm=none)을 읽는다 — 창이 이미 사전을 읽고 있어 파일 읽기가 하나 줄어든다. 새 판 내기와 요청한 세션에 알림은 단계에서 빼 보관 뒤로 옮겼다(코드 PR 에는 보관된 계획이 있어야 한다).
+- refs: scv/archive/20261201-wookiya1364-gear-confirm-none-switch/PLAN.md
+- conversation: scv/conversations/20261130-173417-feat-help-rewrite-only.md

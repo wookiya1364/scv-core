@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="200" viewBox="0 0 720 200" font-family="-apple-system, sans-serif">
+<rect width="720" height="200" fill="#fcfcfb"/>
+<text x="20" y="34" font-size="17" font-weight="500" fill="#0b0b0b">규약 글 · 순수 함수 목록</text>
+<text x="290" y="70" font-size="12" text-anchor="end" fill="#52514e">규약 글에 적은 구절(시험 T63)</text>
+<rect x="300" y="56" width="1" height="16" rx="3" fill="#2a78d6"/>
+<text x="309" y="69" font-size="12" fill="#0b0b0b">3</text>
+<text x="290" y="96" font-size="12" text-anchor="end" fill="#52514e">새 순수 함수</text>
+<rect x="300" y="82" width="1" height="16" rx="3" fill="#2a78d6"/>
+<text x="309" y="95" font-size="12" fill="#0b0b0b">2</text>
+<text x="290" y="122" font-size="12" text-anchor="end" fill="#52514e">고친 순수 함수</text>
+<rect x="300" y="108" width="1" height="16" rx="3" fill="#2a78d6"/>
+<text x="309" y="121" font-size="12" fill="#0b0b0b">2</text>
+<text x="290" y="148" font-size="12" text-anchor="end" fill="#52514e">목록의 함수</text>
+<rect x="300" y="134" width="300" height="16" rx="3" fill="#2a78d6"/>
+<text x="608" y="147" font-size="12" fill="#0b0b0b">505</text>
+<text x="290" y="174" font-size="12" text-anchor="end" fill="#52514e">틀린 예시</text>
+<rect x="300" y="160" width="0" height="16" rx="3" fill="#2a78d6"/>
+<text x="308" y="173" font-size="12" fill="#0b0b0b">0</text>
+</svg>
