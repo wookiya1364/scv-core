@@ -8,29 +8,21 @@ flowchart TB
   Core["scv-core<br>protocols + scripts · template + DeckUI<br>contracts + tests · actions list"]
   CC["scv-claude-code<br>Claude adapter · pinned Core payload"]
   CX["scv-codex<br>Codex adapter · pinned Core payload"]
-  Dev["channel/dev<br>wrapper develop + Core develop"]
-  Stage["channel/stage<br>wrapper stage + Core stage"]
   Mods["scv-mods marketplace<br>scv-dashboard"]
   Core -->|"pinned by tag<br>checksummed tar.gz + SHA-256"| CC
   Core -->|"pinned by tag<br>checksummed tar.gz + SHA-256"| CX
-  Core -.->|"scv-core-channel event<br>(push to develop / stage)"| Dev
-  Core -.->|"scv-core-channel event"| Stage
-  Dev -.->|"action:channel dev"| CC
-  Stage -.->|"action:channel stage"| CC
   Mods -->|"action:mods · mods-install · mods-remove"| CC
   classDef key fill:#FFE082,stroke:#F57C00,stroke-width:2px,color:#000
   class Core key
 ```
 
-Released wrappers carry one pinned Core. The `channel/*` branches are separate
-builds for trying unreleased work (below); they never touch `develop`, `stage`,
-`main`, or the release chain.
+Released wrappers carry one pinned Core.
 
 ## Ownership boundary
 
 Core owns behavior that must remain identical across hosts:
 
-- the 20-action catalog (`core/actions.json`) and the 14 core-owned
+- the 23-action catalog (`core/actions.json`) and the 18 core-owned
   implementations;
 - planning, work, reporting, regression, workspace, handoff, and Deck behavior;
 - the hydrated `scv/` project layout and `SCV.md` state schema;
@@ -43,7 +35,7 @@ Adapters own behavior that cannot be host-neutral:
 - action discovery files and invocation syntax;
 - translating host arguments into the Core entrypoint contract;
 - installation/update mechanics, including mods (`action:mods`,
-  `mods-install`, `mods-remove`) and channel swaps (`action:channel`);
+  `mods-install`, `mods-remove`);
 - host model policy and model metadata;
 - optional host state-pointer files and their explicit migration UX.
 
@@ -171,27 +163,6 @@ sequenceDiagram
   hook re-injects active plans, recent decisions, open items, and the active
   conversation (`SCV_RESUME_RECAP`).
 
-## Release channels
-
-`action:channel` swaps the installed SCV between three channels, so unreleased
-work can be tried without a production release
-([protocol](../core/protocols/channel.md)):
-
-| Channel | Wrapper branch | Holds |
-|---|---|---|
-| dev | `channel/dev` | the wrapper's develop + Core's develop |
-| stage | `channel/stage` | the wrapper's stage + Core's stage |
-| prod | none (default branch) | the latest release |
-
-A push to Core's `develop` or `stage` sends a `scv-core-channel` event; each
-wrapper's channel sync vendors that Core commit onto its own branch, stamps a
-channel version (the next patch plus `-dev.<commit>` or `-stage.<commit>`, so a
-swap always installs a fresh copy), validates, and force-pushes `channel/*`.
-The swap itself is wrapper-owned: check the branch exists, remove the
-marketplace, add it again at the channel's branch, install, and put the old
-channel back if a step after the removal fails. The pure part — branch for a
-channel, swap steps, channel version — is `core/scripts/lib/channel.sh`.
-
 ## Mods
 
 Mods are plugins from a separate marketplace (`wookiya1364/scv-mods`) that sit
@@ -230,10 +201,11 @@ adopted.
 
 The provenance gate asks a different question. A pull request that changes code
 must add an archived plan at `scv/archive/<slug>/PLAN.md`, whose frontmatter is
-then validated against the PLAN schema. It exempts the release chain (base
-`stage` or `main`), the sync bot's `chore/core-*` branches, a
-`[no-plan: <reason>]` marker in the title, and a diff that touches nothing but
-prose and the workflow directory. An empty `[no-plan]` with no reason is
+then validated against the PLAN schema. It exempts the sync bot's
+`chore/core-*` branches, a `[no-plan: <reason>]` marker in the title, and a
+diff that touches nothing but prose and the workflow directory. No target
+branch is exempt: work branches merge straight into `main`, so a pull request
+into `main` is checked like any other. An empty `[no-plan]` with no reason is
 refused; the reason is the point of the marker.
 
 The vendor gate is that gate's sibling and shares its shape. It denies a pull

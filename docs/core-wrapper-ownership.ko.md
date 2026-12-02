@@ -252,21 +252,22 @@ Host profile schema를 호환 불가능하게 변경하는 경우에는 Core의
 ```text
 scv-core 변경
   → Core test
-  → develop → stage → main
-  → VERSION 및 vX.Y.Z release
+  → 작업 브랜치 → main PR
+  → 릴리스 버튼(수동 실행): VERSION 의 vX.Y.Z tag 및 release
   → immutable tar.gz + SHA-256
   → wrapper repository_dispatch 또는 scheduled polling
   → 각 wrapper가 checksum과 provenance 검증
   → host profile로 materialize
   → Core + adapter contract test
-  → chore/core-vX.Y.Z → develop PR
-  → wrapper별 develop → stage → main
+  → chore/core-vX.Y.Z → main PR
+  → 검사 통과 후 그 PR 병합
   → wrapper별 release
 ```
 
 자동화는 wrapper 영구 브랜치를 직접 수정하지 않는다. 검증된
-`develop` 대상 PR을 만드는 것까지 자동이며, wrapper별 승격과 release는
-각 저장소의 gate를 따른다.
+`main` 대상 PR을 만들고, 검사가 통과하면 그 PR을 병합해 wrapper release까지
+잇는다. 검사가 실패하면 그 실행이 실패로 남고, 사람이 고친 뒤 wrapper의
+릴리스 버튼으로 잇는다.
 
 설치된 plugin은 runtime에 Core를 다운로드하지 않는다. 각 wrapper release는
 정확한 Core version, source commit, canonical/materialized digest, release
