@@ -19,24 +19,6 @@
 declare -F scv_html_escape >/dev/null 2>&1 || source "${BASH_SOURCE[0]%/*}/text.sh"
 
 # @pure
-# 역할: 계획에 적힌 시안 수(variants 값)로 나란히 만들 시안 수를 정한다 — 숫자가 아니거나 2보다 작으면 0(여러 시안 없음), 10보다 크면 10
-# 종류: 판정/fanout
-# 예: "3" → "3"
-# 예: "1" → "0"
-# 예: "" → "0"
-# 예: "100" → "10"
-# 예: "3 # 시안 셋" → "3"
-# 예: "셋" → "0"
-scv_fanout_count() {
-  local v="${1:-}"
-  [[ "$v" =~ ^([0-9]{1,4})([[:space:]]+#.*)?$ ]] || { printf '0'; return 0; }
-  v=$(( 10#${BASH_REMATCH[1]} ))
-  (( v >= 2 )) || v=0
-  (( v > 10 )) && v=10
-  printf '%s' "$v"
-}
-
-# @pure
 # 역할: 계획 이름 · 시안 수 · 접근 줄들로 시안마다 "이름 · 가지 · 접근 한 줄"(칸은 \x1f) 줄을 만든다 — 이름이 곧 시안 폴더 이름, 접근이 모자란 시안은 빈 칸
 # 종류: 조립/fanout
 # 예: greet 2 $'짧게\n길게' → $'v1\x1fvariant/greet/v1\x1f짧게\nv2\x1fvariant/greet/v2\x1f길게'
@@ -271,8 +253,8 @@ scv_variants_effective() {
 # 종류: 조립/variants
 # 예: 3 korean → "시안 3개 · 토큰 약 3배"
 # 예: 10 ko → "시안 10개 · 토큰 약 10배"
-# 예: 2 english → "About 2 times the cost of one variant."
-# 예: 4 "" → "About 4 times the cost of one variant."
+# 예: 2 english → "2 variants · about 2× the tokens"
+# 예: 4 "" → "4 variants · about 4× the tokens"
 # 예: 1 korean → ""
 # 예: x korean → ""
 scv_variants_cost_line() {

@@ -7,8 +7,8 @@
 - 위치: scripts/lib/fan-out.sh · @pure · sh
 - 예: `3 korean → "시안 3개 · 토큰 약 3배"`
 - 예: `10 ko → "시안 10개 · 토큰 약 10배"`
-- 예: `2 english → "About 2 times the cost of one variant."`
-- 예: `4 "" → "About 4 times the cost of one variant."`
+- 예: `2 english → "2 variants · about 2× the tokens"`
+- 예: `4 "" → "4 variants · about 4× the tokens"`
 - 예: `1 korean → ""`
 - 예: `x korean → ""`
 

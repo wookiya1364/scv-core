@@ -34,13 +34,6 @@ call() { "$@" 2>/dev/null; }   # 함수가 아직 없어도 시험은 끝까지 
 
 ROWS="v1${U}가장 짧게${U}0${U}한 줄을 냄${U}안녕하세요${NL}v2${U}설정 파일로${U}1${U}빈 줄을 냄${U}${NL}v3${U}언어별 인사${U}0${U}한 줄을 냄${U}GREET_LANG=en → Hello"
 
-echo "T1. 시안 수 읽기 — 2보다 작거나 숫자가 아니면 여러 시안 없음(0), 10 이 한도"
-for pair in ":0" "0:0" "1:0" "2:2" "3:3" "03:3" "10:10" "11:10" "100:10" "abc:0" "-3:0" "2.5:0" "3 # 시안 셋:3" "3 시안:0"; do
-  eq "count [${pair%:*}]" "${pair##*:}" "$(call scv_fanout_count "${pair%:*}")"
-done
-group T1
-
-echo
 echo "T2. 시안 이름 — 이름(= 시안 폴더 이름) · 가지 · 접근 한 줄"
 eq "names 3" "v1${U}variant/greet/v1${U}가장 짧게${NL}v2${U}variant/greet/v2${U}설정 파일로${NL}v3${U}variant/greet/v3${U}언어별 인사" \
   "$(call scv_fanout_names greet 3 "가장 짧게${NL}설정 파일로${NL}언어별 인사")"
