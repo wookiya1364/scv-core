@@ -16,39 +16,32 @@
    tools/release-artifact.sh --output-dir dist
    ```
 
-4. Merge the release-prep change into `develop` through a pull request.
-5. Run the promote workflow. It does the rest — promotion, tag, and release:
+4. Merge the release-prep change into `main` through a pull request. Merging
+   releases nothing.
+5. Start the release workflow. It does the rest — checks, tag, release, and the
+   wrapper notification:
 
    ```bash
-   gh workflow run promote.yml
+   gh workflow run release.yml
    ```
 
-**Do not promote or tag by hand.** Steps 4 and 5 are the whole procedure, and the
-workflow is what keeps them identical every time. It opens `develop → stage` and
-`stage → main` as pull requests, waits until GitHub itself calls each one
-mergeable, merges, then tags `main` from `VERSION` and publishes the release. It
-never pushes to a permanent branch — the branch ruleset requires a pull request
-for all three.
+**Do not tag by hand.** Steps 4 and 5 are the whole procedure, and the workflow
+is what keeps them identical every time. In one run it reads `VERSION` on
+`main`, runs every check, and only then creates the tag, publishes the release
+with its files, and notifies both wrappers. It never pushes to `main`.
 
 `workflow_dispatch` is its only trigger. Starting it is the human gate; nothing
-promotes on a schedule or on push. A red check stops the chain and leaves that
-pull request open, so a failed promotion is a pull request you can read, not a
-half-finished merge.
+releases on a schedule or on push. (A pull request that edits `release.yml`
+rehearses the check shards only — it never tags or publishes.)
 
-The release workflow rejects a tag that does not exactly match `VERSION`, and the
-promote workflow leaves an existing tag alone.
+The tag is created after the checks, so a red check leaves no tag and no
+release behind. A version that already has a tag is refused at the first job
+with a notice — nothing is checked, tagged, or published. To release again,
+change `VERSION` on `main` first. The decision is a pure step,
+`core/scripts/release-tag-plan.sh`: the `VERSION` text and the existing tags
+in, the tag to create or a refusal out.
 
-### The one thing that needs two runs
-
-`gh workflow run` dispatches against the default branch unless you pass `--ref`,
-so it is `main`'s copy of the workflow file that executes. When the change you
-are promoting **edits `promote.yml` itself**, the
-first run still uses the old file: it promotes your fix to `main` and may fail on
-whatever the fix addresses. Run it a second time and the corrected file is the
-one that executes.
-
-This applies only to changes that touch the workflow file. Every other release is
-one run.
+The workflow refuses to run from any ref other than `main`.
 
 ## Artifacts
 
@@ -95,16 +88,17 @@ replacing a visible cache ancestor, namespace, target, or lock during an
 operation cannot redirect staging, installation, cleanup, or lock-owner
 removal to an external path.
 
-## Promote workflow options
+## Release workflow options
 
 ```bash
-gh workflow run promote.yml                       # promote, tag, release
-gh workflow run promote.yml -f release=false      # promote only, no tag
-gh workflow run promote.yml \
+gh workflow run release.yml                       # checks, tag, release
+gh workflow run release.yml \
   -f notes_file=docs/releases/<version>.md        # hand-written notes
 ```
 
-Without `notes_file` the release notes are generated from the commits.
+Without `notes_file` the release notes are generated from the commits. A
+`notes_file` that does not exist on `main` stops the run before anything is
+tagged.
 
 The workflow takes no version argument. The tag always comes from whatever
 `VERSION` holds on `main`, so there is nothing to keep in sync by hand — bumping
@@ -114,28 +108,36 @@ Run it from the Actions tab if you prefer a button.
 
 ### When it fails
 
-Read which step failed.
+Read which job failed.
 
-**"Promote develop to stage, then stage to main" failed** — a check went red on
-one of the two pull requests, or the pull request never became mergeable within
-fifteen minutes. Either way the pull request is still open and nothing is left
-half-promoted; fix the branch and run the workflow again. It reuses the open
-pull request rather than opening a second one.
+**"Decide the tag" failed** — the run was started from a ref other than `main`,
+`VERSION` does not hold one SemVer number, or `notes_file` does not exist.
+Nothing was created. Fix it and start the workflow again.
 
-The step waits on GitHub's own `mergeStateStatus`, not on a count of checks.
-Counting was wrong twice: a matrix job skipped by a path filter is reported
-under its unexpanded name before the real jobs exist, so the count reached one
-immediately and the merge was attempted against required checks that had not
-started. `tests/test-promote-wait.sh` replays that exact rollup against the live
-workflow block.
+**A "Verify Core" shard failed** — nothing was tagged or published. If the
+failure is a flaky runner, `gh run rerun <id> --failed` re-runs only the failed
+shards and the release job then follows. If it is a real failure, fix it on
+`main` through a pull request and start the workflow again.
 
-**The workflow ran the old logic** — see "The one thing that needs two runs"
-above.
+**The release job failed before "Create the tag"** (DeckUI or the artifact
+build) — still nothing was created. Same two choices as above.
 
-**"Tag main and publish the release" failed** — promotion already succeeded, so
-`main` carries the new `VERSION` and only the tag is missing. Fix the cause and
-run again; the promotion steps will find nothing to do and skip straight to
-tagging.
+**The release job failed after "Create the tag"** — the tag exists, and a new
+run would refuse the version as already released. Re-run the failed job
+instead (`gh run rerun <id> --failed`): it keeps the tag when it is on the
+same commit, publishes or re-uploads the files, and sends the wrapper
+notification.
+
+### Waiting for a pull request to become mergeable
+
+`core/scripts/pr-await-merge.sh <number>` waits until GitHub itself calls a
+pull request mergeable and then merges it; the wrappers call it from their
+pinned Core to land the Core-sync pull request without a person. It waits on
+GitHub's own `mergeStateStatus`, not on a count of checks. Counting was wrong
+twice: a matrix job skipped by a path filter is reported under its unexpanded
+name before the real jobs exist, so the count reached one immediately and the
+merge was attempted against required checks that had not started.
+`tests/test-promote-wait.sh` replays that exact rollup against the live block.
 
 ## Wrapper dispatch
 
@@ -174,9 +176,9 @@ while a hand copy records whatever the working tree held at the time. Afterwards
 nothing distinguishes them.
 
 `check-vendor-provenance.sh` enforces this at merge time. It denies any pull
-request that touches `*/vendor/scv-core/` unless the branch is the bot's, the
-pull request is part of the release chain, or the title carries
-`[manual-vendor: <reason>]` — the same shape as `[no-plan: <reason>]`.
+request that touches `*/vendor/scv-core/` unless the branch is the bot's or the
+title carries `[manual-vendor: <reason>]` — the same shape as
+`[no-plan: <reason>]`.
 
 Hand-vendoring stays available, because a Core contract change can genuinely
 outrun the bot. It just has to be declared.

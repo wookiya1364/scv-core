@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # test-release-verify.sh — 릴리스 검증이 여섯 조각으로 나뉘어도 모든 시험이 한 번씩 돌고,
 # 조각이 모두 통과해야만 릴리스가 나가는지 본다 (계획 20261112-wookiya1364-release-verify-shards).
+# 릴리스는 버튼(수동 실행)으로만 시작하고, 태그도 조각이 통과한 뒤에 만든다 (계획 20261202-wookiya1364-release-direct-to-main).
 # 설정 파일의 모양은 글로 읽고, 조각 나누기는 조각 실행기의 순수 함수를 그대로 불러 본다.
 #
 # Run: bash tests/test-release-verify.sh
@@ -36,8 +37,10 @@ rv_problems() {
   [[ "$cmd_n" == "$n" ]] || echo "조각 수가 어긋난다: 목록 ${n}개 · 명령 /${cmd_n:-없음}"
   want="$(shard_args "$(job_block "$ci" shards-ubuntu)")"; got="$(shard_args "$v")"
   [[ -n "$got" && "$got" == "$want" ]] || echo "조각이 도는 것이 PR 검사와 다르다: [$got] ≠ [$want]"
-  grep -Eq '^[[:space:]]+needs:[[:space:]]*(verify|\[[[:space:]]*verify[[:space:]]*\])[[:space:]]*$' <<< "$r" || echo "릴리스 작업이 조각을 기다리지 않는다(needs: verify 없음)"
-  grep -Eq "^[[:space:]]+if:.*github\.event_name == 'push'" <<< "$r" || echo "릴리스 작업이 꼬리표를 올릴 때만 돌지 않는다"
+  grep -Eq '^[[:space:]]+needs:[[:space:]]*\[[[:space:]]*plan,[[:space:]]*verify[[:space:]]*\][[:space:]]*$' <<< "$r" || echo "릴리스 작업이 조각을 기다리지 않는다(needs: [plan, verify] 없음)"
+  grep -Eq "^[[:space:]]+if:.*github\.event_name == 'workflow_dispatch'" <<< "$r" || echo "릴리스 작업이 버튼을 눌렀을 때만 돌지 않는다"
+  grep -Eq '^  (push|schedule):' "$rel" && echo "버튼 말고도 릴리스가 시작된다(push · schedule)"
+  grep -q 'git tag' <<< "$v" && echo "조각이 통과하기 전에 태그를 만든다"
   grep -Eq 'for[[:space:]]+[A-Za-z_]+[[:space:]]+in[[:space:]]+core/tests/test-\*\.sh|bash tests/run\.sh' "$rel" && echo "시험을 하나씩 도는 반복이 다시 생겼다"
   grep -q 'pnpm/action-setup' <<< "$v" && grep -q 'actions/setup-node' <<< "$v" || echo "조각에 기획서 도구(pnpm · node)가 없다 — 기획서 시험이 건너뛴다"
   grep -Eq '^[[:space:]]+cache:' <<< "$v" && echo "조각의 node 준비에 cache 가 있다 — 설치가 없는 조각이 끝에서 실패한다"
@@ -93,8 +96,9 @@ mut() {  # <이름> <sed 식> <나와야 할 글>
   if rv_problems "$TMP/$1.yml" "$CI" | grep -q "$3"; then ok "$1 → 잡음"; else fail "$1 → 못 잡음: [$(rv_problems "$TMP/$1.yml" "$CI" | tr '\n' ';')]"; fi
 }
 mut "조각 목록을 다섯으로"     's/shard: \[1, 2, 3, 4, 5, 6, 7, 8\]/shard: [1, 2, 3, 4, 5]/'  "조각 수가 어긋난다"
-mut "기다림을 지움"            '/^    needs: verify$/d'                               "조각을 기다리지 않는다"
-mut "PR 에서도 릴리스가 돎"    "/^    if: github.event_name == 'push'\$/d"             "꼬리표를 올릴 때만"
+mut "기다림을 지움"            '/^    needs: \[plan, verify\]$/d'                     "조각을 기다리지 않는다"
+mut "PR 에서도 릴리스가 돎"    "/^    if: github.event_name == 'workflow_dispatch' && needs\.plan\.outputs\.tag != ''\$/d" "버튼을 눌렀을 때만"
+mut "합치면 릴리스가 시작됨"   's/^  workflow_dispatch:$/  push:/'                     "버튼 말고도 릴리스가 시작된다"
 mut "도는 폴더를 줄임"         's/--dir tests --dir core\/tests --also/--dir core\/tests --also/' "PR 검사와 다르다"
 mut "기획서 도구를 뺌"         '/pnpm\/action-setup@v4/d'                              "기획서 도구"
 { cat "$REL"; printf '          for test_file in core/tests/test-*.sh; do bash "$test_file"; done\n'; } > "$TMP/loop.yml"

@@ -2,7 +2,7 @@ name: SCV Core CI
 
 on:
   pull_request:
-    branches: [main, stage, develop]
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -16,18 +16,15 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  # WHERE THE SUITE ACTUALLY EARNS ITS TIME.
+  # WHERE THE SUITE RUNS.
   #
-  # The permanent branches are a chain — develop → stage → main — and a promotion
-  # PR carries a tree develop already proved. Re-running the whole matrix at every
-  # hop cost ~8 full runs per release and proved the same thing three times.
-  #
-  # So the suite runs where a tree is NEW, and is skipped where it is a copy:
-  #   • any PR into develop        — new code enters here
-  #   • fix/* → main               — a hotfix legitimately bypasses develop/stage,
-  #                                  so this tree was never proved anywhere else
+  # Work branches merge straight into main — there is no promotion chain, so no
+  # pull request carries a tree that was already proved somewhere else. Every
+  # pull request into main brings new code, and every one gets the whole suite:
+  #   • any PR into main           — whatever the source branch is called
   #   • workflow_dispatch          — asked for by hand
-  # Skipped: develop → stage and stage → main, which carry a proved tree.
+  # The lane below (tools/ci-plan.sh) still spares a docs- or version-only PR
+  # the heavy shards; that reads the diff, not the branch name.
   #
   # There is no push trigger. A PR check runs against the MERGE RESULT, and the
   # branch ruleset now requires a PR to be up to date with its base before it can
@@ -37,13 +34,12 @@ env:
   # had tested; that hole is what the push run used to cover, and it is now closed
   # at the source instead.)
   #
-  # The JOBS still run and still report — the branch ruleset lists them as required
+  # The JOBS always run and always report — the branch ruleset lists them as required
   # checks, and a job that never reports blocks the merge forever. Only the heavy
-  # STEPS are gated, so a skipped run finishes in seconds instead of minutes.
+  # STEPS are gated, so a docs-only run finishes in seconds instead of minutes.
   SCV_CI_FULL: >-
     ${{ github.event_name == 'workflow_dispatch'
-      || (github.event_name == 'pull_request' && github.base_ref == 'develop')
-      || (github.event_name == 'pull_request' && github.base_ref == 'main' && startsWith(github.head_ref, 'fix/')) }}
+      || (github.event_name == 'pull_request' && github.base_ref == 'main') }}
 
 jobs:
   # WHERE THE CONTRACTS TIME GOES — and why it is split across runners.
@@ -63,7 +59,7 @@ jobs:
   # 2026-11-04/05: three runs in a row left every macOS shard "not acquired by Runner of type
   # hosted even after multiple attempts" — cancelled with no runner and no steps. That is not a
   # test result, so rerun-not-acquired.yml re-runs exactly those jobs (at most three times), and
-  # promote's await-mergeable does the same instead of stopping. Moving the shards to the Intel
+  # core/scripts/pr-await-merge.sh does the same instead of stopping. Moving the shards to the Intel
   # pool was measured and rejected: 2.3x slower (shards 280–358 s → 616–844 s) and two
   # wall-clock tests failed there.
   #
@@ -198,10 +194,10 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       # The toolchain steps carry the same gate as the build steps. Without it a
-      # fast-lane run (SCV_CI_FULL false — e.g. the develop → stage promotion PR)
-      # sets up pnpm caching, never installs anything, and setup-node's post step
-      # then fails the job with "Path Validation Error: path(s) … do not exist"
-      # because there is no store to save. That broke the 0.47.0 promotion chain.
+      # run with SCV_CI_FULL false sets up pnpm caching, never installs anything,
+      # and setup-node's post step then fails the job with "Path Validation Error:
+      # path(s) … do not exist" because there is no store to save. That broke the
+      # 0.47.0 promotion chain; the chain is gone, the trap is not.
       - uses: pnpm/action-setup@v4
         if: env.SCV_CI_FULL == 'true'
         with:

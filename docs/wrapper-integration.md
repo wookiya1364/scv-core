@@ -190,7 +190,7 @@ At minimum, wrapper CI should:
 
 1. verify the pinned Core hashes and profile;
 2. regenerate the projection and fail on a diff;
-3. assert all 24 actions exist exactly once;
+3. assert all 23 actions exist exactly once;
 4. run Core's shared regression suite through the wrapper layout;
 5. test adapter-owned update and model-policy behavior;
 6. ensure installed runtime execution performs no Core network fetch;
@@ -217,7 +217,7 @@ request that rewrites `vendor/scv-core/` at any depth on a branch that is not
 the sync bot's — hand-vendoring and the bot's vendoring look identical afterwards, but
 only the bot resolves the published artifact and records both hashes.
 
-Both exempt the release chain (base `stage` or `main`) and the sync branch, and
+Both exempt the sync branch — no target branch is exempt — and
 both accept one declared exception in the title: `[no-plan: <reason>]` and
 `[manual-vendor: <reason>]` respectively. An empty marker with no reason is
 refused. Two optional knobs: `SCV_PROVENANCE_EXEMPT`, colon-separated extra
@@ -465,7 +465,24 @@ Core releases send a `repository_dispatch` event named
 
 The wrapper workflow downloads both immutable files, verifies SHA-256, vendors
 with its profile, runs tests, then opens `chore/core-v<version>` against
-`develop`. It must never update a permanent branch directly.
+`main`. It must never update a permanent branch directly: when the pull
+request's checks pass it merges that pull request
+(`core/scripts/pr-await-merge.sh`) and goes on to the wrapper's own release.
+
+Three scripts in the pinned Core carry the decisions of that path, so both
+wrappers share one implementation:
+
+| Script | Decides |
+|---|---|
+| `core/scripts/wrapper-release.sh version` | the wrapper's version for a Core version |
+| `core/scripts/wrapper-release.sh notes` | the wrapper's release notes from Core's |
+| `core/scripts/release-tag-plan.sh` | the tag to create, or a refusal |
+| `core/scripts/pr-await-merge.sh` | when the sync pull request can merge |
+
+`wrapper-release.sh version <core> [<suffix>]` prints the Core version itself
+without a suffix and `<core>-<suffix>.<N>` with one, where `N` follows the
+highest existing `v<core>-<suffix>.<n>` tag. The suffix is an argument because
+Core does not know which wrapper is calling.
 
 Optional second provider (v0.51.0+): when the user has installed Graft (`graft` on PATH and a
 `graft/` graph), `core/scripts/graft.sh` reads `graft blast` / `graft ask` and the helpers print

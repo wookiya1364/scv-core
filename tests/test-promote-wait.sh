@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
-# The promote chain's merge gate, replayed against recorded PR states.
+# The merge gate (core/scripts/pr-await-merge.sh), replayed against recorded PR states.
 #
-# This block has been wrong twice, both times in CI only, and both times the
+# It was written for the promotion chain and now waits on the wrappers' Core-sync
+# pull request. This block has been wrong twice, both times in CI only, and both times the
 # symptom was a promotion that half-completed and needed a hand-merge. A text
 # assertion would not have caught either one: the first version read plausibly
 # ("wait for checks to pass") and the second read more plausibly still ("wait
@@ -9,14 +10,14 @@
 # — a skipped matrix placeholder that arrives before the real jobs — so the
 # behaviour is what this file tests.
 #
-# It extracts the live block from .github/workflows/promote.yml between the
+# It extracts the live block from core/scripts/pr-await-merge.sh between the
 # await-mergeable markers and runs it with `gh` and `sleep` stubbed. Editing the
-# workflow changes what this test executes; deleting the markers fails it.
+# script changes what this test executes; deleting the markers fails it.
 
 set -uo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-WF="$ROOT/.github/workflows/promote.yml"
+WF="$ROOT/core/scripts/pr-await-merge.sh"
 
 PASS=0; FAIL=0
 pass() { echo "  ✓ $1"; PASS=$((PASS+1)); }
@@ -29,16 +30,13 @@ TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 
 # ---- extract the live block ------------------------------------------------
-# Text, not a YAML parse. The first version loaded the workflow with PyYAML,
-# which is absent on the macOS runner — so the test died there while Linux
-# stayed green, which is the exact shape of the bug that put both guard rules
-# to sleep on macOS earlier.
+# Text, sliced by the two markers. (While the block lived in a workflow file the
+# first version loaded it with PyYAML, which is absent on the macOS runner — so
+# the test died there while Linux stayed green.)
 #
-# The lines are taken verbatim, indentation and all. Dedenting was tried and
-# dropped: the marker sits deeper than the literal scalar's own base indent, so
-# stripping the marker's indentation shifts the block two columns further left
-# than YAML would. Shell does not care about leading whitespace, and not
-# transforming the text at all is the version with nothing to get wrong.
+# The lines are taken verbatim, indentation and all. Shell does not care about
+# leading whitespace, and not transforming the text at all is the version with
+# nothing to get wrong.
 awk '
   /# >>> await-mergeable/ { f = 1 }
   /# <<< await-mergeable/ { f = 0 }
@@ -46,7 +44,7 @@ awk '
 ' "$WF" > "$TMP/block.sh"
 lines="$(wc -l <"$TMP/block.sh" | tr -d ' ')"
 if (( lines > 25 )); then
-  pass "[0] sliced the live block from promote.yml ($lines lines)"
+  pass "[0] sliced the live block from pr-await-merge.sh ($lines lines)"
 else
   fail "[0] the sliced block is implausibly short ($lines lines) — markers likely moved"
 fi
@@ -60,6 +58,9 @@ cat >"$TMP/bin/gh" <<'STUB'
 #!/usr/bin/env bash
 case "$1 $2" in
   "pr view")
+    # The script's own first question (which branches is this?) is not a state of the
+    # PR: answer it without moving the cursor.
+    case "$*" in *headRefName*) echo "${PR_REFS:-}"; exit 0 ;; esac
     n=$(cat "$FIXTURE_CURSOR" 2>/dev/null || echo 1)
     total=$(wc -l <"$FIXTURE_FILE")
     [ "$n" -gt "$total" ] && n="$total"          # hold on the last state
@@ -67,6 +68,7 @@ case "$1 $2" in
     echo $((n + 1)) >"$FIXTURE_CURSOR"
     ;;
   "pr update-branch") echo "update-branch" >>"$CALL_LOG" ;;
+  "pr merge") echo "merge $3 $4" >>"$CALL_LOG"; exit "${MERGE_RC:-0}" ;;
   # check-run annotations: the job id → how many "not acquired" messages (the real call
   # filters with --jq; the stub answers with the filtered count)
   "api "*) j="${2%/annotations}"; j="${j##*/}"; sed -n "s/^$j //p" "$ANN_FILE" | head -n 1 ;;
@@ -107,7 +109,7 @@ run_case() {
   ANN_FILE="$TMP/ann" GITHUB_REPOSITORY=o/r \
   bash -c '
     set -uo pipefail
-    number=1 head=develop base=stage
+    number=1 head=chore/core-v1.2.3 base=main
     await() { . "'"$TMP"'/block.sh"; }
     if await >&2; then echo MERGE; else echo STOP; fi
   ' 2>"$TMP/stderr"
@@ -144,7 +146,7 @@ L1="{\"mergeStateStatus\":\"BLOCKED\",\"statusCheckRollup\":[$SKIPPED_PLACEHOLDE
 L2="{\"mergeStateStatus\":\"BLOCKED\",\"statusCheckRollup\":[$SKIPPED_PLACEHOLDER,$BAD]}"
 check "[1] a lone skipped matrix placeholder does not count as a finished CI run" STOP "$L1$NL$L2"
 
-# [1b] The same opening, resolving green: the promotion must still go through.
+# [1b] The same opening, resolving green: the merge must still go through.
 L1="{\"mergeStateStatus\":\"BLOCKED\",\"statusCheckRollup\":[$SKIPPED_PLACEHOLDER]}"
 L2="{\"mergeStateStatus\":\"CLEAN\",\"statusCheckRollup\":[$SKIPPED_PLACEHOLDER,$OK,$OK2]}"
 check "[1b] once the real checks arrive and pass, it merges" MERGE "$L1$NL$L2"
@@ -175,7 +177,7 @@ check "[6] a pending commit status is not ready" STOP \
 check "[7] a failed commit status stops the chain" STOP \
   '{"mergeStateStatus":"CLEAN","statusCheckRollup":[{"context":"ci/legacy","state":"FAILURE"}]}'
 
-# [8] A repo with no CI at all must still promote.
+# [8] A repo with no CI at all must still merge.
 check "[8] no checks configured merges" MERGE \
   '{"mergeStateStatus":"CLEAN","statusCheckRollup":[]}'
 
@@ -215,6 +217,30 @@ check "[15] a pool that never comes back stops after three re-runs" STOP \
   "{\"mergeStateStatus\":\"BLOCKED\",\"statusCheckRollup\":[$NEVER,$OK]}"
 n="$(grep -c '^rerun ' "$TMP/calls")"
 if [[ "$n" == 3 ]]; then pass "[15b] exactly three re-runs"; else fail "[15b] re-runs: $n"; fi
+
+# [20]–[25] The script as the wrappers call it: wait, then merge — or only wait.
+REFS='{"headRefName":"chore/core-v1.2.3","baseRefName":"main"}'
+CLEAN="{\"mergeStateStatus\":\"CLEAN\",\"statusCheckRollup\":[$OK,$OK2]}"
+RED="{\"mergeStateStatus\":\"BLOCKED\",\"statusCheckRollup\":[$BAD,$OK]}"
+script_case() {  # script_case <fixture> <refs json> <merge exit> <args...> → the script's exit code
+  local fixture="$1" refs="$2" mrc="$3"; shift 3
+  printf '%s\n' "$fixture" >"$TMP/fixture.jsonl"; echo 1 >"$TMP/cursor"; : >"$TMP/calls"
+  FIXTURE_FILE="$TMP/fixture.jsonl" FIXTURE_CURSOR="$TMP/cursor" CALL_LOG="$TMP/calls" ANN_FILE="$TMP/ann" \
+  PR_REFS="$refs" MERGE_RC="$mrc" GITHUB_REPOSITORY=o/r bash "$WF" "$@" >"$TMP/stdout" 2>&1
+  echo $?
+}
+rc="$(script_case "$L1$NL$CLEAN" "$REFS" 0 7)"
+if [[ "$rc" == 0 ]] && grep -qx 'merge 7 --merge' "$TMP/calls"; then pass "[20] a green PR is merged (exit 0, one merge commit)"; else fail "[20] exit $rc" "$(cat "$TMP/calls" "$TMP/stdout")"; fi
+rc="$(script_case "$CLEAN" "$REFS" 0 7 --no-merge)"
+if [[ "$rc" == 0 ]] && ! grep -q '^merge' "$TMP/calls"; then pass "[21] --no-merge waits and leaves the PR open"; else fail "[21] exit $rc" "$(cat "$TMP/calls")"; fi
+rc="$(script_case "$RED" "$REFS" 0 7)"
+if [[ "$rc" == 1 ]] && ! grep -q '^merge' "$TMP/calls"; then pass "[22] a red check ends in exit 1 and nothing is merged"; else fail "[22] exit $rc" "$(cat "$TMP/calls")"; fi
+rc="$(script_case "$CLEAN" "$REFS" 1 7)"
+[[ "$rc" == 1 ]] && pass "[23] a merge GitHub refuses ends in exit 1" || fail "[23] exit $rc"
+rc="$(script_case "$CLEAN" "" 0 7)"
+if [[ "$rc" == 1 ]] && ! grep -q '^merge' "$TMP/calls"; then pass "[24] a PR that cannot be read is not waited on"; else fail "[24] exit $rc"; fi
+rc="$(script_case "$CLEAN" "$REFS" 0 not-a-number)"
+[[ "$rc" == 2 ]] && pass "[25] a bad PR number is a usage error (exit 2)" || fail "[25] exit $rc"
 
 # [16]–[19] The PR-side twin: .github/workflows/rerun-not-acquired.yml, sliced the same way.
 RW="$ROOT/.github/workflows/rerun-not-acquired.yml"
