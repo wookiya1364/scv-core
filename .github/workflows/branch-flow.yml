@@ -2,7 +2,7 @@ name: branch-flow
 
 on:
   pull_request:
-    branches: [main, stage, develop]
+    branches: [main]
 
 permissions:
   contents: read
