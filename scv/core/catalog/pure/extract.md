@@ -1,6 +1,6 @@
 # 꺼내기 — 글 · JSON · 표에서 값이나 필드를 뽑는다
 
-> 생성물 — 원본은 각 함수 위 주석(역할 · 종류 · 예). 61개.
+> 생성물 — 원본은 각 함수 위 주석(역할 · 종류 · 예). 62개.
 
 ### pc_extract_entries
 - 역할: 소스 글에서 표식(어떤 주석 모양이든 '@pure 이름', 셸은 이름 없이도) 달린 함수마다 역할 · 종류 · 예시를 뽑아 항목 줄로 낸다
@@ -247,6 +247,14 @@
 - 역할: PLAN.md 프런트매터에서 대화 경로 · supersedes 개수 · 순수함수 절 유무를 한 줄로 뽑는다
 - 위치: scripts/lib/metrics.sh · @pure · sh
 - 예: `$'---\nraw_sources:\n  - scv/conversations/c1.md\n  - docs/x.md\nsupersedes: [a, b]\n---\n## 순수함수 · 파이프라인\n' → $'scv/conversations/c1.md\t2\t1'`
+
+### scv_mx_reply_gaps
+- 역할: 저널 머리줄에서 답 바로 다음에 온 사람의 글까지 걸린 초를 모은다 — 같은 날 안에서만, 자동 알림은 빼고
+- 위치: scripts/lib/metrics.sh · @pure · sh
+- 예: `$'### [10:00:00] assistant · m1\n### [10:01:30] user\n### [10:05:00] assistant\n### [10:06:00] assistant\n### [10:16:00] user\n### [10:17:00] user\n' → $'90\n600'`
+- 예: `$'# Journal — 2026-12-01 — a\n### [23:50:00] assistant\n# Journal — 2026-12-02 — a\n### [00:10:00] user\n' → ""`
+- 예: `$'### [09:00:00] assistant\n### [09:01:00] user\t\x3cnote\x3e\n### [09:02:00] user\n### [09:10:00] assistant\n### [09:10:40] user\tok\n' note → "40"`
+- 예: `$'# Journal — 2026-12-01 — a\n### [09:00:00] assistant\n### [09:00:11] user\n# Journal — 2026-12-08 — a\n### [09:00:00] assistant\n### [09:00:33] user\n' "" 2026-12-08 7 → "33"`
 
 ### scv_pd_declared
 - 역할: 본문에서 순수 · 부수효과 선언(@pure · @deterministic · @effect)이 붙은 함수 이름들을 낸다

@@ -1,6 +1,6 @@
 # 세기 — 개수 · 길이 · 합계를 센다
 
-> 생성물 — 원본은 각 함수 위 주석(역할 · 종류 · 예). 26개.
+> 생성물 — 원본은 각 함수 위 주석(역할 · 종류 · 예). 29개.
 
 ### pb_gpu_summary
 - 역할: GPU 표본 줄들("사용률<탭>메모리 MB")과 시작 전 메모리 · 시작 전 사용률에서 "평균 사용률 %<탭>늘어난 메모리 MB<탭>오른 사용률 %p"를 낸다(표본이 없으면 "-" 셋)
@@ -101,6 +101,30 @@
 - 역할: 대화 파일 텍스트의 "## Turn N" 헤딩 수를 센다 (코드 블록 안은 제외)
 - 위치: scripts/lib/metrics.sh · @pure · sh
 - 예: `$'## Turn 1 — a\n```\n## Turn 2 — x\n```\n## Turn 3 — b\n' → "2"`
+
+### scv_mx_followup_trend
+- 역할: 보관 순서의 재발 여부 줄을 전체 · 최근 창 · 그 앞으로 나눠 세고 추세(up · down · flat, 창보다 많지 않으면 short)를 낸다 — 줄이 없으면 none
+- 위치: scripts/lib/metrics.sh · @pure · sh
+- 예: `$'a\t0\nb\t1\nc\t0\nd\t1\ne\t1\n' 2 → $'3\t5\t2\t2\t1\t3\tup'`
+- 예: `$'a\t1\nb\t0\nc\t0\n' 1 → $'1\t3\t0\t1\t1\t2\tdown'`
+- 예: `$'a\t1\nb\t0\n' 30 → $'1\t2\t1\t2\t0\t0\tshort'`
+- 예: `"" 30 → "none"`
+
+### scv_mx_gap_summary
+- 역할: 초 목록의 개수 · 중앙값 · 열에 아홉 번째 값을 한 줄로 낸다 — 목록이 비면 none
+- 위치: scripts/lib/metrics.sh · @pure · sh
+- 예: `$'10\n20\n30\n40\n50\n60\n70\n80\n90\n100\n' → $'10\t55\t90'`
+- 예: `$'9\nx\n7\n' → $'2\t8\t9'`
+- 예: `"42" → $'1\t42\t42'`
+- 예: `"" → "none"`
+
+### scv_mx_inventory
+- 역할: 열린 계획의 상태 · 만든 날 줄에서 수 · 가장 오래된 것의 나이(일) · 상태별 수를 한 줄로 낸다 — 줄이 없으면 none
+- 위치: scripts/lib/metrics.sh · @pure · sh
+- 예: `$'testing\t2026-11-27\nin_progress\t2026-11-30\nin_progress\t2026-12-01\nplanned\t2026-12-02\n' 2026-12-02 → $'4\t5\ttesting 1,in_progress 2,planned 1'`
+- 예: `$'planned\t2025-12-30\n' 2026-01-02 → $'1\t3\tplanned 1'`
+- 예: `$'planned\t-\n' 2026-12-02 → $'1\t-\tplanned 1'`
+- 예: `"" 2026-12-02 → "none"`
 
 ### scv_mx_metric_lead_time
 - 역할: 색인의 slug 마다 가장 이른 adopted 에서 archived 까지 걸린 분 수를 낸다 (없으면 none)

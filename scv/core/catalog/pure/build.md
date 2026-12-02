@@ -1,6 +1,6 @@
 # 조립 — 조각을 받아 정해진 모양의 글을 만든다 — 줄 · 표 · 메시지
 
-> 생성물 — 원본은 각 함수 위 주석(역할 · 종류 · 예). 58개.
+> 생성물 — 원본은 각 함수 위 주석(역할 · 종류 · 예). 59개.
 
 ### env_settings_unset_args
 - 역할: SCV_ENV_LOADED_KEYS 의 키마다 "-u 키" 두 줄을 내 env 명령에 넘길 인자를 만든다(환경변수 필요)
@@ -250,6 +250,14 @@
 - 역할: 지표 이름과 지표 줄들을 (지표, slug, 값) TSV 행들로 만든다
 - 위치: scripts/lib/metrics.sh · @pure · sh
 - 예: `lead $'a\t5\nb\tnone\n' → $'lead\ta\t5\nlead\tb\tnone'`
+
+### scv_mx_signal_lines
+- 역할: 세 요약(추세 · 기다림 · 재고)을 상태 화면의 세 줄로 만든다 — 언어가 korean 이면 한국어, 그 밖은 영어, 자료가 없는 줄은 "자료 없음"
+- 위치: scripts/lib/metrics.sh · @pure · sh
+- 예: `$'7\t40\t6\t30\t1\t10\tup' $'10\t55\t90' $'4\t5\ttesting 1,in_progress 2,planned 1' korean 1 7 → $'뒤에 다시 손본 계획: 전체 7/40 · 최근 6/30 · 그 앞 1/10 · 오르는 중\n답을 기다린 시간: 중앙값 55초 · 열에 아홉 번째 값 1분 30초 · 10번 (최근 7일)\n재고: 열린 계획 4개 · testing 1 · in_progress 2 · planned 1 · 가장 오래된 것 5일'`
+- 예: `$'7\t40\t6\t30\t1\t10\tup' $'10\t55\t90' $'4\t5\ttesting 1,in_progress 2,planned 1' english 1 7 → $'Plans reworked later: all 7/40 · recent 6/30 · earlier 1/10 · rising\nWait for a reply: median 55s · 9 in 10 within 1m 30s · 10 replies (last 7 days)\nOpen plans: 4 · testing 1 · in_progress 2 · planned 1 · oldest 5 days'`
+- 예: `$'3\t20\t3\t20\t0\t0\tshort' $'2\t50\t60' none korean → $'뒤에 다시 손본 계획: 전체 3/20 · 추세는 자료 부족\n답을 기다린 시간: 중앙값 50초 · 열에 아홉 번째 값 1분 · 2번 · 자동 알림 포함\n재고: 자료 없음'`
+- 예: `none none none english → $'Plans reworked later: no data\nWait for a reply: no data\nOpen plans: no data'`
 
 ### scv_plan_history_add
 - 역할: PLAN.md 글의 `## 변경 이력` 절 끝에 사건 하나를 붙인다 — 첫 줄은 "- " 항목, 나머지 줄은 "  - " 하위 항목, 사건 사이는 빈 줄. 절이 없으면 `## Links` 앞(없으면 글 끝)에 새로 만든다
