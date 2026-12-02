@@ -435,16 +435,18 @@ scv_mx_render_models() {
 #   재고   : 수 \t 가장 오래된 나이(일)|- \t 상태 수,상태 수,…
 
 # @pure
-# 역할: 보관 순서의 재발 여부 줄을 전체 · 가장 새 창 · 자리 잡은 창 · 그 앞 창으로 나눠 세고, 자리 잡은 창과 그 앞 창만 견줘 추세(up · down · flat, 창 셋이 안 차면 short)를 낸다 — 줄이 없으면 none
+# 역할: 보관 순서의 재발 여부 줄을 전체 · 가장 새 창 · 자리 잡은 창 · 그 앞 창으로 나눠 세고, 자리 잡은 창과 그 앞 창만 견줘 추세(2개 이상 다르면 up · down, 아니면 flat, 창 셋이 안 차면 short)를 낸다 — 줄이 없으면 none
 # 종류: 세기
 # 예: $'a\t0\nb\t0\nc\t1\nd\t1\ne\t0\nf\t0\n' 2 → $'2\t6\t0\t2\t2\t2\t0\t2\tup'
-# 예: $'a\t1\nb\t0\nc\t1\n' 1 → $'2\t3\t1\t1\t0\t1\t1\t1\tdown'
+# 예: $'a\t1\nb\t1\nc\t0\nd\t0\ne\t1\nf\t0\n' 2 → $'3\t6\t1\t2\t0\t2\t2\t2\tdown'
+# 예: $'a\t1\nb\t0\nc\t1\n' 1 → $'2\t3\t1\t1\t0\t1\t1\t1\tflat'
 # 예: $'a\t1\nb\t0\nc\t0\nd\t1\n' 1 → $'2\t4\t1\t1\t0\t1\t0\t1\tflat'
 # 예: $'a\t1\nb\t0\n' 30 → $'1\t2\t1\t2\t0\t0\t0\t0\tshort'
 # 예: "" 30 → "none"
 # <지표 줄들 (slug \t 0|1, 보관 순서 — 첫 줄이 가장 오래된 것)> <창 크기(기본 30)> → 추세 요약 한 줄.
 # 가장 새 창 = 끝의 <창 크기>줄, 자리 잡은 창 = 그 앞의 <창 크기>줄, 그 앞 창 = 다시 그 앞의 <창 크기>줄. 더 오래된 줄은 전체에만 든다.
-# 추세는 자리 잡은 창의 비율과 그 앞 창의 비율을 견준 방향이다(곱으로 견줘 나눗셈의 버림이 끼지 않는다).
+# 추세는 자리 잡은 창과 그 앞 창의 재발 수를 견준 방향이다(견줄 때 두 창의 크기는 같다): 2개 이상 많으면 up, 2개 이상 적으면 down,
+# 차이가 1개 이하면 flat — 계획 하나로 방향 낱말이 뒤집히지 않게 한다(이 저장소의 2026-12-02 값은 0/30 대 1/30 이었다).
 # 가장 새 창은 세어 보이기만 하고 방향에는 쓰지 않는다 — 갓 보관된 계획은 아직 다시 손볼 때가 오지 않아 비율이 늘 낮고,
 # 그것을 견주면 방향이 늘 "내리는 중" 쪽으로 기운다(이 저장소의 2026-12-02 값: 가장 새 30개 0/30).
 # 전체 줄 수가 창 크기의 세 배보다 적으면 short — 그때도 있는 만큼의 창은 센다(없는 창은 0 \t 0).
@@ -467,7 +469,7 @@ scv_mx_followup_trend() {
   for (( i = s0; i < s0 + sn; i++ )); do sh=$(( sh + vals[i] )); done
   for (( i = b0; i < b0 + bn; i++ )); do bh=$(( bh + vals[i] )); done
   if (( n >= 3 * win )); then
-    if (( sh * bn > bh * sn )); then way="up"; elif (( sh * bn < bh * sn )); then way="down"; else way="flat"; fi
+    if (( sh - bh >= 2 )); then way="up"; elif (( bh - sh >= 2 )); then way="down"; else way="flat"; fi
   fi
   printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s' "$hits" "$n" "$nh" "$nn" "$sh" "$sn" "$bh" "$bn" "$way"
 }
@@ -611,12 +613,13 @@ scv_mx_inventory() {
 # 예: $'10\t100\t2\t30\t6\t30\t1\t30\tup' $'10\t55\t90' $'4\t5\ttesting 1,in_progress 2,planned 1' korean 1 7 → $'뒤에 다시 손본 계획: 전체 10/100 · 자리 잡은 30개 6/30 · 그 앞 30개 1/30 · 오르는 중 (가장 새 30개 2/30 은 아직 일러 뺌)\n답을 기다린 시간: 중앙값 55초 · 열에 아홉 번째 값 1분 30초 · 10번 (최근 7일)\n재고: 열린 계획 4개 · testing 1 · in_progress 2 · planned 1 · 가장 오래된 것 5일'
 # 예: $'10\t100\t2\t30\t6\t30\t1\t30\tup' $'10\t55\t90' $'4\t5\ttesting 1,in_progress 2,planned 1' english 1 7 → $'Plans reworked later: all 10/100 · settled 30 6/30 · 30 before them 1/30 · rising (newest 30 2/30 left out, too early)\nWait for a reply: median 55s · 9 in 10 within 1m 30s · 10 replies (last 7 days)\nOpen plans: 4 · testing 1 · in_progress 2 · planned 1 · oldest 5 days'
 # 예: $'3\t40\t2\t30\t1\t10\t0\t0\tshort' $'2\t50\t60' none korean → $'뒤에 다시 손본 계획: 전체 3/40 · 자리 잡은 10개 1/10 · 추세는 자료 부족 (가장 새 30개 2/30 은 아직 일러 뺌)\n답을 기다린 시간: 중앙값 50초 · 열에 아홉 번째 값 1분 · 2번 · 자동 알림 포함\n재고: 자료 없음'
+# 예: $'8\t174\t0\t30\t0\t30\t1\t30\tflat' none none korean 1 7 → $'뒤에 다시 손본 계획: 전체 8/174 · 자리 잡은 30개 0/30 · 그 앞 30개 1/30 · 그대로 (차이 1개 이하) (가장 새 30개 0/30 은 아직 일러 뺌)\n답을 기다린 시간: 자료 없음\n재고: 자료 없음'
 # 예: none none none english → $'Plans reworked later: no data\nWait for a reply: no data\nOpen plans: no data'
 # <추세 요약> <기다림 요약> <재고 요약> <언어> [자동 알림을 가렸는가 1|0] [기다림을 센 날 수] → 세 줄.
 # 다섯째 인자가 1 이 아니면 둘째 줄 끝에 "자동 알림 포함"을 적는다 — 가리지 못한 값을 가린 값처럼 보이지 않는다.
 # 여섯째 인자가 숫자면 둘째 줄에 "(최근 N일)"을 적는다. 요약이 none 이거나 모양이 다르면 그 줄은 "자료 없음"이고 숫자를 적지 않는다.
 # 시간: 60초 아래는 초, 한 시간 아래는 분과 초, 그 위는 시간과 분(초는 적지 않는다). 상태 "-" 는 "표기 없음"으로 적는다.
-# 첫 줄: 방향은 자리 잡은 창과 그 앞 창에서만 나온 것이고, 가장 새 창은 괄호 안에 "아직 일러 뺌"으로 따로 적는다. 줄이 없는 창은 적지 않는다.
+# 첫 줄: 두 창의 차이가 1개 이하면 "그대로 (차이 1개 이하)"로 까닭까지 적는다. 방향은 자리 잡은 창과 그 앞 창에서만 나온 것이고, 가장 새 창은 괄호 안에 "아직 일러 뺌"으로 따로 적는다. 줄이 없는 창은 적지 않는다.
 # 값이 좋은지 나쁜지는 적지 않는다 — 추세는 방향만 적는다.
 scv_mx_signal_lines() {
   local trend="${1:-}" gaps="${2:-}" inv="${3:-}" lang="${4:-}" filt="${5:-0}" days="${6:-}"
@@ -635,7 +638,7 @@ scv_mx_signal_lines() {
     [[ "$f" == 0 ]] || body+=" · 자리 잡은 ${f}개 $e/$f"
     [[ "$h" == 0 ]] || body+=" · 그 앞 ${h}개 $g/$h"
     case "$way" in
-      up) body+=" · 오르는 중" ;; down) body+=" · 내리는 중" ;; flat) body+=" · 그대로" ;; *) body+=" · 추세는 자료 부족" ;;
+      up) body+=" · 오르는 중" ;; down) body+=" · 내리는 중" ;; flat) body+=" · 그대로 (차이 1개 이하)" ;; *) body+=" · 추세는 자료 부족" ;;
     esac
     [[ "$d" == 0 ]] || body+=" (가장 새 ${d}개 $c/$d 은 아직 일러 뺌)"
   elif [[ -n "$way" ]]; then
@@ -643,7 +646,7 @@ scv_mx_signal_lines() {
     [[ "$f" == 0 ]] || body+=" · settled $f $e/$f"
     [[ "$h" == 0 ]] || body+=" · $h before them $g/$h"
     case "$way" in
-      up) body+=" · rising" ;; down) body+=" · falling" ;; flat) body+=" · unchanged" ;; *) body+=" · trend: not enough data" ;;
+      up) body+=" · rising" ;; down) body+=" · falling" ;; flat) body+=" · steady (differs by 1 or less)" ;; *) body+=" · trend: not enough data" ;;
     esac
     [[ "$d" == 0 ]] || body+=" (newest $d $c/$d left out, too early)"
   fi

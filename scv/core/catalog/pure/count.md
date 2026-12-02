@@ -103,10 +103,11 @@
 - 예: `$'## Turn 1 — a\n```\n## Turn 2 — x\n```\n## Turn 3 — b\n' → "2"`
 
 ### scv_mx_followup_trend
-- 역할: 보관 순서의 재발 여부 줄을 전체 · 가장 새 창 · 자리 잡은 창 · 그 앞 창으로 나눠 세고, 자리 잡은 창과 그 앞 창만 견줘 추세(up · down · flat, 창 셋이 안 차면 short)를 낸다 — 줄이 없으면 none
+- 역할: 보관 순서의 재발 여부 줄을 전체 · 가장 새 창 · 자리 잡은 창 · 그 앞 창으로 나눠 세고, 자리 잡은 창과 그 앞 창만 견줘 추세(2개 이상 다르면 up · down, 아니면 flat, 창 셋이 안 차면 short)를 낸다 — 줄이 없으면 none
 - 위치: scripts/lib/metrics.sh · @pure · sh
 - 예: `$'a\t0\nb\t0\nc\t1\nd\t1\ne\t0\nf\t0\n' 2 → $'2\t6\t0\t2\t2\t2\t0\t2\tup'`
-- 예: `$'a\t1\nb\t0\nc\t1\n' 1 → $'2\t3\t1\t1\t0\t1\t1\t1\tdown'`
+- 예: `$'a\t1\nb\t1\nc\t0\nd\t0\ne\t1\nf\t0\n' 2 → $'3\t6\t1\t2\t0\t2\t2\t2\tdown'`
+- 예: `$'a\t1\nb\t0\nc\t1\n' 1 → $'2\t3\t1\t1\t0\t1\t1\t1\tflat'`
 - 예: `$'a\t1\nb\t0\nc\t0\nd\t1\n' 1 → $'2\t4\t1\t1\t0\t1\t0\t1\tflat'`
 - 예: `$'a\t1\nb\t0\n' 30 → $'1\t2\t1\t2\t0\t0\t0\t0\tshort'`
 - 예: `"" 30 → "none"`

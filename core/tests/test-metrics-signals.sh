@@ -49,10 +49,10 @@ marks() {
 line1() { call scv_mx_signal_lines "$1" none none "$2" 1 7 | sed -n 1p; }
 
 # ---------------------------------------------------------------- T1 되돌린 비율의 추세
-echo "T1. 되돌린 비율의 추세 — 자리 잡은 창과 그 앞 창만 견준다"
+echo "T1. 되돌린 비율의 추세 — 자리 잡은 창과 그 앞 창만 견주고, 2개 이상 다를 때만 방향을 말한다"
 # 100줄 · 창 30: 가장 새 창 = 71–100, 자리 잡은 창 = 41–70, 그 앞 창 = 11–40, 더 오래된 것 = 1–10 (1 = 가장 오래된 것)
 UP="$(marks 100 "5 20 45 50 55 60 65 70 80 90")"   # 그 앞 1/30 · 자리 잡은 6/30 · 가장 새 2/30
-DOWN="$(marks 100 "15 25 35 50")"                  # 그 앞 3/30 · 자리 잡은 1/30 · 가장 새 0/30
+DOWN="$(marks 100 "15 25 35 50")"                  # 그 앞 3/30 · 자리 잡은 1/30 · 가장 새 0/30 — 딱 2개 차이
 FLAT="$(marks 100 "12 38 44 66 71 75 80 90 99")"   # 그 앞 2/30 · 자리 잡은 2/30 · 가장 새 5/30
 SHORT="$(marks 89 "5 40 70")"                      # 89줄 — 창 셋(90줄)이 안 찬다
 S_UP="$(call scv_mx_followup_trend "$UP" 30)"
@@ -67,18 +67,26 @@ eq "자료 부족 — 89줄(있는 만큼의 창은 센다: 그 앞 창은 29줄
 S_DOWN_NEW="$(call scv_mx_followup_trend "$(marks 100 "15 25 35 50 72 76 81 85 88 93 97 100")" 30)"
 eq "가장 새 창에만 8개가 늘어도 내리는 중 그대로" "$S_DOWN_NEW" "12${T}100${T}8${T}30${T}1${T}30${T}3${T}30${T}down"
 eq "가장 새 창이 0/30 이든 30/30 이든 방향은 같다" \
-  "$(call scv_mx_followup_trend "$(marks 100 "20 45 50")" 30 | cut -f9)/$(call scv_mx_followup_trend "$(marks 100 "20 45 50 71 72 73 74 75 76 77 78 79 80 81 82 83 84 85 86 87 88 89 90 91 92 93 94 95 96 97 98 99 100")" 30 | cut -f9)" "up/up"
+  "$(call scv_mx_followup_trend "$(marks 100 "20 45 50 55")" 30 | cut -f9)/$(call scv_mx_followup_trend "$(marks 100 "20 45 50 55 71 72 73 74 75 76 77 78 79 80 81 82 83 84 85 86 87 88 89 90 91 92 93 94 95 96 97 98 99 100")" 30 | cut -f9)" "up/up"
 eq "더 오래된 줄(1–10)은 방향에 쓰이지 않는다" "$(call scv_mx_followup_trend "$(marks 100 "1 2 3 4 5 6 7 8 9 10 20 45")" 30 | cut -f5-9)" "1${T}30${T}1${T}30${T}flat"
 eq "딱 90줄이면 추세가 나온다" "$(call scv_mx_followup_trend "$(marks 90 "1 31")" 30)" "2${T}90${T}0${T}30${T}1${T}30${T}1${T}30${T}flat"
 eq "20줄뿐 — 가장 새 창만 있다" "$(call scv_mx_followup_trend "$(marks 20 "2 9 17")" 30)" "3${T}20${T}3${T}20${T}0${T}0${T}0${T}0${T}short"
 eq "40줄 — 자리 잡은 창은 10줄, 그 앞 창은 없다" "$(call scv_mx_followup_trend "$(marks 40 "3 15 40")" 30)" "3${T}40${T}2${T}30${T}1${T}10${T}0${T}0${T}short"
-eq "이 저장소의 2026-12-02 자리(174줄 중 15 28 29 40 41 42 77 101) — 내리는 중" \
-  "$(call scv_mx_followup_trend "$(marks 174 "15 28 29 40 41 42 77 101")" 30)" "8${T}174${T}0${T}30${T}0${T}30${T}1${T}30${T}down"
+# 계획 하나로는 방향 낱말이 뒤집히지 않는다 — 차이가 1개 이하면 그대로, 2개부터 방향을 말한다
+eq "1개 많음(그 앞 1/30 · 자리 잡은 2/30) — 그대로" "$(call scv_mx_followup_trend "$(marks 100 "20 45 50")" 30)" "3${T}100${T}0${T}30${T}2${T}30${T}1${T}30${T}flat"
+eq "1개 적음(그 앞 2/30 · 자리 잡은 1/30) — 그대로" "$(call scv_mx_followup_trend "$(marks 100 "15 25 50")" 30)" "3${T}100${T}0${T}30${T}1${T}30${T}2${T}30${T}flat"
+eq "2개 많음(그 앞 1/30 · 자리 잡은 3/30) — 오르는 중" "$(call scv_mx_followup_trend "$(marks 100 "20 45 50 55")" 30)" "4${T}100${T}0${T}30${T}3${T}30${T}1${T}30${T}up"
+eq "2개 적음(그 앞 3/30 · 자리 잡은 1/30) — 내리는 중" "$(call scv_mx_followup_trend "$DOWN" 30 | cut -f5-9)" "1${T}30${T}3${T}30${T}down"
+S_TODAY="$(call scv_mx_followup_trend "$(marks 174 "15 28 29 40 41 42 77 101")" 30)"
+eq "이 저장소의 2026-12-02 자리(174줄 중 15 28 29 40 41 42 77 101) — 0/30 대 1/30 은 그대로" "$S_TODAY" "8${T}174${T}0${T}30${T}0${T}30${T}1${T}30${T}flat"
+eq "그 자리의 줄" "$(line1 "$S_TODAY" korean)" "뒤에 다시 손본 계획: 전체 8/174 · 자리 잡은 30개 0/30 · 그 앞 30개 1/30 · 그대로 (차이 1개 이하) (가장 새 30개 0/30 은 아직 일러 뺌)"
 eq "줄이 없으면 자료 없음" "$(call scv_mx_followup_trend "" 30)" "none"
 eq "같은 입력 두 번 — 같은 출력" "$(call scv_mx_followup_trend "$UP" 30)" "$S_UP"
 eq "낱말: 오르는 중" "$(line1 "$S_UP" korean)" "뒤에 다시 손본 계획: 전체 10/100 · 자리 잡은 30개 6/30 · 그 앞 30개 1/30 · 오르는 중 (가장 새 30개 2/30 은 아직 일러 뺌)"
 eq "낱말: 내리는 중" "$(line1 "$S_DOWN" korean)" "뒤에 다시 손본 계획: 전체 4/100 · 자리 잡은 30개 1/30 · 그 앞 30개 3/30 · 내리는 중 (가장 새 30개 0/30 은 아직 일러 뺌)"
-eq "낱말: 그대로" "$(line1 "$S_FLAT" korean)" "뒤에 다시 손본 계획: 전체 9/100 · 자리 잡은 30개 2/30 · 그 앞 30개 2/30 · 그대로 (가장 새 30개 5/30 은 아직 일러 뺌)"
+eq "낱말: 그대로" "$(line1 "$S_FLAT" korean)" "뒤에 다시 손본 계획: 전체 9/100 · 자리 잡은 30개 2/30 · 그 앞 30개 2/30 · 그대로 (차이 1개 이하) (가장 새 30개 5/30 은 아직 일러 뺌)"
+eq "영어: 그대로" "$(line1 "$S_FLAT" english)" "Plans reworked later: all 9/100 · settled 30 2/30 · 30 before them 2/30 · steady (differs by 1 or less) (newest 30 5/30 left out, too early)"
+eq "영어: 내리는 중" "$(line1 "$S_DOWN" english)" "Plans reworked later: all 4/100 · settled 30 1/30 · 30 before them 3/30 · falling (newest 30 0/30 left out, too early)"
 eq "낱말: 자료 부족 — 있는 창은 그대로 보인다" "$(line1 "$S_SHORT" korean)" "뒤에 다시 손본 계획: 전체 3/89 · 자리 잡은 30개 1/30 · 그 앞 29개 1/29 · 추세는 자료 부족 (가장 새 30개 1/30 은 아직 일러 뺌)"
 eq "낱말: 자료 부족 — 가장 새 창뿐" "$(line1 "3${T}20${T}3${T}20${T}0${T}0${T}0${T}0${T}short" korean)" "뒤에 다시 손본 계획: 전체 3/20 · 추세는 자료 부족 (가장 새 20개 3/20 은 아직 일러 뺌)"
 eq "영어: 자료 부족" "$(line1 "3${T}40${T}2${T}30${T}1${T}10${T}0${T}0${T}short" english)" "Plans reworked later: all 3/40 · settled 10 1/10 · trend: not enough data (newest 30 2/30 left out, too early)"
