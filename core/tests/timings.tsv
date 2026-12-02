@@ -49,6 +49,7 @@ core/tests/test-instruction-conflicts.sh	1
 core/tests/test-instruction-diet.sh	7
 core/tests/test-journal.sh	11
 core/tests/test-lang-enforce.sh	14
+core/tests/test-metrics-signals.sh	8
 core/tests/test-metrics.sh	10
 core/tests/test-model-policy-default.sh	1
 core/tests/test-model-prompting.sh	63
