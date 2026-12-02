@@ -249,9 +249,20 @@ eq "v1 의 글 증거도 함께" 1 "$([[ "$H7" == *"안녕하세요"* ]] && echo
 # 너무 큰 그림은 싣지 않고 그렇다고 적는다(지어낸 그림 없음)
 T7B="$WORK/t7b"; "$BASH" "$TOY_SH" "$T7B" >/dev/null 2>&1
 head -c 3500000 /dev/zero > "$T7B/variants/v1/evidence.png"
-( cd "$T7B" && "$BASH" "$FO" board "$PD" variants < /dev/null >/dev/null 2>&1 )
+B7B="$(cd "$T7B" && "$BASH" "$FO" board "$PD" variants < /dev/null 2>&1)"; B7B_RC=$?
+eq "큰 그림이 있어도 거르기는 끝까지 돈다(종료 0)" 0 "$B7B_RC"
+eq "큰 그림이 있는 시안도 확인을 통과하면 살아남는다(v1 LIVE)" 1 "$(count_of "$B7B" '^LIVE: v1 ')"
+[[ "$B7B_RC" == 0 && "$B7B" == *"LIVE: v1 "* ]] || printf '      거르기 출력:\n%s\n' "$B7B" | sed 's/^/      /'
 eq "한도(3MB)를 넘는 그림은 싣지 않는다" 0 "$(grep -o '<img ' "$T7B/$PD/fan-out/board.html" | wc -l | tr -d ' ')"
 eq "싣지 못한 까닭을 적는다" 1 "$(grep -c '증거 그림이 너무 크다' "$T7B/$PD/fan-out/board.html" || true)"
+# 끝난 확인에 한도 표시가 붙지 않는다 — 지킴이를 끄는 틈(자식부터 죽이면 지킴이가 깨어남)을 되풀이해 두드린다
+T7C="$WORK/t7c"; "$BASH" "$TOY_SH" "$T7C" >/dev/null 2>&1; false_limit=0
+for _ in 1 2 3 4 5 6 7 8 9 10 11 12; do
+  B7C="$(cd "$T7C" && "$BASH" "$FO" board "$PD" variants --timeout 37 < /dev/null 2>&1)"
+  [[ "$B7C" == *"한도 37초를 넘음"* ]] && false_limit=$(( false_limit + 1 ))
+done
+eq "빨리 끝난 확인은 열두 번 돌려도 한도를 넘었다고 하지 않는다" 0 "$false_limit"
+eq "지킴이가 남지 않는다" 0 "$(pgrep -f 'sleep 37' 2>/dev/null | wc -l | tr -d ' ')"
 group T7
 
 # ---------------------------------------------------------------- T8

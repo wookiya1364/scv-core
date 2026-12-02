@@ -50,14 +50,21 @@ kill_tree() {
 # @effect run_check
 # 이유: 시안 폴더 안에서 확인 명령을 돌려 출력을 낸다 — 정한 시간(초)을 넘기면 죽이고 종료 코드 124 를 낸다. GNU timeout 이 없는 맥에서도 되게 지킴이를 직접 띄운다(시간을 넘겼는지는 지킴이가 죽이기 전에 남긴 표시 파일로 안다)
 run_check() {
-  local dir="$1" cmd="$2" secs="$3" outf mark pid w rc
+  local dir="$1" cmd="$2" secs="$3" outf mark fin pid w rc kids c
   outf="$(mktemp "${TMPDIR:-/tmp}/scv-fanout-out.XXXXXX")" || return 1
-  mark="$outf.timeout"
+  mark="$outf.timeout"; fin="$outf.done"
   ( cd "$dir" && exec "$BASH" -c "$cmd" ) > "$outf" 2>&1 < /dev/null & pid=$!
-  ( sleep "$secs"; : > "$mark"; kill_tree "$pid" ) >/dev/null 2>&1 & w=$!
+  # 지킴이: 한도가 지나면 표시를 남기고 확인을 죽인다. 확인이 이미 끝났으면(끝 표시가 있으면) 아무것도 하지 않는다
+  ( sleep "$secs"; [[ -e "$fin" ]] && exit 0; : > "$mark"; kill_tree "$pid" ) >/dev/null 2>&1 & w=$!
   wait "$pid" 2>/dev/null; rc=$?
-  kill_tree "$w"; wait "$w" 2>/dev/null
-  if [[ -e "$mark" ]]; then rc=124; rm -f "$mark"; fi
+  # 끝 표시를 먼저 남기고 지킴이는 부모부터 죽인다 — 자식(sleep)부터 죽이면 지킴이가 깨어나 끝난 확인에 한도 표시를 남길 수 있다
+  : > "$fin"
+  kids="$(command -v pgrep >/dev/null 2>&1 && pgrep -P "$w" 2>/dev/null || true)"
+  kill -9 "$w" 2>/dev/null
+  for c in $kids; do kill_tree "$c"; done
+  wait "$w" 2>/dev/null
+  if [[ -e "$mark" ]]; then rc=124; fi
+  rm -f "$mark" "$fin"
   cat "$outf"; rm -f "$outf"
   return "$rc"
 }
