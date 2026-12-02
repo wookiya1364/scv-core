@@ -77,18 +77,25 @@ scv_mx_civil_to_minutes() {
 scv_mx_parse_index() {
   local text="${1:-}" line key val slug="" status="" obs="" out=""
   while IFS= read -r line || [[ -n "$line" ]]; do
-    line="$(scv_mx_trim "$line")"
+    # 줄마다 하위 셸을 띄우지 않는다 — 다듬기(scv_mx_trim · scv_mx_strip_comment 와 같은 일)를 이 자리에서 한다.
+    # 보관된 계획 174개의 색인에서 1.4초가 들던 것이 그 하위 셸이었다(2026-12-02 측정).
+    line="${line#"${line%%[![:space:]]*}"}"; line="${line%"${line##*[![:space:]]}"}"
     [[ -z "$line" || "$line" == \#* ]] && continue
-    if [[ "$line" == "- slug:"* ]]; then
-      [[ -n "$slug" ]] && out+="$slug	$status	$obs"$'\n'
-      slug="$(scv_mx_strip_comment "${line#- slug:}")"; status=""; obs=""
-      continue
-    fi
-    [[ -n "$slug" ]] || continue
-    key="${line%%:*}"; val="${line#*:}"
+    key="${line%%:*}"
     case "$key" in
-      status)       status="$(scv_mx_strip_comment "$val")" ;;
-      obsoleted_by) obs="$(scv_mx_strip_comment "$val")" ;;
+      "- slug") ;;
+      status|obsoleted_by) [[ -n "$slug" ]] || continue ;;
+      *) continue ;;
+    esac
+    val="${line#*:}"; val="${val%%[[:space:]]#*}"
+    val="${val#"${val%%[![:space:]]*}"}"; val="${val%"${val##*[![:space:]]}"}"
+    val="${val#\"}"; val="${val%\"}"; val="${val#\'}"; val="${val%\'}"
+    case "$key" in
+      "- slug")
+        [[ -n "$slug" ]] && out+="$slug	$status	$obs"$'\n'
+        slug="$val"; status=""; obs="" ;;
+      status)       status="$val" ;;
+      obsoleted_by) obs="$val" ;;
     esac
   done <<< "$text"
   [[ -n "$slug" ]] && out+="$slug	$status	$obs"$'\n'
@@ -111,11 +118,15 @@ scv_mx_parse_plan() {
         continue
       fi
       if [[ "$line" == "---" ]]; then in_fm=0; fm_seen=1; continue; fi
-      t="$(scv_mx_trim "$line")"
+      # 줄마다 하위 셸을 띄우지 않는다 — 다듬기(scv_mx_trim · scv_mx_strip_comment 와 같은 일)를 이 자리에서 한다.
+      # 계획서 174개에 8초가 넘게 들던 것이 그 하위 셸이었다(2026-12-02 측정).
+      t="${line#"${line%%[![:space:]]*}"}"; t="${t%"${t##*[![:space:]]}"}"
       [[ -z "$t" || "$t" == \#* ]] && continue
       if [[ "$t" == "- "* ]]; then
         [[ -n "$list" ]] || continue
-        item="$(scv_mx_strip_comment "${t#- }")"
+        item="${t#- }"; item="${item%%[[:space:]]#*}"
+        item="${item#"${item%%[![:space:]]*}"}"; item="${item%"${item##*[![:space:]]}"}"
+        item="${item#\"}"; item="${item%\"}"; item="${item#\'}"; item="${item%\'}"
         [[ -z "$item" ]] && continue
         case "$list" in
           raw_sources) [[ "$item" == *conversations/* ]] && convs+="${convs:+,}$item" ;;
@@ -126,7 +137,9 @@ scv_mx_parse_plan() {
       # 맥 기본 bash 3.2 는 UTF-8 지역 설정에서 [a-z] 범위가 대문자까지 맞춘다 — 글자를 하나하나 적는다
       if [[ "$line" == [abcdefghijklmnopqrstuvwxyz_]*:* ]]; then
         list=""
-        key="${line%%:*}"; inline="$(scv_mx_strip_comment "${line#*:}")"
+        key="${line%%:*}"; inline="${line#*:}"; inline="${inline%%[[:space:]]#*}"
+        inline="${inline#"${inline%%[![:space:]]*}"}"; inline="${inline%"${inline##*[![:space:]]}"}"
+        inline="${inline#\"}"; inline="${inline%\"}"; inline="${inline#\'}"; inline="${inline%\'}"
         case "$key" in
           raw_sources|supersedes)
             if [[ -z "$inline" ]]; then
@@ -137,7 +150,9 @@ scv_mx_parse_plan() {
               IFS=',' read -r -a parts <<< "$inline"
               # bash 3.2 + set -u: 빈 배열의 "${a[@]}" 는 unbound — ${a[@]+"${a[@]}"} 꼴로 편다
               for item in ${parts[@]+"${parts[@]}"}; do
-                item="$(scv_mx_strip_comment "$item")"
+                item="${item%%[[:space:]]#*}"
+                item="${item#"${item%%[![:space:]]*}"}"; item="${item%"${item##*[![:space:]]}"}"
+                item="${item#\"}"; item="${item%\"}"; item="${item#\'}"; item="${item%\'}"
                 [[ -z "$item" ]] && continue
                 case "$key" in
                   raw_sources) [[ "$item" == *conversations/* ]] && convs+="${convs:+,}$item" ;;
