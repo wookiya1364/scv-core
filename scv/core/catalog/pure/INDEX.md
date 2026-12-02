@@ -34,6 +34,7 @@
 | 판정/plan | 입력을 보고 예/아니오나 판정 이름 하나를 낸다 | 1 | [judge-plan.md](judge-plan.md) |
 | 판정/release | 입력을 보고 예/아니오나 판정 이름 하나를 낸다 | 2 | [judge-release.md](judge-release.md) |
 | 판정/turn | 입력을 보고 예/아니오나 판정 이름 하나를 낸다 | 3 | [judge-turn.md](judge-turn.md) |
+| 판정/variants | 입력을 보고 예/아니오나 판정 이름 하나를 낸다 | 2 | [judge-variants.md](judge-variants.md) |
 | 판정/words | 입력을 보고 예/아니오나 판정 이름 하나를 낸다 | 3 | [judge-words.md](judge-words.md) |
 | 판정/wrapup | 입력을 보고 예/아니오나 판정 이름 하나를 낸다 | 2 | [judge-wrapup.md](judge-wrapup.md) |
 | 판정 | 입력을 보고 예/아니오나 판정 이름 하나를 낸다 | 50 | [judge.md](judge.md) |
@@ -61,6 +62,7 @@
 | 조립/release | 조각을 받아 정해진 모양의 글을 만든다 — 줄 · 표 · 메시지 | 1 | [build-release.md](build-release.md) |
 | 조립/settings | 조각을 받아 정해진 모양의 글을 만든다 — 줄 · 표 · 메시지 | 1 | [build-settings.md](build-settings.md) |
 | 조립/turn | 조각을 받아 정해진 모양의 글을 만든다 — 줄 · 표 · 메시지 | 6 | [build-turn.md](build-turn.md) |
+| 조립/variants | 조각을 받아 정해진 모양의 글을 만든다 — 줄 · 표 · 메시지 | 2 | [build-variants.md](build-variants.md) |
 | 조립/words | 조각을 받아 정해진 모양의 글을 만든다 — 줄 · 표 · 메시지 | 3 | [build-words.md](build-words.md) |
 | 조립/wrapup | 조각을 받아 정해진 모양의 글을 만든다 — 줄 · 표 · 메시지 | 3 | [build-wrapup.md](build-wrapup.md) |
 | 조립 | 조각을 받아 정해진 모양의 글을 만든다 — 줄 · 표 · 메시지 | 58 | [build.md](build.md) |
@@ -70,4 +72,4 @@
 | 변환 | 한 표기를 다른 표기로 바꾼다 — 경로 · 날짜 · 단위 · 인코딩 | 38 | [convert.md](convert.md) |
 | 지문 | 내용에서 짧은 식별값을 만든다 — 해시 · 키 · 이름 | 6 | [fingerprint.md](fingerprint.md) |
 
-전체 519개
+전체 523개
