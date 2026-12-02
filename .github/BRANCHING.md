@@ -36,5 +36,6 @@ tag, publishes the release with its files, and notifies both wrappers — all in
 one run. See [Release and integrity](../docs/release.md).
 
 Core-sync PRs created in wrapper repositories use
-`chore/core-v<version> → main`. They go through the same checks as any other
+`chore/core-v<version> → main` (the Codex wrapper names the branch
+`chore/core-<version>`, without the `v`). They go through the same checks as any other
 pull request.

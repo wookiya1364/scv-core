@@ -163,8 +163,11 @@ wrapper update does not mutate its pinned release.
 
 ## Do not vendor Core by hand
 
-The bot's pull request is how a new pin lands. Wait for it, merge it, and bump
-the wrapper version in a **separate** change afterwards.
+The bot's pull request is how a new pin lands, and it carries the wrapper
+version and release notes with it: when its checks pass the same run merges it
+and publishes the wrapper release. When the checks fail, fix the bot's branch,
+merge, and press the wrapper's own release button — do not open a second pull
+request that vendors the tree again.
 
 Vendoring by hand is tempting during a release, because the version bump is
 already open in front of you and copying the tree into that same branch looks
