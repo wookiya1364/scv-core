@@ -168,9 +168,18 @@ fi
 
 # ---------------------------------------------------------------- T7 채널 기능이 없다
 echo "T7. 채널 기능이 없다(본체)"
-eq "명령 정의에 channel 0개" "$(grep -cE '"id":[[:space:]]*"channel"|protocols/channel\.md' "$CORE/actions.json")" 0
+# 명령 정의와 규약은 본체 사본에만 있다 — 시험과 스크립트만 제 뿌리로 옮겨 쓰는 래퍼에서는 건너뛴다
+if [[ -f "$CORE/actions.json" ]]; then
+  eq "명령 정의에 channel 0개" "$(grep -cE '"id":[[:space:]]*"channel"|protocols/channel\.md' "$CORE/actions.json")" 0
+else
+  echo "  - (건너뜀) 명령 정의가 없는 자리 — 본체 사본에서 본다"
+fi
 eq "도움말에 action:channel 0줄" "$(grep -c 'action:channel' "$CORE/scripts/help.sh")" 0
-eq "규약(guard)에 channel 줄 0개" "$(grep -cE '^channel$|\| channel \||`channel`' "$CORE/contracts/guard.md")" 0
+if [[ -f "$CORE/contracts/guard.md" ]]; then
+  eq "규약(guard)에 channel 줄 0개" "$(grep -cE '^channel$|\| channel \||`channel`' "$CORE/contracts/guard.md")" 0
+else
+  echo "  - (건너뜀) 규약 글이 없는 자리 — 본체 사본에서 본다"
+fi
 gone=0
 for f in "$CORE/scripts/lib/channel.sh" "$CORE/protocols/channel.md" "$CORE/tests/test-channel.sh"; do [[ -e "$f" ]] || gone=$((gone + 1)); done
 if [[ $REPO -eq 1 ]]; then

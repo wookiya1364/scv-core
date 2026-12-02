@@ -464,8 +464,8 @@ Core releases send a `repository_dispatch` event named
 ```
 
 The wrapper workflow downloads both immutable files, verifies SHA-256, vendors
-with its profile, runs tests, then opens `chore/core-v<version>` against
-`main`. It must never update a permanent branch directly: when the pull
+with its profile, runs tests, then opens `chore/core-v<version>`
+(`chore/core-<version>` in the Codex wrapper) against `main`. It must never update a permanent branch directly: when the pull
 request's checks pass it merges that pull request
 (`core/scripts/pr-await-merge.sh`) and goes on to the wrapper's own release.
 

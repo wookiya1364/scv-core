@@ -259,7 +259,7 @@ scv-core 변경
   → 각 wrapper가 checksum과 provenance 검증
   → host profile로 materialize
   → Core + adapter contract test
-  → chore/core-vX.Y.Z → main PR
+  → chore/core-vX.Y.Z → main PR (Codex 래퍼의 가지 이름은 chore/core-X.Y.Z)
   → 검사 통과 후 그 PR 병합
   → wrapper별 release
 ```
