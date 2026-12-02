@@ -346,6 +346,20 @@ else
   echo "TESTS_FILE: (MISSING — $TESTS not found)"
 fi
 
+# 여러 판(계획 머리의 variants: N, N ≥ 2) — 판마다 이름 · 가지 · 판 폴더 이름 · 접근 한 줄을 싣는다.
+# 판 수를 적지 않은 계획(또는 1)에는 한 줄도 더하지 않는다. 나란히 만드는 일은 호스트가 한다(protocols/work.md Step 5d-2).
+if [[ -f "$PLAN" ]]; then
+  # shellcheck source=lib/fan-out.sh
+  source "$SCRIPT_DIR/lib/fan-out.sh"
+  VARIANT_COUNT="$(scv_fanout_count "$(yaml_get "$PLAN" variants)")"
+  if (( VARIANT_COUNT > 0 )); then
+    echo "VARIANTS: $VARIANT_COUNT"
+    while IFS=$'\x1f' read -r v_name v_branch v_hint; do
+      echo "VARIANT: $v_name | branch: $v_branch | folder: $v_name | hint: $v_hint"
+    done <<< "$(scv_fanout_names "$SLUG_NAME" "$VARIANT_COUNT" "$(yaml_get_list "$PLAN" variant_hints)")"
+  fi
+fi
+
 # Each Suggested path line says what it does (0.70.4): " — `단계`" names pipeline-table rows, a
 # plain " — <한 줄>" says it in words. A line with neither, or a name the table lacks, shows
 # nothing under 하는 일 in a step view — warn per line; never block.
