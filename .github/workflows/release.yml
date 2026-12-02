@@ -1,26 +1,109 @@
 name: Release SCV Core
 
+# THE RELEASE BUTTON.
+#
+# Merging into main releases nothing. A release goes out only when a person starts this
+# workflow, and one run does all of it, in this order:
+#
+#   decide the tag (VERSION on main, and only if that tag does not exist yet)
+#     → run every check → create the tag → publish the release with its files
+#     → notify both wrappers.
+#
+# The tag is created AFTER the checks, in the same run. A failed check therefore leaves no
+# tag behind — before, the tag and the release notes went out first and a failed check left
+# a release with no files (v0.113.1, 2026-12-02).
+#
+# A version that is already tagged ends the run at the first job with a notice: nothing is
+# checked, tagged or published. To release again, change VERSION on main first.
+#
+#   gh workflow run release.yml                                  # or the Actions tab
+#   gh workflow run release.yml -f notes_file=docs/releases/<version>.md
+
 on:
-  push:
-    tags:
-      - 'v*'
+  workflow_dispatch:
+    inputs:
+      notes_file:
+        description: "Release notes path (blank = generate from commits)"
+        type: string
+        required: false
   # A PR that edits this file rehearses the verify shards below — the release job itself
   # never runs on a PR. Without this, a change to the shards is first exercised by a real
-  # tag, when a mistake already blocks a release.
+  # release, when a mistake already blocks it.
   pull_request:
-    branches: [develop]
+    branches: [main]
     paths:
       - '.github/workflows/release.yml'
 
 permissions:
   contents: read
 
+# One release at a time. A second press waits for the first, then finds the tag and stops.
+concurrency:
+  group: release-${{ github.event.pull_request.number || 'button' }}
+  cancel-in-progress: false
+
 jobs:
+  # The decision is a pure step — core/scripts/release-tag-plan.sh: (VERSION text, existing
+  # tags) → the tag to create, or a refusal. This job only reads the two facts and passes the
+  # answer on. `verify` and `release` run only when it says so.
+  plan:
+    name: Decide the tag
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      tag: ${{ steps.decide.outputs.tag }}
+      verify: ${{ steps.decide.outputs.verify }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Decide the tag from VERSION
+        id: decide
+        env:
+          # Through env, never spliced into the script body: `${{ }}` inside
+          # `run:` is substituted before bash sees it, so a crafted input would
+          # execute as shell.
+          EVENT_NAME: ${{ github.event_name }}
+          NOTES_FILE: ${{ inputs.notes_file }}
+        run: |
+          set -uo pipefail
+          if [ "$EVENT_NAME" != "workflow_dispatch" ]; then
+            echo "::notice::Rehearsal on a pull request — the verify shards run; nothing is tagged or published."
+            echo "verify=yes" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if [ "$GITHUB_REF" != "refs/heads/main" ]; then
+            echo "::error::Releases go out from main only — this run was started from ${GITHUB_REF}."
+            exit 1
+          fi
+          # A notes path that does not exist would silently fall back to generated notes.
+          # Say so now, before anything is tagged.
+          if [ -n "${NOTES_FILE:-}" ] && [ ! -f "$NOTES_FILE" ]; then
+            echo "::error::notes_file does not exist on main: ${NOTES_FILE}"
+            exit 1
+          fi
+          code=0
+          plan="$(bash core/scripts/release-tag-plan.sh)" || code=$?
+          case "${code}:${plan}" in
+            "0:tag v"*)
+              echo "tag=${plan#tag }" >> "$GITHUB_OUTPUT"
+              echo "verify=yes" >> "$GITHUB_OUTPUT"
+              echo "::notice::Releasing ${plan#tag } — checks first, then the tag."
+              ;;
+            "1:refuse already-released "*)
+              echo "::notice::${plan#refuse already-released } is already released — nothing to check, tag or publish. Change VERSION on main to release again."
+              ;;
+            *)
+              echo "::error::Could not decide the tag (${plan:-no answer}, exit ${code}). VERSION must hold one SemVer number."
+              exit 1
+              ;;
+          esac
+
   # WHERE THE RELEASE WAITS — and why it is split across runners (0.92.1).
   #
   # One runner used to run every test one after another before anything was published:
-  # 19–23 minutes through 2026-11-10, 32m33s for v0.92.0. Release assets appear only after
-  # that, and the wrappers' sync starts from the assets, so both wrappers waited as long.
+  # 19–23 minutes through 2026-11-10, 32m33s for v0.92.0. The tag and the release assets
+  # appear only after that, and the wrappers' sync starts from the assets, so both wrappers
+  # waited as long.
   # The tests are independent of each other, so they are cut into shards exactly as the PR
   # check does (core-ci.yml): same runner script, same folders, one runner per shard, one
   # test at a time inside a shard — which keeps the wall-clock checks in some tests steady.
@@ -44,10 +127,13 @@ jobs:
   # that installs nothing has no store to save, and setup-node's post step fails the job on
   # that ("Path Validation Error" — the same trap the DeckUI job in core-ci.yml documents).
   #
-  # `release` needs every shard. A failed or cancelled shard means no assets and no wrapper
-  # dispatch; `gh run rerun <id> --failed` re-runs only the shards that failed.
+  # `release` needs every shard. A failed or cancelled shard means no tag, no assets and no
+  # wrapper dispatch; `gh run rerun <id> --failed` re-runs only the shards that failed, and the
+  # release job then picks up where the run stopped.
   verify:
     name: Verify Core (shard ${{ matrix.shard }}/8)
+    needs: plan
+    if: needs.plan.outputs.verify == 'yes'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     strategy:
@@ -65,28 +151,29 @@ jobs:
         with:
           node-version: 26
 
-      - name: Validate tag
-        if: github.event_name == 'push'
-        run: |
-          version=$(tr -d '[:space:]' < VERSION)
-          test "$GITHUB_REF_NAME" = "v$version"
-
       - name: Contracts, shared regression and focused suites (this shard)
         run: bash core/tests/run-focused.sh --dir tests --dir core/tests --also core/tests/run-dry.sh --shard ${{ matrix.shard }}/8
 
+  # Only a button press with a new version gets here, and only after every shard passed
+  # (a failed or skipped `needs` skips this job — there is no `always()` on purpose).
   release:
-    needs: verify
-    if: github.event_name == 'push'
+    needs: [plan, verify]
+    if: github.event_name == 'workflow_dispatch' && needs.plan.outputs.tag != ''
     runs-on: ubuntu-latest
     permissions:
       contents: write
     env:
       GH_TOKEN: ${{ github.token }}
       SCV_WRAPPER_SYNC_TOKEN: ${{ secrets.SCV_WRAPPER_SYNC_TOKEN }}
+      REPO: ${{ github.repository }}
+      TAG: ${{ needs.plan.outputs.tag }}
     steps:
+      # Every job of one run checks out the commit the button was pressed on, so the commit
+      # that gets the tag is the commit the shards proved — main may move on meanwhile.
       - uses: actions/checkout@v5
         with:
           fetch-depth: 0
+          token: ${{ secrets.SCV_WRAPPER_SYNC_TOKEN || secrets.SCV_CORE_SYNC_TOKEN || github.token }}
 
       - uses: pnpm/action-setup@v4
         with:
@@ -103,7 +190,7 @@ jobs:
       - name: Validate tag
         run: |
           version=$(tr -d '[:space:]' < VERSION)
-          test "$GITHUB_REF_NAME" = "v$version"
+          test "$TAG" = "v$version"
 
       - name: Verify DeckUI
         run: |
@@ -116,16 +203,44 @@ jobs:
       - name: Build deterministic artifacts
         run: tools/release-artifact.sh --output-dir dist
 
-      - name: Publish GitHub release
+      # Everything above can fail without leaving a trace. From here on the release exists.
+      - name: Create the tag
         run: |
-          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
-            gh release upload "$GITHUB_REF_NAME" dist/* --clobber
+          set -uo pipefail
+          git fetch --quiet --tags origin
+          if at="$(git rev-parse --quiet --verify "refs/tags/${TAG}^{commit}")"; then
+            # Only a re-run of this job gets here: an earlier attempt pushed the tag and a
+            # later step failed. Same commit — carry on to the steps that are missing.
+            if [ "$at" = "$(git rev-parse HEAD)" ]; then
+              echo "::notice::${TAG} is already on this commit — keeping it and finishing the release."
+            else
+              echo "::error::${TAG} already exists on another commit (${at})."
+              exit 1
+            fi
           else
-            gh release create "$GITHUB_REF_NAME" dist/* \
-              --verify-tag \
-              --title "SCV Core $GITHUB_REF_NAME" \
-              --generate-notes
+            # An annotated tag is a git object with an author, and a fresh runner
+            # has no identity configured. Set it locally rather than globally so
+            # nothing outside this checkout is affected.
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git tag -a "$TAG" -m "${REPO#*/} ${TAG}"
+            git push origin "$TAG"
           fi
+
+      - name: Publish GitHub release
+        env:
+          NOTES_FILE: ${{ inputs.notes_file }}
+        run: |
+          set -uo pipefail
+          notes="${NOTES_FILE:-}"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" dist/* --clobber
+          elif [ -n "$notes" ] && [ -f "$notes" ]; then
+            gh release create "$TAG" dist/* --verify-tag --title "${REPO#*/} ${TAG}" --notes-file "$notes"
+          else
+            gh release create "$TAG" dist/* --verify-tag --title "${REPO#*/} ${TAG}" --generate-notes
+          fi
+          echo "Published ${TAG}."
 
       # Neither an `if:` guard on the secret nor `continue-on-error`. A missing
       # secret used to make this step `skipped` and the run green — the exact
