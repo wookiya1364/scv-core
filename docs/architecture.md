@@ -253,6 +253,18 @@ reads only, calls no clock, and reports "none" rather than zero for a plan
 without data. It is a per-project gauge, not product telemetry: nothing is
 collected across users, and it diagnoses rather than proves.
 
+`metrics.sh --signals` prints three more lines, and the status action shows the
+same three at the end of its screen: plans reworked later (the follow-up
+recurrence split into the most recent 30 archived plans and the ones before,
+with the direction of the trend), the wait for a reply (seconds from an answer
+to the person's next message in the journal, median and 9-in-10 value over the
+last 7 days), and open plans (count, count per status, age of the oldest).
+Today's date is an input here — the status action passes it, and the pure
+steps never read a clock. Inputs the host sent on its own are left out of the
+wait only when the host profile names their tags (`SCV_AUTO_PROMPT_TAGS`);
+otherwise the line says they are included. The lines are shown, never judged:
+no threshold, no warning, nothing blocked.
+
 ## Version axes
 
 - `VERSION` tracks behavior and release payload changes.
