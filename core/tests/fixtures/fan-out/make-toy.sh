@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# make-toy.sh — 여러 판 고르기 시험 · 시연에 쓰는 장난감 프로젝트를 만든다.
+# make-toy.sh — 여러 시안 고르기 시험 · 시연에 쓰는 장난감 프로젝트를 만든다.
 #
 #   make-toy.sh <빈 폴더>
 #
-# 목표 하나("인사말 한 줄을 만드는 스크립트")와 다 만든 판 셋(v1 · v2 · v3). 판마다 greet.sh · check.sh(계획의 확인) ·
+# 목표 하나("인사말 한 줄을 만드는 스크립트")와 다 만든 시안 셋(v1 · v2 · v3). 시안마다 greet.sh · check.sh(계획의 확인) ·
 # evidence.txt(출력 한 줄). v1 · v3 은 확인을 통과하고(종료 0), v2 는 빈 줄을 내서 떨어진다(종료 1, "빈 줄을 냄").
-# 계획은 판 수와 판마다의 접근 한 줄을 적는다: v1 "가장 짧게" · v2 "설정 파일로" · v3 "언어별 인사".
+# 계획은 시안 수와 시안마다의 접근 한 줄을 적는다: v1 "가장 짧게" · v2 "설정 파일로" · v3 "언어별 인사".
 set -euo pipefail
 T="${1:?make-toy.sh <빈 폴더>}"
 SLUG="20261202-demo-greeting"
@@ -90,4 +90,4 @@ case "${GREET_LANG:-ko}" in
 esac
 EOF
 echo "GREET_LANG=en → Hello" > "$T/variants/v3/evidence.txt"
-echo "TOY: $T (계획 scv/promote/$SLUG · 판 variants/v1 v2 v3)"
+echo "TOY: $T (계획 scv/promote/$SLUG · 시안 variants/v1 v2 v3)"
