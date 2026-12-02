@@ -254,9 +254,9 @@
 ### scv_mx_signal_lines
 - 역할: 세 요약(추세 · 기다림 · 재고)을 상태 화면의 세 줄로 만든다 — 언어가 korean 이면 한국어, 그 밖은 영어, 자료가 없는 줄은 "자료 없음"
 - 위치: scripts/lib/metrics.sh · @pure · sh
-- 예: `$'7\t40\t6\t30\t1\t10\tup' $'10\t55\t90' $'4\t5\ttesting 1,in_progress 2,planned 1' korean 1 7 → $'뒤에 다시 손본 계획: 전체 7/40 · 최근 6/30 · 그 앞 1/10 · 오르는 중\n답을 기다린 시간: 중앙값 55초 · 열에 아홉 번째 값 1분 30초 · 10번 (최근 7일)\n재고: 열린 계획 4개 · testing 1 · in_progress 2 · planned 1 · 가장 오래된 것 5일'`
-- 예: `$'7\t40\t6\t30\t1\t10\tup' $'10\t55\t90' $'4\t5\ttesting 1,in_progress 2,planned 1' english 1 7 → $'Plans reworked later: all 7/40 · recent 6/30 · earlier 1/10 · rising\nWait for a reply: median 55s · 9 in 10 within 1m 30s · 10 replies (last 7 days)\nOpen plans: 4 · testing 1 · in_progress 2 · planned 1 · oldest 5 days'`
-- 예: `$'3\t20\t3\t20\t0\t0\tshort' $'2\t50\t60' none korean → $'뒤에 다시 손본 계획: 전체 3/20 · 추세는 자료 부족\n답을 기다린 시간: 중앙값 50초 · 열에 아홉 번째 값 1분 · 2번 · 자동 알림 포함\n재고: 자료 없음'`
+- 예: `$'10\t100\t2\t30\t6\t30\t1\t30\tup' $'10\t55\t90' $'4\t5\ttesting 1,in_progress 2,planned 1' korean 1 7 → $'뒤에 다시 손본 계획: 전체 10/100 · 자리 잡은 30개 6/30 · 그 앞 30개 1/30 · 오르는 중 (가장 새 30개 2/30 은 아직 일러 뺌)\n답을 기다린 시간: 중앙값 55초 · 열에 아홉 번째 값 1분 30초 · 10번 (최근 7일)\n재고: 열린 계획 4개 · testing 1 · in_progress 2 · planned 1 · 가장 오래된 것 5일'`
+- 예: `$'10\t100\t2\t30\t6\t30\t1\t30\tup' $'10\t55\t90' $'4\t5\ttesting 1,in_progress 2,planned 1' english 1 7 → $'Plans reworked later: all 10/100 · settled 30 6/30 · 30 before them 1/30 · rising (newest 30 2/30 left out, too early)\nWait for a reply: median 55s · 9 in 10 within 1m 30s · 10 replies (last 7 days)\nOpen plans: 4 · testing 1 · in_progress 2 · planned 1 · oldest 5 days'`
+- 예: `$'3\t40\t2\t30\t1\t10\t0\t0\tshort' $'2\t50\t60' none korean → $'뒤에 다시 손본 계획: 전체 3/40 · 자리 잡은 10개 1/10 · 추세는 자료 부족 (가장 새 30개 2/30 은 아직 일러 뺌)\n답을 기다린 시간: 중앙값 50초 · 열에 아홉 번째 값 1분 · 2번 · 자동 알림 포함\n재고: 자료 없음'`
 - 예: `none none none english → $'Plans reworked later: no data\nWait for a reply: no data\nOpen plans: no data'`
 
 ### scv_plan_history_add

@@ -255,8 +255,11 @@ collected across users, and it diagnoses rather than proves.
 
 `metrics.sh --signals` prints three more lines, and the status action shows the
 same three at the end of its screen: plans reworked later (the follow-up
-recurrence split into the most recent 30 archived plans and the ones before,
-with the direction of the trend), the wait for a reply (seconds from an answer
+recurrence overall, and the direction of its trend from two settled windows —
+the 30 archived plans before the newest 30 against the 30 before those; the
+newest 30 are shown but never used for the direction, since a plan just
+archived has had no time to be reworked and would always pull the trend
+toward "falling"), the wait for a reply (seconds from an answer
 to the person's next message in the journal, median and 9-in-10 value over the
 last 7 days), and open plans (count, count per status, age of the oldest).
 Today's date is an input here — the status action passes it, and the pure

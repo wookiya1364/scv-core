@@ -430,22 +430,27 @@ scv_mx_render_models() {
 # 답을 기다린 시간, 재고. 값은 보이기만 한다 — 어느 값이 좋고 나쁜지는 여기서 정하지 않는다.
 #
 # 요약 형식(탭 구분 한 줄, 자료가 없으면 낱말 none 하나):
-#   추세   : 전체 재발 \t 전체 수 \t 최근 재발 \t 최근 수 \t 앞 재발 \t 앞 수 \t up|down|flat|short
+#   추세   : 전체 재발 \t 전체 수 \t 가장 새 창 재발 \t 수 \t 자리 잡은 창 재발 \t 수 \t 그 앞 창 재발 \t 수 \t up|down|flat|short
 #   기다림 : 개수 \t 중앙값(초) \t 열에 아홉 번째 값(초)
 #   재고   : 수 \t 가장 오래된 나이(일)|- \t 상태 수,상태 수,…
 
 # @pure
-# 역할: 보관 순서의 재발 여부 줄을 전체 · 최근 창 · 그 앞으로 나눠 세고 추세(up · down · flat, 창보다 많지 않으면 short)를 낸다 — 줄이 없으면 none
+# 역할: 보관 순서의 재발 여부 줄을 전체 · 가장 새 창 · 자리 잡은 창 · 그 앞 창으로 나눠 세고, 자리 잡은 창과 그 앞 창만 견줘 추세(up · down · flat, 창 셋이 안 차면 short)를 낸다 — 줄이 없으면 none
 # 종류: 세기
-# 예: $'a\t0\nb\t1\nc\t0\nd\t1\ne\t1\n' 2 → $'3\t5\t2\t2\t1\t3\tup'
-# 예: $'a\t1\nb\t0\nc\t0\n' 1 → $'1\t3\t0\t1\t1\t2\tdown'
-# 예: $'a\t1\nb\t0\n' 30 → $'1\t2\t1\t2\t0\t0\tshort'
+# 예: $'a\t0\nb\t0\nc\t1\nd\t1\ne\t0\nf\t0\n' 2 → $'2\t6\t0\t2\t2\t2\t0\t2\tup'
+# 예: $'a\t1\nb\t0\nc\t1\n' 1 → $'2\t3\t1\t1\t0\t1\t1\t1\tdown'
+# 예: $'a\t1\nb\t0\nc\t0\nd\t1\n' 1 → $'2\t4\t1\t1\t0\t1\t0\t1\tflat'
+# 예: $'a\t1\nb\t0\n' 30 → $'1\t2\t1\t2\t0\t0\t0\t0\tshort'
 # 예: "" 30 → "none"
-# <지표 줄들 (slug \t 0|1, 보관 순서)> <창 크기(기본 30)> → 추세 요약 한 줄.
-# 최근 = 끝의 <창 크기>줄, 앞 = 그 앞의 모든 줄. 추세는 최근 비율과 앞 비율을 견준 방향이다(곱으로 견줘 나눗셈의 버림이 끼지 않는다).
-# 전체 줄 수가 창 크기보다 많지 않으면 앞이 없어 short — 그때 최근 칸은 전체와 같고 앞 칸은 0 이다.
+# <지표 줄들 (slug \t 0|1, 보관 순서 — 첫 줄이 가장 오래된 것)> <창 크기(기본 30)> → 추세 요약 한 줄.
+# 가장 새 창 = 끝의 <창 크기>줄, 자리 잡은 창 = 그 앞의 <창 크기>줄, 그 앞 창 = 다시 그 앞의 <창 크기>줄. 더 오래된 줄은 전체에만 든다.
+# 추세는 자리 잡은 창의 비율과 그 앞 창의 비율을 견준 방향이다(곱으로 견줘 나눗셈의 버림이 끼지 않는다).
+# 가장 새 창은 세어 보이기만 하고 방향에는 쓰지 않는다 — 갓 보관된 계획은 아직 다시 손볼 때가 오지 않아 비율이 늘 낮고,
+# 그것을 견주면 방향이 늘 "내리는 중" 쪽으로 기운다(이 저장소의 2026-12-02 값: 가장 새 30개 0/30).
+# 전체 줄 수가 창 크기의 세 배보다 적으면 short — 그때도 있는 만큼의 창은 센다(없는 창은 0 \t 0).
 scv_mx_followup_trend() {
-  local lines="${1:-}" win="${2:-30}" slug v n=0 i hits=0 rh=0 ph pn way
+  local lines="${1:-}" win="${2:-30}" slug v n=0 i hits=0 way="short"
+  local nh=0 nn sh=0 sn bh=0 bn s0 b0
   local vals=()
   [[ "$win" =~ ^[0-9]+$ ]] || win=30
   (( win >= 1 )) || win=30
@@ -454,12 +459,17 @@ scv_mx_followup_trend() {
     vals[$n]=$v; n=$(( n + 1 )); hits=$(( hits + v ))
   done <<< "$lines"
   if (( n == 0 )); then printf 'none'; return 0; fi
-  if (( n <= win )); then printf '%s\t%s\t%s\t%s\t0\t0\tshort' "$hits" "$n" "$hits" "$n"; return 0; fi
-  pn=$(( n - win ))
-  for (( i = pn; i < n; i++ )); do rh=$(( rh + vals[i] )); done
-  ph=$(( hits - rh ))
-  if (( rh * pn > ph * win )); then way="up"; elif (( rh * pn < ph * win )); then way="down"; else way="flat"; fi
-  printf '%s\t%s\t%s\t%s\t%s\t%s\t%s' "$hits" "$n" "$rh" "$win" "$ph" "$pn" "$way"
+  nn=$win; (( nn <= n )) || nn=$n
+  sn=$(( n - nn )); (( sn <= win )) || sn=$win
+  bn=$(( n - nn - sn )); (( bn <= win )) || bn=$win
+  s0=$(( n - nn - sn )); b0=$(( s0 - bn ))
+  for (( i = n - nn; i < n; i++ )); do nh=$(( nh + vals[i] )); done
+  for (( i = s0; i < s0 + sn; i++ )); do sh=$(( sh + vals[i] )); done
+  for (( i = b0; i < b0 + bn; i++ )); do bh=$(( bh + vals[i] )); done
+  if (( n >= 3 * win )); then
+    if (( sh * bn > bh * sn )); then way="up"; elif (( sh * bn < bh * sn )); then way="down"; else way="flat"; fi
+  fi
+  printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s' "$hits" "$n" "$nh" "$nn" "$sh" "$sn" "$bh" "$bn" "$way"
 }
 
 # @pure
@@ -598,33 +608,44 @@ scv_mx_inventory() {
 # @pure
 # 역할: 세 요약(추세 · 기다림 · 재고)을 상태 화면의 세 줄로 만든다 — 언어가 korean 이면 한국어, 그 밖은 영어, 자료가 없는 줄은 "자료 없음"
 # 종류: 조립
-# 예: $'7\t40\t6\t30\t1\t10\tup' $'10\t55\t90' $'4\t5\ttesting 1,in_progress 2,planned 1' korean 1 7 → $'뒤에 다시 손본 계획: 전체 7/40 · 최근 6/30 · 그 앞 1/10 · 오르는 중\n답을 기다린 시간: 중앙값 55초 · 열에 아홉 번째 값 1분 30초 · 10번 (최근 7일)\n재고: 열린 계획 4개 · testing 1 · in_progress 2 · planned 1 · 가장 오래된 것 5일'
-# 예: $'7\t40\t6\t30\t1\t10\tup' $'10\t55\t90' $'4\t5\ttesting 1,in_progress 2,planned 1' english 1 7 → $'Plans reworked later: all 7/40 · recent 6/30 · earlier 1/10 · rising\nWait for a reply: median 55s · 9 in 10 within 1m 30s · 10 replies (last 7 days)\nOpen plans: 4 · testing 1 · in_progress 2 · planned 1 · oldest 5 days'
-# 예: $'3\t20\t3\t20\t0\t0\tshort' $'2\t50\t60' none korean → $'뒤에 다시 손본 계획: 전체 3/20 · 추세는 자료 부족\n답을 기다린 시간: 중앙값 50초 · 열에 아홉 번째 값 1분 · 2번 · 자동 알림 포함\n재고: 자료 없음'
+# 예: $'10\t100\t2\t30\t6\t30\t1\t30\tup' $'10\t55\t90' $'4\t5\ttesting 1,in_progress 2,planned 1' korean 1 7 → $'뒤에 다시 손본 계획: 전체 10/100 · 자리 잡은 30개 6/30 · 그 앞 30개 1/30 · 오르는 중 (가장 새 30개 2/30 은 아직 일러 뺌)\n답을 기다린 시간: 중앙값 55초 · 열에 아홉 번째 값 1분 30초 · 10번 (최근 7일)\n재고: 열린 계획 4개 · testing 1 · in_progress 2 · planned 1 · 가장 오래된 것 5일'
+# 예: $'10\t100\t2\t30\t6\t30\t1\t30\tup' $'10\t55\t90' $'4\t5\ttesting 1,in_progress 2,planned 1' english 1 7 → $'Plans reworked later: all 10/100 · settled 30 6/30 · 30 before them 1/30 · rising (newest 30 2/30 left out, too early)\nWait for a reply: median 55s · 9 in 10 within 1m 30s · 10 replies (last 7 days)\nOpen plans: 4 · testing 1 · in_progress 2 · planned 1 · oldest 5 days'
+# 예: $'3\t40\t2\t30\t1\t10\t0\t0\tshort' $'2\t50\t60' none korean → $'뒤에 다시 손본 계획: 전체 3/40 · 자리 잡은 10개 1/10 · 추세는 자료 부족 (가장 새 30개 2/30 은 아직 일러 뺌)\n답을 기다린 시간: 중앙값 50초 · 열에 아홉 번째 값 1분 · 2번 · 자동 알림 포함\n재고: 자료 없음'
 # 예: none none none english → $'Plans reworked later: no data\nWait for a reply: no data\nOpen plans: no data'
 # <추세 요약> <기다림 요약> <재고 요약> <언어> [자동 알림을 가렸는가 1|0] [기다림을 센 날 수] → 세 줄.
 # 다섯째 인자가 1 이 아니면 둘째 줄 끝에 "자동 알림 포함"을 적는다 — 가리지 못한 값을 가린 값처럼 보이지 않는다.
 # 여섯째 인자가 숫자면 둘째 줄에 "(최근 N일)"을 적는다. 요약이 none 이거나 모양이 다르면 그 줄은 "자료 없음"이고 숫자를 적지 않는다.
 # 시간: 60초 아래는 초, 한 시간 아래는 분과 초, 그 위는 시간과 분(초는 적지 않는다). 상태 "-" 는 "표기 없음"으로 적는다.
+# 첫 줄: 방향은 자리 잡은 창과 그 앞 창에서만 나온 것이고, 가장 새 창은 괄호 안에 "아직 일러 뺌"으로 따로 적는다. 줄이 없는 창은 적지 않는다.
 # 값이 좋은지 나쁜지는 적지 않는다 — 추세는 방향만 적는다.
 scv_mx_signal_lines() {
   local trend="${1:-}" gaps="${2:-}" inv="${3:-}" lang="${4:-}" filt="${5:-0}" days="${6:-}"
-  local ko=0 a b c d e f g x txt pair label cnt body="" times=""
+  local ko=0 a b c d e f g h way x txt pair label cnt body="" times=""
   local parts=()
   case "$lang" in korean|ko) ko=1 ;; esac
 
-  IFS=$'\t' read -r a b c d e f g <<< "$trend"
-  if [[ "$a$b$c$d$e$f" =~ ^[0-9]+$ && -n "$f" ]]; then
-    case "$ko:$g" in
-      1:short) body="전체 $a/$b · 추세는 자료 부족" ;;
-      1:up)    body="전체 $a/$b · 최근 $c/$d · 그 앞 $e/$f · 오르는 중" ;;
-      1:down)  body="전체 $a/$b · 최근 $c/$d · 그 앞 $e/$f · 내리는 중" ;;
-      1:flat)  body="전체 $a/$b · 최근 $c/$d · 그 앞 $e/$f · 그대로" ;;
-      0:short) body="all $a/$b · trend: not enough data" ;;
-      0:up)    body="all $a/$b · recent $c/$d · earlier $e/$f · rising" ;;
-      0:down)  body="all $a/$b · recent $c/$d · earlier $e/$f · falling" ;;
-      0:flat)  body="all $a/$b · recent $c/$d · earlier $e/$f · unchanged" ;;
+  IFS=$'\t' read -r a b c d e f g h way <<< "$trend"
+  if [[ "$a$b$c$d$e$f$g$h" =~ ^[0-9]+$ && -n "$h" ]]; then
+    case "$way" in up|down|flat|short) ;; *) way="" ;; esac
+  else
+    way=""
+  fi
+  if [[ -n "$way" ]] && (( ko )); then
+    body="전체 $a/$b"
+    [[ "$f" == 0 ]] || body+=" · 자리 잡은 ${f}개 $e/$f"
+    [[ "$h" == 0 ]] || body+=" · 그 앞 ${h}개 $g/$h"
+    case "$way" in
+      up) body+=" · 오르는 중" ;; down) body+=" · 내리는 중" ;; flat) body+=" · 그대로" ;; *) body+=" · 추세는 자료 부족" ;;
     esac
+    [[ "$d" == 0 ]] || body+=" (가장 새 ${d}개 $c/$d 은 아직 일러 뺌)"
+  elif [[ -n "$way" ]]; then
+    body="all $a/$b"
+    [[ "$f" == 0 ]] || body+=" · settled $f $e/$f"
+    [[ "$h" == 0 ]] || body+=" · $h before them $g/$h"
+    case "$way" in
+      up) body+=" · rising" ;; down) body+=" · falling" ;; flat) body+=" · unchanged" ;; *) body+=" · trend: not enough data" ;;
+    esac
+    [[ "$d" == 0 ]] || body+=" (newest $d $c/$d left out, too early)"
   fi
   if (( ko )); then printf '%s\n' "뒤에 다시 손본 계획: ${body:-자료 없음}"; else printf '%s\n' "Plans reworked later: ${body:-no data}"; fi
 
