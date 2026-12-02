@@ -3135,3 +3135,17 @@ merge_policy: preserve
 - path delta: 창은 기어 글이 아니라 사전의 줄 끝 칸(confirm=none)을 읽는다 — 창이 이미 사전을 읽고 있어 파일 읽기가 하나 줄어든다. 새 판 내기와 요청한 세션에 알림은 단계에서 빼 보관 뒤로 옮겼다(코드 PR 에는 보관된 계획이 있어야 한다).
 - refs: scv/archive/20261201-wookiya1364-gear-confirm-none-switch/PLAN.md
 - conversation: scv/conversations/20261130-173417-feat-help-rewrite-only.md
+
+## [2026-12-02 11:10] wookiya1364 — 대화를 비운 뒤에도 편집 허가가 이어진다 — 앞 세션의 허가 기록을 이어받는다
+
+- verdict: adopted
+- why: 허가 기록이 세션 번호에 묶여 비운 뒤 첫 편집이 거절됐다(실제 세션 2번). 호스트가 대화 기록 머리에 적는 앞 세션 번호로 앞 세션의 허가를 이어받는다 — 새 훅 연결이 필요 없고 앞 세션이 정확히 가려진다.
+- discarded alternatives: 같은 프로젝트의 가장 새 허가를 쓰기 — 다른 세션의 허가가 열어 줄 수 있어 버림 / 세션 끝 훅을 새로 연결해 넘겨주기 — 래퍼 둘의 훅 연결을 바꿔야 해서 버림
+- refs: scv/promote/20261202-wookiya1364-clear-keeps-edit-permit/PLAN.md
+- conversation: scv/conversations/20261130-173417-feat-help-rewrite-only.md
+
+## [2026-12-02 11:11] wookiya1364 — 대화를 비운 뒤에도 편집 허가가 이어진다 — 앞 세션의 허가 기록을 이어받는다 archived
+
+- verdict: archived
+- why: 세 단계를 끝냈다. 새 시험 7개(고치기 전 실패 4개 → 통과 7개)와 편집 검사를 쓰는 시험 27개가 통과했다. 실제 앱에서 비운 뒤의 편집은 아직 보지 않았다.
+- refs: scv/archive/20261202-wookiya1364-clear-keeps-edit-permit/PLAN.md
