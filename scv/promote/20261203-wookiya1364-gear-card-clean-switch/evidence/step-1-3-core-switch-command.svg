@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 430" font-family="-apple-system, 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif">
+  <rect width="760" height="430" fill="#171922"/>
+  <text x="24" y="36" fill="#ffffff" font-size="18" font-weight="700">본체 — 기어의 묻기 설정을 바꾸는 명령 (1 ~ 3단계)</text>
+  <text x="24" y="60" fill="#9096a8" font-size="13">2026-12-03 11:07 KST · 작업 자리에서 두 셸(bash 5 · bash 3)로 돌린 결과</text>
+
+  <rect x="24" y="80" width="340" height="150" rx="8" fill="#1e2130" stroke="#3a3f55"/>
+  <text x="40" y="104" fill="#ffe082" font-size="13" font-weight="700">set-confirm &lt;이름&gt; none 뒤의 기어 글</text>
+  <text x="40" y="130" fill="#e7e9f0" font-size="13" font-family="Menlo, monospace">flow: build | send</text>
+  <text x="40" y="150" fill="#7ee0a1" font-size="13" font-family="Menlo, monospace">confirm: none</text>
+  <text x="40" y="170" fill="#e7e9f0" font-size="13" font-family="Menlo, monospace">does: 서버에 올림</text>
+  <text x="40" y="210" fill="#9096a8" font-size="12">사전의 그 줄: 7칸 → 9칸, 마지막 칸 confirm=none</text>
+
+  <rect x="396" y="80" width="340" height="150" rx="8" fill="#1e2130" stroke="#3a3f55"/>
+  <text x="412" y="104" fill="#ffe082" font-size="13" font-weight="700">set-confirm &lt;이름&gt; ask 뒤의 기어 글</text>
+  <text x="412" y="130" fill="#e7e9f0" font-size="13" font-family="Menlo, monospace">flow: build | send</text>
+  <text x="412" y="150" fill="#e7e9f0" font-size="13" font-family="Menlo, monospace">does: 서버에 올림</text>
+  <text x="412" y="210" fill="#9096a8" font-size="12">사전의 그 줄: 9칸 → 7칸, confirm 칸 없음</text>
+
+  <text x="24" y="262" fill="#ffffff" font-size="14" font-weight="700">시험</text>
+  <g font-size="13">
+    <text x="24" y="288" fill="#7ee0a1">✓</text><text x="44" y="288" fill="#e7e9f0">T15 글 바꾸는 함수 — 넣기 · 빼기 · 두 번 불러도 같음 · 본문의 문장은 그대로</text>
+    <text x="24" y="312" fill="#7ee0a1">✓</text><text x="44" y="312" fill="#e7e9f0">T16 명령 — 기어 글과 사전이 같이 바뀜, GEAR_CONFIRM_SET 한 줄</text>
+    <text x="24" y="336" fill="#7ee0a1">✓</text><text x="44" y="336" fill="#e7e9f0">T17 거절 일곱 가지 + 멈춘 실행이 남은 기어 — 글 · 사전이 글자까지 그대로</text>
+    <text x="24" y="360" fill="#7ee0a1">✓</text><text x="44" y="360" fill="#e7e9f0">기어 시험 셋 · 순수 함수 검사 넷 · 규칙 글 검사 — 두 셸 모두 종료 코드 0</text>
+  </g>
+  <text x="24" y="398" fill="#9096a8" font-size="12">아직 안 한 것: 본체 시험 전체(GitHub 에서 돎) · 래퍼 두 곳의 미리 검사</text>
+</svg>

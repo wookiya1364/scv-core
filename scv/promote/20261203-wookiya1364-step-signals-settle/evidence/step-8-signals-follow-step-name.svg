@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 360" font-family="-apple-system, 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif" font-size="13">
+  <rect width="900" height="360" fill="#171922"/>
+  <text x="24" y="34" fill="#ffffff" font-size="18" font-weight="700">그림 3 — 계획 가운데에 단계를 넣어도 표시가 제 단계를 따라간다</text>
+  <text x="24" y="56" fill="#9096a8">단계 번호가 아니라 단계 이름으로 다시 맞춤 · 시험 틀에서 그린 줄을 옮긴 것</text>
+
+  <text x="24" y="90" fill="#9096a8" font-weight="700">넣기 전 (5단계)</text>
+  <rect x="24" y="100" width="400" height="170" rx="8" fill="#1e2130" stroke="#3a3f55"/>
+  <text x="40" y="128" fill="#e7e9f0">1. 실패하는 시험을 쓴다</text><text x="320" y="128" fill="#3fb950">완료</text>
+  <text x="40" y="154" fill="#e7e9f0">2. 설정 값을 읽는다</text><text x="320" y="154" fill="#3fb950">완료</text>
+  <text x="40" y="180" fill="#e7e9f0">3. 설정 화면을 만든다</text><text x="320" y="180" fill="#58a6ff">확인 기다림</text>
+  <text x="40" y="206" fill="#e7e9f0">4. 속도 측정을 돌린다</text><text x="320" y="206" fill="#e3b341">진행 중</text>
+  <text x="40" y="232" fill="#e7e9f0">5. 수치를 맞춘다</text><text x="320" y="232" fill="#8b949e">대기</text>
+
+  <text x="436" y="190" fill="#ffe082" font-size="20">→</text>
+
+  <text x="476" y="90" fill="#7ee0a1" font-weight="700">2번 자리에 새 단계를 넣은 뒤 (6단계)</text>
+  <rect x="476" y="100" width="400" height="196" rx="8" fill="#1e2130" stroke="#3a3f55"/>
+  <text x="492" y="128" fill="#e7e9f0">1. 실패하는 시험을 쓴다</text><text x="772" y="128" fill="#3fb950">완료</text>
+  <rect x="484" y="138" width="384" height="24" rx="4" fill="#3a3210" stroke="#f57c00"/>
+  <text x="492" y="155" fill="#ffe082">2. 설정 값 저장 방식을 정한다</text><text x="772" y="155" fill="#8b949e">대기</text>
+  <text x="492" y="182" fill="#e7e9f0">3. 설정 값을 읽는다</text><text x="772" y="182" fill="#3fb950">완료</text>
+  <text x="492" y="208" fill="#e7e9f0">4. 설정 화면을 만든다</text><text x="772" y="208" fill="#58a6ff">확인 기다림</text>
+  <text x="492" y="234" fill="#e7e9f0">5. 속도 측정을 돌린다</text><text x="772" y="234" fill="#e3b341">진행 중</text>
+  <text x="492" y="260" fill="#e7e9f0">6. 수치를 맞춘다</text><text x="772" y="260" fill="#8b949e">대기</text>
+
+  <text x="24" y="326" fill="#e7e9f0">새 단계에는 표시가 없고, 앞에 보낸 표시는 한 칸씩 내려가 제 단계에 붙어 있음.</text>
+  <text x="24" y="346" fill="#9096a8">이름이 없는 옛 표시는 지금처럼 번호로 붙음.</text>
+</svg>
