@@ -53,7 +53,7 @@
 | 조립/choice | 조각을 받아 정해진 모양의 글을 만든다 — 줄 · 표 · 메시지 | 1 | [build-choice.md](build-choice.md) |
 | 조립/fanout | 조각을 받아 정해진 모양의 글을 만든다 — 줄 · 표 · 메시지 | 6 | [build-fanout.md](build-fanout.md) |
 | 조립/gate | 조각을 받아 정해진 모양의 글을 만든다 — 줄 · 표 · 메시지 | 2 | [build-gate.md](build-gate.md) |
-| 조립/gear | 조각을 받아 정해진 모양의 글을 만든다 — 줄 · 표 · 메시지 | 13 | [build-gear.md](build-gear.md) |
+| 조립/gear | 조각을 받아 정해진 모양의 글을 만든다 — 줄 · 표 · 메시지 | 14 | [build-gear.md](build-gear.md) |
 | 조립/help | 조각을 받아 정해진 모양의 글을 만든다 — 줄 · 표 · 메시지 | 1 | [build-help.md](build-help.md) |
 | 조립/install | 조각을 받아 정해진 모양의 글을 만든다 — 줄 · 표 · 메시지 | 2 | [build-install.md](build-install.md) |
 | 조립/lang | 조각을 받아 정해진 모양의 글을 만든다 — 줄 · 표 · 메시지 | 1 | [build-lang.md](build-lang.md) |
@@ -72,4 +72,4 @@
 | 변환 | 한 표기를 다른 표기로 바꾼다 — 경로 · 날짜 · 단위 · 인코딩 | 38 | [convert.md](convert.md) |
 | 지문 | 내용에서 짧은 식별값을 만든다 — 해시 · 키 · 이름 | 6 | [fingerprint.md](fingerprint.md) |
 
-전체 527개
+전체 528개

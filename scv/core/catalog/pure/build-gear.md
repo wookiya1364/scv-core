@@ -1,6 +1,6 @@
 # 조립/gear — 조각을 받아 정해진 모양의 글을 만든다 — 줄 · 표 · 메시지
 
-> 생성물 — 원본은 각 함수 위 주석(역할 · 종류 · 예). 13개.
+> 생성물 — 원본은 각 함수 위 주석(역할 · 종류 · 예). 14개.
 
 ### scv_gear_args_apply
 - 역할: 톱니가 선언한 인자 줄들에 덮는 값을 얹는다 — 선언한 이름만 남고, 덮는 묶음에 있으면 그 값, 없으면 기본값
@@ -23,6 +23,15 @@
 - 예: `"os=mac" "" $'os\t돌릴 곳: mac · linux' "none" → $'arg\tos\tmac\topen\t돌릴 곳: mac · linux'`
 - 예: `"" "" "" "none" → ""`
 - 예: `"" "" "" "text" → $'input\ttext'`
+
+### scv_gear_confirm_set
+- 역할: 기어 글의 맨 위 칸에서 confirm 줄을 원하는 상태로 맞춘 글을 낸다 — none 이면 flow 줄 바로 아래에 confirm: none 한 줄만 두고, ask 이면 confirm 줄을 모두 뺀다. 이미 그 상태면 글 그대로, confirm 줄 밖은 한 글자도 바꾸지 않는다
+- 위치: scripts/lib/gear.sh · @pure · sh
+- 예: `$'flow: a | b\ndoes: x' none → $'flow: a | b\nconfirm: none\ndoes: x'`
+- 예: `$'flow: a | b\nconfirm: none\ndoes: x' ask → $'flow: a | b\ndoes: x'`
+- 예: `$'flow: a | b\nconfirm: off\ndoes: x' none → $'flow: a | b\nconfirm: none\ndoes: x'`
+- 예: `$'flow: a | b\nconfirm: none\ndoes: x' none → $'flow: a | b\nconfirm: none\ndoes: x'`
+- 예: `$'flow: a | b\ndoes: x\n\nconfirm: none' ask → $'flow: a | b\ndoes: x\n\nconfirm: none'`
 
 ### scv_gear_confirm_text
 - 역할: 밖으로 나가는 톱니 앞에서 낼 글을 만든다 — 확인 표(표:단계) · 단계 · 묻는 방법(질문 끝의 표와 두 보기) · 이어가는 명령 · 그 톱니가 돌릴 글
