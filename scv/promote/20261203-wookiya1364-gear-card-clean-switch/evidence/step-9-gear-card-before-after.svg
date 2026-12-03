@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1180 640" font-family="-apple-system, 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif" font-size="13">
+  <rect width="1180" height="640" fill="#171922"/>
+  <text x="24" y="34" fill="#ffffff" font-size="18" font-weight="700">SCV 창의 기어 칸 — 고치기 전과 뒤</text>
+  <text x="24" y="56" fill="#9096a8">뒤쪽 세 칸은 시험 틀에서 그린 줄과 단추를 옮긴 것 — 실제 앱 화면이 아님. 주황 테두리는 새 줄을 가리키려고 그림</text>
+
+  <!-- before -->
+  <text x="24" y="92" fill="#f0a3a3" font-weight="700">전 — 펼친 기어</text>
+  <rect x="24" y="102" width="540" height="232" rx="8" fill="#1e2130" stroke="#3a3f55"/>
+  <text x="40" y="128" fill="#e7e9f0">▾ 지금 작업 폴더를 서버에 올림 · 확인 없이</text>
+  <rect x="496" y="112" width="52" height="24" rx="5" fill="#2b3046" stroke="#4a5070"/><text x="509" y="129" fill="#e7e9f0">실행</text>
+  <text x="56" y="154" fill="#e7e9f0">지금 작업 폴더를 서버에 올림 — 빌드 · 교체 · 확인</text>
+  <text x="56" y="178" fill="#9096a8">○ build  ────  ○ swap  ────  ○ check-url</text>
+  <g fill="#8b6f6f">
+    <text x="56" y="204">이름 deploy-site · 받는 값 → 돌려주는 값: 없음 → url</text>
+    <text x="56" y="226">정할 값 없음</text>
+    <text x="56" y="248">이럴 때: 올려 · 배포</text>
+    <text x="56" y="270">밖으로 나감 — 확인 없이 돎(기어 글의 confirm: none)</text>
+  </g>
+  <line x1="50" y1="192" x2="50" y2="276" stroke="#f85149" stroke-width="2"/>
+  <text x="372" y="226" fill="#f85149" font-size="12">← 없앨 줄 넷</text>
+  <text x="494" y="250" fill="#f85149">지우기</text>
+  <text x="400" y="270" fill="#f85149" font-size="12">↑ 아래 구석</text>
+  <rect x="56" y="290" width="140" height="26" rx="5" fill="#2b3046" stroke="#4a5070"/><text x="68" y="308" fill="#9096a8">Claude 에게 시키기</text>
+
+  <!-- after: asks -->
+  <text x="616" y="92" fill="#7ee0a1" font-weight="700">뒤 ① — 묻는 기어</text>
+  <rect x="616" y="102" width="540" height="170" rx="8" fill="#1e2130" stroke="#3a3f55"/>
+  <text x="632" y="128" fill="#e7e9f0">▾ 지금 작업 폴더를 서버에 올림</text>
+  <rect x="1088" y="112" width="52" height="24" rx="5" fill="#2b3046" stroke="#4a5070"/><text x="1101" y="129" fill="#e7e9f0">실행</text>
+  <rect x="640" y="140" width="508" height="30" rx="5" fill="#3a3210" stroke="#f57c00"/>
+  <text x="648" y="160" fill="#ffe082">밖으로 나갈 때 물어보기  켬</text>
+  <rect x="826" y="143" width="48" height="24" rx="5" fill="#2b3046" stroke="#4a5070"/><text x="838" y="160" fill="#e7e9f0">끄기</text>
+  <text x="1094" y="160" fill="#f85149">지우기</text>
+  <text x="648" y="194" fill="#e7e9f0">지금 작업 폴더를 서버에 올림 — 빌드 · 교체 · 확인</text>
+  <text x="648" y="218" fill="#9096a8">○ build  ────  ○ swap  ────  ○ check-url</text>
+  <rect x="648" y="232" width="140" height="26" rx="5" fill="#2b3046" stroke="#4a5070"/><text x="660" y="250" fill="#9096a8">Claude 에게 시키기</text>
+
+  <!-- after: does not ask -->
+  <text x="616" y="306" fill="#7ee0a1" font-weight="700">뒤 ② — 묻지 않는 기어 (끄기를 누른 뒤)</text>
+  <rect x="616" y="316" width="540" height="170" rx="8" fill="#1e2130" stroke="#3a3f55"/>
+  <text x="632" y="342" fill="#e7e9f0">▾ 지금 작업 폴더를 서버에 올림</text><text x="838" y="342" fill="#ffe082">· 묻지 않음</text>
+  <rect x="1088" y="326" width="52" height="24" rx="5" fill="#2b3046" stroke="#4a5070"/><text x="1101" y="343" fill="#e7e9f0">실행</text>
+  <rect x="640" y="354" width="508" height="30" rx="5" fill="#3a3210" stroke="#f57c00"/>
+  <text x="648" y="374" fill="#ffe082">밖으로 나갈 때 물어보기  끔</text>
+  <rect x="826" y="357" width="48" height="24" rx="5" fill="#2b3046" stroke="#4a5070"/><text x="838" y="374" fill="#e7e9f0">켜기</text>
+  <text x="1094" y="374" fill="#f85149">지우기</text>
+  <text x="648" y="408" fill="#e7e9f0">지금 작업 폴더를 서버에 올림 — 빌드 · 교체 · 확인</text>
+  <text x="648" y="432" fill="#9096a8">○ build  ────  ○ swap  ────  ○ check-url</text>
+  <rect x="648" y="446" width="140" height="26" rx="5" fill="#2b3046" stroke="#4a5070"/><text x="660" y="464" fill="#9096a8">Claude 에게 시키기</text>
+
+  <!-- after: running -->
+  <text x="24" y="368" fill="#7ee0a1" font-weight="700">뒤 ③ — 같은 기어가 도는 중</text>
+  <rect x="24" y="378" width="540" height="150" rx="8" fill="#1e2130" stroke="#3a3f55"/>
+  <text x="40" y="404" fill="#e7e9f0">▾ 지금 작업 폴더를 서버에 올림 · 돌리는 중</text><text x="330" y="404" fill="#ffe082">· 묻지 않음</text>
+  <text x="56" y="430" fill="#e7e9f0">지금 작업 폴더를 서버에 올림 — 빌드 · 교체 · 확인</text>
+  <text x="56" y="454" fill="#9096a8"><tspan fill="#3fb950">● build</tspan>  ────  <tspan fill="#e3b341">◉ swap</tspan>  ────  ○ check-url</text>
+  <text x="56" y="478" fill="#e3b341">지금: 2/3 swap — 서버의 판을 바꾼다</text>
+  <rect x="56" y="490" width="52" height="26" rx="5" fill="#2b3046" stroke="#4a5070"/><text x="68" y="508" fill="#e7e9f0">멈춤</text>
+  <text x="124" y="508" fill="#9096a8" font-size="12">스위치 · 지우기 줄 없음 · "표시: …" 줄과 "│ GEAR_NO_CONFIRM …" 줄 없음</text>
+
+  <!-- legend -->
+  <rect x="24" y="552" width="1132" height="68" rx="8" fill="#1b1e2b" stroke="#3a3f55"/>
+  <text x="40" y="576" fill="#ffffff" font-weight="700">바뀐 것 셋</text>
+  <text x="40" y="600" fill="#e7e9f0">① 묻기 설정을 단추로 켜고 끔   ② 정보 줄 넷을 없앰   ③ 스위치와 지우기를 이름 줄 바로 아래 한 줄로 옮김 · 꼬리표는 "확인 없이" → "묻지 않음"</text>
+</svg>

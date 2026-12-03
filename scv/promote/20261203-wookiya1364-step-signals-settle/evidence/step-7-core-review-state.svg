@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 360" font-family="-apple-system, 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif">
+  <rect width="760" height="360" fill="#171922"/>
+  <text x="24" y="36" fill="#ffffff" font-size="18" font-weight="700">본체 — 단계의 새 상태 "확인 기다림" (7단계)</text>
+  <text x="24" y="60" fill="#9096a8" font-size="13">2026-12-03 11:07 KST · 작업 자리에서 두 셸(bash 5 · bash 3)로 돌린 결과</text>
+
+  <g font-size="13">
+    <rect x="24" y="80" width="170" height="64" rx="8" fill="#1e2130" stroke="#3a3f55"/>
+    <text x="40" y="106" fill="#e7e9f0" font-weight="700">doing</text><text x="40" y="128" fill="#9096a8">시작</text>
+    <rect x="206" y="80" width="170" height="64" rx="8" fill="#1e2130" stroke="#3a3f55"/>
+    <text x="222" y="106" fill="#e7e9f0" font-weight="700">done</text><text x="222" y="128" fill="#9096a8">끝</text>
+    <rect x="388" y="80" width="170" height="64" rx="8" fill="#1e2130" stroke="#3a3f55"/>
+    <text x="404" y="106" fill="#e7e9f0" font-weight="700">blocked</text><text x="404" y="128" fill="#9096a8">막힘</text>
+    <rect x="570" y="80" width="166" height="64" rx="8" fill="#3a3210" stroke="#f57c00" stroke-width="2"/>
+    <text x="586" y="106" fill="#ffe082" font-weight="700">review (새로)</text><text x="586" y="128" fill="#ffe082">확인 기다림</text>
+  </g>
+
+  <text x="24" y="178" fill="#ffffff" font-size="14" font-weight="700">계획에 적히는 줄</text>
+  <text x="24" y="202" fill="#e7e9f0" font-size="13" font-family="Menlo, monospace">- **12-03 진행** — 4단계 확인 기다림: 화면은 사람이 봐야 함</text>
+
+  <text x="24" y="238" fill="#ffffff" font-size="14" font-weight="700">규칙</text>
+  <text x="24" y="262" fill="#e7e9f0" font-size="13">일을 멈추지 않고 다음 단계로 감. 일하는 중에 사람에게 묻지 않음.</text>
+  <text x="24" y="284" fill="#e7e9f0" font-size="13">계획의 끝 질문에서 한 번에 정리함 — 확인됨 → 끝, 고칠 것 있음 → 다시 시작.</text>
+
+  <text x="24" y="318" fill="#7ee0a1" font-size="13">✓ 진행 기록 명령 시험 T10 · 단계 줄 시험 T10 · 규칙 글 검사 21개 — 두 셸 모두 종료 코드 0</text>
+  <text x="24" y="342" fill="#9096a8" font-size="12">아직 안 한 것: 대시보드가 이 줄을 읽는 일(구현 중) · 본체 시험 전체(GitHub 에서 돎)</text>
+</svg>

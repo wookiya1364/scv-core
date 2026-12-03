@@ -1,0 +1,1406 @@
+<!DOCTYPE html>
+<html lang="ko"><head>
+
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Architecture — 단계 신호가 열린 채 남지 않는다</title>
+<style>
+/* Dark only — the light token set and its toggle were removed:
+   FE 프로젝트의 다크-기본+라이트-오버라이드 관례와 동일한 모양(속성 하나만 바뀌면
+   전체가 재테마된다). head 맨 앞 인라인 스크립트가 pre-paint 로 저장된 선택을 적용해
+   깜빡임(FOUC)이 없다. */
+/* Dark only. Ported from the owner's DesignSystem .dark block (shadcn oklch ->
+   sRGB, every neutral at chroma 0). The blue-cast greys this replaces
+   (#171922 / #1d2029 / #2c3040 / #9096a8) were the single loudest reason the
+   two decks read as different systems.
+
+   Contrast figures are WCAG 2.x, measured against the surface named. */
+:root{
+  /* surfaces */
+  --bg:#0a0a0a;                  /* the one ground */
+  --panel:#171717;               /* cards, aside, code */
+  --surface-2:#121212;           /* zebra rows, quiet fills */
+  --surface-3:#151515;           /* table head, code block */
+
+  /* text */
+  --fg:#fafafa;                  /* 18.97:1 on --bg */
+  --fg-body:#e2e2e2;             /* 15.28:1 on --bg  · body copy */
+  --fg-soft:#d6d6d6;             /* 13.62:1 on --bg  · text inside a tinted card */
+  --muted-foreground:#a1a1a1;    /*  7.66:1 on --bg  · 6.94:1 on --panel */
+
+  /* lines — alpha so ONE value composites correctly over bg and panel alike */
+  --border:rgba(255,255,255,.10);
+  --border-strong:#707070;       /* load-bearing rules. Measured where it actually
+                                    sits, not on --bg: 3.62:1 on --panel (node
+                                    fill), 3.69:1 on --surface-3 (figure ground),
+                                    5.87:1 on --bg. #4d4d4d cleared 3:1 against
+                                    --bg alone and failed at 2.12:1 on a node. */
+  --ring:#737373;                /*  4.18:1 on --bg */
+
+  /* brand — the owner's rose, kept for a public product on their say-so.
+     TWO values, because one cannot do both jobs: oklch(.455 .188 13.697)
+     = #a50036 measures 2.50:1 as text on --bg and is unreadable. The text
+     value is the same hue lifted in lightness only. */
+  --primary:#a50036;             /* fill · white on it 7.58:1 */
+  --primary-text:#fc7184;        /* text · 7.39:1 on --bg · 6.69:1 on --panel */
+  --on-primary:#fafafa;          /* 7.58:1 on the --primary plate */
+
+  /* status */
+  --good:#4bd39a;                /*  9.53:1 on --bg */
+  --warn:#e3b153;                /*  9.18:1 on --bg */
+  --danger:#f4837f;              /*  7.22:1 on --bg */
+  --on-warn:#241a06;             /*  8.72:1 on the --warn plate */
+}
+*{box-sizing:border-box}
+/* One scroll region, and only one. The app shell owns the scrolling; the document
+   behind it must never scroll too. Without this the page picks up a second scrollbar
+   whenever the shell ends up a few pixels taller than the viewport (100svh vs 100%
+   rounding is enough), and the reader gets two bars with no way to tell which one the
+   wheel will move. Print restores normal flow below. */
+html,body{height:100%;overflow:hidden;overscroll-behavior:none}
+html{scroll-behavior:smooth}
+body{margin:0;font:16px/1.7 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Noto Sans KR",sans-serif;color:var(--fg);background:var(--bg)}
+/* Controls do not inherit the document font — a UA default applies unless asked.
+   Six controls below set font-size alone or an invalid `font:` shorthand, and
+   all of them rendered in 13.333px/400/Arial. This one line is what makes the
+   per-control rules that follow actually reach the element. */
+button,input,select,textarea{font:inherit;color:inherit}
+/* 문서 = 스크롤되는 본문(좌) + 상시 원문 마크다운 패널(우, sticky) — 이게 scv:deck 의
+   정체성이다: 렌더링과 원문이 늘 같은 화면에 나란히 있어야 서로 어긋나지 않았다는 게
+   보장된다. 인쇄 시에는 패널을 접고 본문 뒤에 원문을 부록으로 붙인다(.print-source). */
+/* Three rows over the viewport: header, content, footer. The header and the
+   footer are chrome and must not scroll away with the text — before this they
+   lived inside .wrap and pushed 268px of nav in front of the first sentence. */
+.shell{display:grid;grid-template-rows:auto 1fr auto;height:100svh;overflow:hidden}
+.shell-mid{display:flex;min-height:0;overflow:hidden}
+/* A container so a figure can measure the READING area and break out of the
+   840px text column. 100vw would count the source panel too and push the
+   diagram under it. */
+.scroll-main{flex:1;min-width:0;overflow-y:auto;container-type:inline-size}
+.wrap{--doc-pad:clamp(20px,5vw,56px);max-width:840px;margin:0 auto;min-height:100%;padding:0 var(--doc-pad) 96px}
+header.doc{display:flex;align-items:center;gap:16px;min-width:0;background:var(--bg);border-bottom:1px solid var(--border);padding:11px 20px}
+header.doc h1{font-size:15px;font-weight:600;margin:0;flex-shrink:0;max-width:34ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--fg)}
+.header-actions{display:flex;align-items:center;gap:8px;flex-shrink:0}
+.panel-toggle{flex-shrink:0;font-weight:600;font-size:12px;line-height:1;color:var(--muted-foreground);background:var(--panel);border:1px solid var(--border);border-radius:7px;padding:7px 11px;cursor:pointer}
+.panel-toggle:hover{background:var(--border);color:var(--fg)}
+.panel-toggle .kbd{opacity:.55;margin-left:4px}
+.source-panel{position:relative;width:min(440px,38vw);flex-shrink:0;border-left:1px solid var(--border);background:var(--panel);display:flex;flex-direction:column}
+.source-panel.closed{display:none}
+.panel-resize-handle{position:absolute;left:0;top:0;bottom:0;width:7px;margin-left:-4px;cursor:col-resize;z-index:6}
+.panel-resize-handle:hover{background:rgba(127,137,160,.25)}
+.panel-head{display:flex;align-items:center;justify-content:space-between;padding:13px 16px;border-bottom:1px solid var(--border);flex-shrink:0}
+.panel-title{font-size:12px;color:var(--muted-foreground);font-weight:700;letter-spacing:.02em}
+.panel-close{border:none;background:none;color:var(--muted-foreground);cursor:pointer;font-size:14px;padding:2px 7px;border-radius:5px;line-height:1.4}
+.panel-close:hover{background:var(--border);color:var(--fg)}
+.panel-tabs{display:flex;gap:2px;padding:9px 12px 0;border-bottom:1px solid var(--border);flex-shrink:0;overflow-x:auto}
+.panel-tab{font-weight:600;font-size:12px;line-height:1;color:var(--muted-foreground);padding:7px 10px;border:none;background:none;border-bottom:2px solid transparent;cursor:pointer;white-space:nowrap}
+.panel-tab.active{color:var(--fg);border-bottom-color:var(--primary)}
+.panel-body{flex:1;overflow-y:auto;padding:14px}
+.panel-body .src-doc{display:none;margin:0}
+.panel-body .src-doc.active{display:block}
+.print-source{display:none}
+/* 목차(nav.toc) 는 인쇄본 전용(펼친 전체 문서엔 목차가 자연스럽다). 화면에서는
+   deck-nav(아래) 가 같은 역할을 대신한다 — 페이지 번호 pill + 클릭 이동. */
+@media screen{nav.toc{display:none}}
+nav.toc{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:14px 18px;margin:26px 0}
+nav.toc h3{margin:0 0 8px;font-size:12px;letter-spacing:.04em;color:var(--muted-foreground);text-transform:uppercase}
+nav.toc ol{margin:0;padding-left:20px;columns:2;gap:24px}
+nav.toc a{color:var(--fg);text-decoration:none}
+nav.toc a:hover{color:var(--primary);text-decoration:underline}
+section{padding:22px 0;border-top:1px solid var(--border)}
+section:first-of-type{border-top:none}
+/* 페이지 넘김(화면 전용) — 한 번에 한 섹션만. 인쇄 시엔 전부 펼쳐서 보여준다. */
+@media screen{.slide-page{display:none}.slide-page.active{display:block}}
+/* One scrolling row, never wrapped. The reference sets flex-wrap AND
+   overflow-x-auto together; flex-wrap wins, and fed 19 labels its own header
+   grows to three rows. nowrap is the one place this deliberately differs. */
+.deck-nav{display:flex;flex-wrap:nowrap;gap:4px;margin:0;flex:1;min-width:0;overflow-x:auto;scrollbar-width:thin}
+.deck-nav::-webkit-scrollbar{height:6px}
+.deck-nav::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+.deck-nav-item{font-weight:400;font-size:12px;line-height:16px;color:var(--muted-foreground);background:none;border:none;border-radius:4px;padding:4px 8px;cursor:pointer;white-space:nowrap}
+.deck-nav-item:hover{color:var(--fg)}
+.deck-nav-item.active{background:var(--primary-text);color:var(--bg);font-weight:500}
+.deck-footer{display:flex;align-items:center;justify-content:space-between;gap:14px;margin:0;padding:11px 20px;border-top:1px solid var(--border);background:var(--bg)}
+.deck-arrow{font-weight:600;font-size:13px;line-height:1;color:var(--fg);background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:9px 16px;cursor:pointer}
+.deck-arrow:disabled{opacity:.35;cursor:default}
+.deck-arrow:not(:disabled):hover{background:var(--panel)}
+.deck-dots{display:flex;align-items:center;gap:6px}
+.deck-dot{width:8px;height:8px;border-radius:999px;background:var(--border);border:none;cursor:pointer;padding:0}
+.deck-dot.active{background:var(--primary);width:20px;border-radius:5px}
+.deck-counter{font-size:12px;color:var(--muted-foreground);min-width:52px;text-align:center}
+mark.src-hl{background:color-mix(in srgb,var(--warn) 20%,transparent);color:var(--fg);border-left:2px solid var(--warn);border-radius:0;padding:0 2px}
+h2{font-size:32px;line-height:1.15;letter-spacing:-.02em;margin:.1em 0 .5em;font-weight:700;color:var(--fg)}
+h4{margin:1.1em 0 .35em;font-size:17px;font-weight:600;color:var(--fg)}
+.subhead{font-size:20px;font-weight:600;margin:1.4em 0 .4em;color:var(--fg)}
+.kicker{font-size:14px;font-weight:600;letter-spacing:.02em;color:var(--primary-text);margin-bottom:6px}
+.sub{font-size:18px;line-height:1.55;color:var(--muted-foreground);margin:-.1em 0 1.3em;max-width:62ch}
+p{margin:.65em 0;font-size:15px;line-height:1.625;color:var(--fg-body)}
+ul{margin:.6em 0;padding-left:0;list-style:none}
+ol{margin:.6em 0;padding-left:22px}
+li{margin:0;font-size:15px;line-height:1.625;color:var(--fg-body)}
+ul>li{position:relative;padding-left:18px;margin:8px 0}
+ul>li::before{content:"";position:absolute;left:0;top:.62em;width:6px;height:6px;border-radius:50%;background:color-mix(in srgb,var(--primary-text) 70%,transparent)}
+ol>li{margin:8px 0}
+.tw{overflow-x:auto;margin:.8em 0}
+table{border-collapse:collapse;width:100%;font-size:14px;border:1px solid var(--border);border-radius:10px;overflow:hidden}
+th,td{border:none;border-bottom:1px solid var(--border);padding:10px 14px;text-align:left;vertical-align:top;color:var(--fg-body)}
+tbody tr:last-child td{border-bottom:none}
+thead th{background:var(--surface-3);font-weight:600;font-size:12px;letter-spacing:.02em;color:var(--muted-foreground)}
+table.kv th{background:none;width:30%;white-space:nowrap;font-weight:500;color:var(--muted-foreground)}
+.kpi{display:flex;flex-wrap:wrap;gap:12px;margin:.8em 0}
+.kpi-card{flex:1 1 160px;border:1px solid var(--border);border-radius:10px;padding:12px 14px;background:var(--panel)}
+.kpi-label{font-size:13px;color:var(--muted-foreground);margin-bottom:6px}
+.kpi-nums{display:flex;align-items:center;gap:8px;font-weight:700}
+.kpi-nums .base{color:var(--muted-foreground)}
+.kpi-nums .arrow{color:var(--primary)}
+.kpi-nums .target{color:var(--good)}
+.goals{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:.8em 0}
+.goal-col{border:1px solid var(--border);border-radius:10px;padding:10px 14px}
+.goal-col.g{border-left:4px solid var(--good)}
+.goal-col.ng{border-left:4px solid var(--danger)}
+pre.code{background:var(--surface-3);color:var(--fg-body);border-radius:10px;padding:14px 16px;overflow-x:auto;font:13px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;margin:.8em 0}
+/* mermaid 는 항상 라이트 카드에 그린다(테마 무관, pre.code 가 항상 다크인 것과 대칭) —
+   mermaid 렌더 테마를 다크로 다시 그리려면 이미 SVG 로 처리된 노드를 되돌려야 해서
+   토글마다 재처리가 필요해진다. 대신 다이어그램 카드 자체를 고정 라이트로 둬서
+   토글과 무관하게 항상 선명하게 읽힌다. */
+/* A figure, not a paragraph. The SVG now carries its natural width, so the
+   frame scrolls instead of shrinking it — a 1437px graph squeezed into an
+   840px column rendered its 16px labels at 7.7px, which was the single worst
+   readability defect in the deck. */
+/* Full bleed: the figure uses the whole reading area, not the 840px measure the
+   prose wants. A 1388px graph inside an 840px column left ~215px of dead gutter
+   on each side AND a scrollbar — the worst of both. */
+pre.mermaid{background:var(--surface-3);border:1px solid var(--border-strong);border-radius:10px;padding:14px;margin:1.1em 0;overflow-x:auto;text-align:left}
+@supports (width:100cqw){
+  pre.mermaid{
+    /* A 16px gutter, not the prose gutter. Text wants a comfortable measure; a
+       figure wants the glass. With the source panel open — which is the deck's
+       whole point and stays open — every pixel of the reading area counts. */
+    --bleed:calc(100cqw - 32px);
+    width:var(--bleed);
+    max-width:var(--bleed);
+    margin-inline:calc((100% - var(--bleed)) / 2);
+  }
+}
+/* Fit the frame when there is room; below 900px stop shrinking and scroll
+   instead. Scaling all the way down is what made 16px labels render at 7.7px,
+   and a scrollbar is better than text nobody can read. */
+pre.mermaid svg{max-width:100%;min-width:900px;height:auto}
+/* The diagram lives in a <pre>, whose UA default is white-space:pre, and that
+   inherits into every label. Mermaid sizes an edge label's box for TWO wrapped
+   lines (200x48.75) and the text then refused to wrap, so anything past 200px
+   was clipped mid-word — "BASE_REF, HEAD_REF, PR_TITLE" measured 230px of text
+   in a 200px box. Labels are prose, not preformatted text. */
+pre.mermaid foreignObject,pre.mermaid foreignObject *{white-space:normal}
+/* On a narrow window there is nothing to floor — let it fit rather than force
+   a scrollbar the reader cannot escape. */
+@media (max-width:900px){pre.mermaid svg{min-width:0}}
+pre.mermaid.mermaid-fallback{text-align:left;white-space:pre;overflow-x:auto;background:#0f1320;color:#e6e9f0;font:13px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;padding:30px 16px 14px;position:relative}
+pre.mermaid.mermaid-fallback::before{content:"\29c9 \b2e4\c774\c5b4\adf8\b7a8 \c6d0\bcf8 (\c624\d504\b77c\c778 \b610\b294 CDN \bbf8\b85c\b4dc)";position:absolute;top:8px;left:16px;font:600 11px/1 -apple-system,sans-serif;color:var(--muted-foreground)}
+/* A tinted card, not a left rule — the reference's Callout. color-mix keeps one
+   hue per tone instead of a second hand-picked hex for the fill. */
+.callout{border:1px solid var(--border);border-radius:10px;padding:14px 16px;margin:1em 0;background:var(--panel)}
+.callout-title{font-weight:600;font-size:16px;margin-bottom:4px;color:var(--fg)}
+.callout p,.callout li{font-size:14px;color:var(--fg-soft)}
+.callout.info{border-color:color-mix(in srgb,var(--primary-text) 30%,transparent);background:color-mix(in srgb,var(--primary-text) 10%,var(--bg))}
+.callout.good{border-color:color-mix(in srgb,var(--good) 30%,transparent);background:color-mix(in srgb,var(--good) 10%,var(--bg))}
+.callout.warn{border-color:color-mix(in srgb,var(--warn) 30%,transparent);background:color-mix(in srgb,var(--warn) 10%,var(--bg))}
+.callout.danger{border-color:color-mix(in srgb,var(--danger) 30%,transparent);background:color-mix(in srgb,var(--danger) 10%,var(--bg))}
+.callout.next{border-style:dashed;border-color:var(--border-strong);background:var(--surface-2)}
+.lint h2{color:var(--warn)}
+.lint-count{display:inline-block;background:var(--warn);color:var(--on-warn);border-radius:999px;font-size:12px;padding:1px 9px;vertical-align:middle}
+/* 화면목업(와이어프레임) 킷 — scv 자체 기본 스킨(2순위 폴백): DesignSystem 의 실제
+   다크 팔레트를 distill(무채색 표면 + 단일 로즈 악센트 + border-only depth + pill
+   배지, 글라스 없음 — DesignSystem 본체엔 글라스가 없다). 문서 자체의 라이트/다크
+   토글과는 독립적으로 항상 이 다크 스킨을 쓴다(--wf-* 로 스코프해 문서 테마 변수와
+   충돌하지 않음) — mermaid 카드를 항상 라이트로 고정하는 것과 같은 이유(재처리 없이
+   항상 또렷하게). 프로젝트 실제 토큰(1순위) 자동감지는 아직 없음 — 후속 작업.
+   버튼은 항상 disabled(정적 예시 그림이라 실제 인터랙션 없음). */
+.wf-screen{
+  margin:1em 0;
+  --wf-bg:#0a0a0b; --wf-fg:#fafafa; --wf-card:#1c1c1e; --wf-border:rgba(255,255,255,.1);
+  --wf-muted:#232326; --wf-muted-fg:#9a9a9f;
+  --wf-primary:#a53257; --wf-primary-fg:#fdf1f3;
+  --wf-success:#34d399; --wf-success-bg:rgba(16,185,129,.15); --wf-success-border:rgba(16,185,129,.4);
+  --wf-danger:#ef6b6b; --wf-danger-bg:rgba(239,107,107,.14);
+  --wf-info:#60a5fa; --wf-info-bg:rgba(96,165,250,.15);
+  --wf-warn:#e0ab48; --wf-warn-bg:rgba(224,171,72,.15);
+  --wf-radius:10px; --wf-radius-pill:999px;
+}
+/* 번호식 화면설계서 — the picture keeps the stage, the prose stands beside it.
+   Sidebar sits right of the picture on a wide screen and DROPS BELOW under 900px,
+   because squeezing the drawing to fit a column is exactly the regression that made
+   an earlier deck's diagram render at 0.483 scale (16px type → 7.7px). */
+.wf-speclayout{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,360px);gap:16px;align-items:start;margin:1em 0}
+.wf-speclayout > .wf-screen{margin:0;min-width:0}
+/* A spec sheet is a FIGURE, not prose: the 840px reading measure that suits paragraphs
+   starves the drawing and crams the detail list against it. Take the full glass, same
+   as a standalone diagram does — the picture gets the room, the detail panel sits at
+   the right edge. */
+@supports (width:100cqw){
+  .wf-speclayout{
+    --bleed:calc(100cqw - 32px);
+    width:var(--bleed);
+    max-width:var(--bleed);
+    margin-inline:calc((100% - var(--bleed)) / 2);
+  }
+}
+/* A diagram needs more room than a wireframe; with the bleed a full-size flowchart
+   fits beside the panel on a wide screen. Below that it stacks rather than shrink —
+   squeezing an 800px flowchart into a narrow column renders 16px labels at ~8px, the
+   regression that made an earlier deck unreadable. */
+@media (max-width:1200px){
+  .wf-speclayout-diagram{grid-template-columns:minmax(0,1fr)}
+  .wf-speclayout-diagram > .wf-spec{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px;align-items:start}
+}
+/* Undo the full-bleed above: that rule widens a STANDALONE diagram to the reading
+   glass, which inside a spec frame just bursts the frame (the picture then gets
+   cropped by wf-frame's overflow:hidden). In here the frame is the glass. */
+/* Keep the diagram card's own surface. Making it transparent put mermaid's
+   light-assuming palette (#eaeaea fills, #666 text) straight onto the dark frame, and a
+   sequence diagram's message text became unreadable — the deck draws diagrams on their
+   own card for exactly this reason (see the note above pre.mermaid). */
+.wf-screen pre.mermaid{margin:0;margin-inline:0;width:auto;max-width:100%;padding:10px;overflow-x:auto}
+.wf-screen pre.mermaid svg{min-width:0;max-width:100%;height:auto}
+@media (max-width:900px){.wf-speclayout,.wf-speclayout-diagram{grid-template-columns:minmax(0,1fr)}}
+@media print{.wf-speclayout,.wf-speclayout-diagram{grid-template-columns:minmax(0,1fr);break-inside:avoid}}
+/* Grid, not flex-wrap: in a narrow column the name TRUNCATES instead of shoving
+   PAGE CODE onto its own half-empty row (the identity strip must read as one line). */
+.wf-pagebar{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;align-items:stretch;margin-bottom:8px;border:1px solid var(--border-strong);border-radius:8px;overflow:hidden;font-size:12.5px}
+.wf-pagebar-key{padding:6px 10px;background:var(--surface-3);color:var(--muted-foreground);font-weight:700;font-size:11px;letter-spacing:.04em;white-space:nowrap;display:flex;align-items:center}
+.wf-pagebar-name{min-width:0;padding:6px 10px;background:var(--surface-2);color:var(--foreground);font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:flex;align-items:center}
+.wf-pagebar-code{padding:6px 10px;background:var(--surface-2);color:var(--foreground);font:12px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;white-space:nowrap;display:flex;align-items:center}
+.wf-marked{display:flex;align-items:flex-start;gap:8px}
+.wf-marked + .wf-marked{margin-top:2px}
+.wf-marked-body{flex:1;min-width:0}
+.wf-marker{flex-shrink:0;display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px;margin-top:3px;padding:0 5px;border-radius:999px;font:700 11.5px/1 ui-monospace,SFMono-Regular,Menlo,monospace}
+.wf-marker-fn{background:var(--wf-primary,#a53257);color:var(--wf-primary-fg,#fdf1f3)}
+.wf-marker-action{background:var(--wf-info,#60a5fa);color:#0a0a0b}
+.wf-spec{display:flex;flex-direction:column;gap:12px;min-width:0}
+.wf-spec-group{border:1px solid var(--border-strong);border-radius:10px;background:var(--surface-2);overflow:hidden}
+.wf-spec-title{padding:7px 12px;background:var(--surface-3);border-bottom:1px solid var(--border-strong);font-weight:700;font-size:12.5px;letter-spacing:.02em}
+.wf-spec-item{display:flex;align-items:flex-start;gap:8px;padding:9px 12px;border-top:1px solid var(--border)}
+.wf-spec-item:first-of-type{border-top:0}
+.wf-spec-badge{flex-shrink:0;display:inline-flex;align-items:center;justify-content:center;min-width:19px;height:19px;padding:0 5px;border-radius:999px;background:var(--surface-3);border:1px solid var(--border-strong);font:700 11px/1 ui-monospace,SFMono-Regular,Menlo,monospace}
+.wf-spec-item-act .wf-spec-badge{background:var(--wf-info,#60a5fa);color:#0a0a0b;border-color:transparent}
+.wf-spec-body{flex:1;min-width:0;font-size:12.5px;line-height:1.6}
+.wf-spec-name{font-weight:600;margin-bottom:2px}
+.wf-spec-notes{margin:0;padding-left:1.1em;color:var(--muted-foreground)}
+.wf-spec-notes li{margin:1px 0}
+.wf-spec-state{margin-left:4px;padding:1px 6px;border-radius:999px;border:1px solid var(--border-strong);font:700 10.5px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;white-space:nowrap}
+.wf-spec-state-added{background:#FFE082;border-color:#F57C00;color:#000}
+.wf-spec-state-changed{background:#90CAF9;border-color:#1565C0;color:#000}
+.wf-spec-state-removed{background:transparent;border-color:#EF9A9A;color:#EF9A9A;border-style:dashed}
+.wf-spec-state-reused{background:var(--surface-3);border-color:var(--border-strong);color:var(--muted-foreground)}
+.wf-spec-step{margin-left:6px;padding:1px 6px;border-radius:999px;background:var(--surface-3);border:1px solid var(--border-strong);color:var(--muted-foreground);font:600 10.5px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;white-space:nowrap}
+.wf-sub-title{margin:12px 0 6px;font-weight:700;font-size:12.5px;letter-spacing:.02em}
+/* "Called from" sits ABOVE the picture, so the first thing a backend reader learns is
+   which screen and which element reaches this endpoint. */
+.wf-screen > .wf-validations:first-of-type{margin-bottom:2px}
+.wf-diagram-label{margin:8px 0 2px;font-size:11.5px;color:var(--muted-foreground)}
+.wf-diagram-label:first-child{margin-top:0}
+/* Validation table — one row per rule, the numbers it touches in the first column so a
+   rule shared by several markers is traceable instead of scattered through prose. */
+.wf-validations{margin-top:2px}
+.wf-vtable{width:100%;border-collapse:collapse;font-size:12px;border:1px solid var(--border-strong);border-radius:8px;overflow:hidden;table-layout:auto}
+.wf-vtable th{padding:6px 9px;background:var(--surface-3);border-bottom:1px solid var(--border-strong);text-align:left;font-weight:700;white-space:nowrap}
+.wf-vtable td{padding:6px 9px;border-top:1px solid var(--border);vertical-align:top;line-height:1.55}
+.wf-vt-marker{width:1%;white-space:nowrap;font:700 11px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--muted-foreground)}
+/* State variants — a strip under the frame, never a third column: a third column would
+   squeeze the picture, which is the one thing this format exists to protect. */
+.wf-states-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px}
+.wf-state{min-width:0}
+.wf-state-label{display:flex;align-items:center;gap:5px;margin-bottom:4px;font-size:11.5px;color:var(--muted-foreground)}
+.wf-state-marker{display:inline-flex;align-items:center;justify-content:center;min-width:17px;height:17px;padding:0 4px;border-radius:999px;background:var(--surface-3);border:1px solid var(--border-strong);font:700 10px/1 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--foreground)}
+.wf-state-frame{border:1px solid var(--wf-border,var(--border-strong));border-radius:8px;background:var(--wf-bg,var(--surface-2));padding:9px 10px}
+.wf-chrome{display:flex;align-items:center;gap:7px;padding:9px 12px;border-bottom:1px solid var(--wf-border);background:var(--wf-card)}
+.wf-dot{width:12px;height:12px;border-radius:50%;flex-shrink:0;opacity:.7}
+.wf-dot-r{background:#fb2c36}.wf-dot-y{background:#fe9a00}.wf-dot-g{background:#00bc7d}
+.wf-url{margin-left:6px;padding:2px 8px;border-radius:5px;background:var(--wf-muted);color:var(--wf-muted-fg,var(--muted-foreground));font:12px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wf-frame{border:1px solid var(--wf-border);border-radius:calc(var(--wf-radius) + 4px);background:var(--wf-bg);color:var(--wf-fg);overflow:hidden}
+.wf-nav{display:flex;gap:2px;padding:0 16px;border-bottom:1px solid var(--wf-border);background:var(--wf-bg);flex-wrap:wrap}
+.wf-nav-item{font-size:13px;color:var(--wf-muted-fg);padding:12px 11px;border-bottom:2px solid transparent}
+.wf-nav-item.active{color:var(--wf-fg);font-weight:600;border-bottom-color:var(--wf-primary)}
+.wf-body{padding:20px}
+.wf-header{margin-bottom:0}
+.wf-header-title{font-size:16px;font-weight:600;color:var(--wf-fg)}
+.wf-header-sub{font-size:12.5px;color:var(--wf-muted-fg);margin-top:3px}
+.wf-toolbar{display:flex;gap:8px;margin:14px 0;flex-wrap:wrap}
+.wf-tabs{display:flex;gap:2px;margin-bottom:12px;border-bottom:1px solid var(--wf-border)}
+.wf-tab{font-size:12.5px;color:var(--wf-muted-fg);padding:7px 11px;border-bottom:2px solid transparent}
+.wf-tab.active{color:var(--wf-fg);font-weight:600;border-bottom-color:var(--wf-muted-fg)}
+.wf-btn{font-weight:500;font-size:12.5px;line-height:1;padding:8px 13px;border-radius:8px;border:1px solid transparent;background:var(--wf-muted);color:var(--wf-fg);cursor:default}
+.wf-btn-primary{background:var(--wf-primary);color:var(--wf-primary-fg)}
+.wf-btn-danger{background:var(--wf-danger-bg);color:var(--wf-danger)}
+.wf-input{display:inline-flex;align-items:center;font-size:12.5px;color:var(--wf-muted-fg);padding:8px 12px;border:1px solid var(--wf-border);border-radius:8px;background:var(--wf-card);min-width:120px}
+.wf-table{width:100%;border-collapse:collapse;font-size:12.5px;margin-top:4px}
+.wf-table th,.wf-table td{border-bottom:1px solid var(--wf-border);padding:9px 10px;text-align:left}
+.wf-table th{color:var(--wf-muted-fg);font-weight:500;font-size:11.5px;text-transform:uppercase;letter-spacing:.02em}
+.wf-badge{display:inline-flex;align-items:center;height:20px;border-radius:var(--wf-radius-pill);padding:0 9px;font-size:10.5px;font-weight:500;border:1px solid transparent}
+.wf-badge-muted{background:var(--wf-muted);color:var(--wf-muted-fg);border-color:var(--wf-border)}
+.wf-badge-info{background:var(--wf-info-bg);color:var(--wf-info);border-color:rgba(96,165,250,.35)}
+.wf-badge-good{background:var(--wf-success-bg);color:var(--wf-success);border-color:var(--wf-success-border)}
+.wf-badge-warn{background:var(--wf-warn-bg);color:var(--wf-warn);border-color:rgba(224,171,72,.35)}
+.wf-badge-danger{background:var(--wf-danger-bg);color:var(--wf-danger);border-color:rgba(239,107,107,.35)}
+.wf-card{border-radius:var(--wf-radius);border:1px solid var(--wf-border);padding:14px 16px;margin-bottom:10px;background:var(--wf-card)}
+.wf-card-title{font-size:13px;font-weight:600;color:var(--wf-fg);margin-bottom:8px}
+.wf-list{list-style:none;margin:0;padding:0}
+.wf-list li{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--wf-border);font-size:12.5px;color:var(--wf-fg)}
+.wf-list li:last-child{border-bottom:none}
+.wf-form{display:flex;flex-direction:column;gap:8px}
+.wf-field{display:flex;flex-direction:column;gap:3px;font-size:11.5px;color:var(--wf-muted-fg)}
+.wf-text{font-size:12.5px;color:var(--wf-fg);margin:.3em 0}
+@media (max-width:900px){.source-panel{width:min(360px,44vw)}}
+@media (max-width:640px){.goals{grid-template-columns:1fr}nav.toc ol{columns:1}.shell{flex-direction:column;height:auto;overflow:visible}.scroll-main{overflow:visible}.source-panel{width:100%;height:60vh}}
+/* Paper is the one place the light values live. This is not a second theme the
+   reader can choose — @media print is unreachable on screen, persists nothing,
+   and shows no control. The screen deck stays dark only.
+   It has to redeclare the TOKENS, not just body: the old block set
+   background:#fff on body while every surface below it kept painting from
+   --bg, so the PDF was 20 pages of dark slabs on a white sheet. */
+@media print{
+  /* The single-scroll-region clamp is a SCREEN concern — on paper the document must
+     flow normally, or everything past the first page is clipped away. */
+  html,body{height:auto;overflow:visible}
+  :root{
+    --bg:#ffffff; --panel:#f6f7f8; --surface-2:#fafafa; --surface-3:#f4f4f5;
+    --fg:#111418;                /* 17.74:1 on white */
+    --fg-body:#1c1f24;           /* 15.42:1 */
+    --fg-soft:#33373d;           /* 10.87:1 */
+    --muted-foreground:#565d6b;  /*  6.45:1 */
+    --border:rgba(0,0,0,.14); --border-strong:#8a8f98; --ring:#8a8f98;
+    --primary:#a50036;           /* the brand fill survives; white on it 7.58:1 */
+    --primary-text:#8f0030;      /*  8.75:1 on white — the light form of the rose */
+    --on-primary:#ffffff;
+    --good:#0f7a4d;              /*  5.24:1 */
+    --warn:#8a6100;              /*  5.40:1 */
+    --danger:#b32d1f;            /*  6.18:1 */
+    --on-warn:#fdf6e6;
+    --wf-bg:#ffffff; --wf-fg:#111418; --wf-card:#f6f6f7;
+    --wf-border:rgba(0,0,0,.16); --wf-muted:#f0f0f1; --wf-muted-fg:#565d6b;
+  }
+  @page{size:A4;margin:14mm 12mm}
+  body{background:#fff;display:block;height:auto}
+  .shell{display:block;height:auto;overflow:visible}
+  .shell-mid{display:block;overflow:visible}
+  .scroll-main{overflow:visible;height:auto}
+  .wrap{box-shadow:none;max-width:none;padding:0}
+  header.doc{position:static;border-bottom:1px solid var(--border);padding:0 0 8px}
+  .panel-toggle,.source-panel,.deck-nav,.deck-footer{display:none}
+  nav.toc{display:block;break-inside:avoid}
+  /* break-inside:avoid on a 3000px section dumps most of a page. Keep headings
+     with what follows and protect only the things that must not split. */
+  h2,h3,h4,.subhead{break-after:avoid}
+  figure,table,pre.code,.callout,.wf-screen{break-inside:avoid}
+  /* Paper cannot scroll, so a wide graph gets its own landscape sheet. */
+  @page dg{size:A4 landscape;margin:12mm}
+  pre.mermaid{page:dg;overflow:visible;break-inside:avoid;max-height:180mm}
+  pre.mermaid svg{max-width:100%;height:auto}
+  .print-source{display:block;break-before:page}
+  .print-source h3{margin-top:1.6em;font-size:14px}
+}
+</style>
+<style id="scv-mermaid-contrast">
+/* Diagram palette. static-mermaid.mjs strips the id-scoped rules, the
+   !important flags and the inline colour attributes first, so plain specificity
+   is enough here — before that, an author rule at (1,3,1) with !important still
+   lost to style="fill:#FFE082 !important" on a classDef node. */
+pre.mermaid .flowchart-link,pre.mermaid .edgePath .path,pre.mermaid path.flowchart-link{stroke:var(--fg-body);stroke-width:1.6px;fill:none}
+pre.mermaid .marker,pre.mermaid marker path,pre.mermaid .arrowMarkerPath{fill:var(--fg-body);stroke:var(--fg-body)}
+pre.mermaid .node rect,pre.mermaid .node circle,pre.mermaid .node polygon,pre.mermaid .node path{fill:var(--panel);stroke:var(--border-strong);stroke-width:1.2px}
+pre.mermaid .nodeLabel,pre.mermaid .nodeLabel p,pre.mermaid .label,pre.mermaid text{fill:var(--fg);color:var(--fg)}
+pre.mermaid .edgeLabel,pre.mermaid .edgeLabel p{background-color:var(--surface-3);color:var(--fg-body)}
+pre.mermaid .edgeLabel rect,pre.mermaid .labelBkg{fill:var(--surface-3);opacity:1}
+pre.mermaid .cluster rect{fill:var(--surface-2);stroke:var(--border-strong)}
+pre.mermaid .cluster text,pre.mermaid .cluster .nodeLabel{fill:var(--muted-foreground);color:var(--muted-foreground)}
+/* The two semantic highlights the protocol sanctions. Any other per-node colour
+   is stripped, so these are the only ones that survive — deck.md says so. */
+pre.mermaid .node.new rect,pre.mermaid g.new rect{fill:#5a4415;stroke:var(--warn);stroke-width:1.8px}
+pre.mermaid .node.new .nodeLabel,pre.mermaid g.new .nodeLabel{fill:#f6e8c8;color:#f6e8c8}
+pre.mermaid .node.changed rect,pre.mermaid g.changed rect{fill:#16324f;stroke:#6fb4f2;stroke-width:1.8px}
+pre.mermaid .node.changed .nodeLabel,pre.mermaid g.changed .nodeLabel{fill:#d9ecff;color:#d9ecff}
+/* SEQUENCE diagrams — a backend spec draws the ORDER of a request, and mermaid's own
+   palette for this type assumes a light page (#eaeaea boxes, #333 text). Normalization
+   demotes mermaid's id-scoped rules to .scv-mmd (0,2,0), so these "pre.mermaid svg .x"
+   selectors (0,2,2) win without !important. Without them the message text renders dark
+   grey on the dark card and the whole diagram is unreadable — the same contrast failure
+   the deck redesign fixed for flowcharts, one diagram type later. */
+pre.mermaid svg .actor,pre.mermaid svg rect.actor{fill:var(--panel);stroke:var(--border-strong);stroke-width:1.2px}
+pre.mermaid svg text.actor,pre.mermaid svg text.actor tspan,pre.mermaid svg .actor > tspan{fill:var(--fg);stroke:none}
+pre.mermaid svg .actor-line{stroke:var(--border-strong);stroke-width:1px}
+pre.mermaid svg .messageText,pre.mermaid svg text.messageText{fill:var(--fg);stroke:none}
+pre.mermaid svg .messageLine0,pre.mermaid svg .messageLine1{stroke:var(--fg-body);stroke-width:1.5px}
+pre.mermaid svg .labelBox{fill:var(--surface-2);stroke:var(--border-strong)}
+/* sectionTitle is the else-branch label of an alt block — miss it and half the
+   branches in a failure flow stay unreadable while the other half look fine. */
+pre.mermaid svg .labelText,pre.mermaid svg .labelText tspan,pre.mermaid svg .loopText,pre.mermaid svg .loopText tspan,pre.mermaid svg .sectionTitle,pre.mermaid svg .sectionTitle tspan{fill:var(--fg);stroke:none}
+pre.mermaid svg .loopLine{stroke:var(--border-strong)}
+pre.mermaid svg .note{fill:var(--surface-2);stroke:var(--border-strong)}
+pre.mermaid svg .noteText,pre.mermaid svg .noteText tspan{fill:var(--fg);stroke:none}
+pre.mermaid svg .sequenceNumber{fill:var(--bg)}
+pre.mermaid svg .activation0,pre.mermaid svg .activation1,pre.mermaid svg .activation2{fill:var(--surface-3);stroke:var(--border-strong)}
+</style>
+</head>
+<body>
+<div class="shell">
+<header class="doc"><h1>Architecture — 단계 신호가 열린 채 남지 않는다</h1><nav class="deck-nav"><button class="deck-nav-item active" data-idx="0" onclick="scvGoto(0)">1. Architecture — 단계 </button><button class="deck-nav-item" data-idx="1" onclick="scvGoto(1)">2. 1. Component data </button><button class="deck-nav-item" data-idx="2" onclick="scvGoto(2)">3. 2. Position in who</button><button class="deck-nav-item" data-idx="3" onclick="scvGoto(3)">4. 3. Screen mockups</button><button class="deck-nav-item" data-idx="4" onclick="scvGoto(4)">5. 변경 지도</button><button class="deck-nav-item" data-idx="5" onclick="scvGoto(5)">6. 품질 리포트</button></nav><div class="header-actions"><button class="panel-toggle" onclick="scvTogglePanel()" title="원문 패널 토글 (S)">기획서 원문 <span class="kbd">S</span></button></div></header>
+<div class="shell-mid">
+<div class="scroll-main">
+<div class="wrap">
+<nav class="toc"><h3>목차</h3><ol><li><a href="#s-0-architecture--단계-신호가-열린-채-남지-않는다">Architecture — 단계 신호가 열린 채 남지 않는다</a></li><li><a href="#s-1-1-component-data-flow">1. Component data flow</a></li><li><a href="#s-2-2-position-in-whole-architecture">2. Position in whole architecture</a></li><li><a href="#s-3-3-screen-mockups">3. Screen mockups</a></li><li><a href="#s-4-변경-지도">변경 지도</a></li></ol></nav>
+<section id="s-0-architecture--단계-신호가-열린-채-남지-않는다" class="slide-page active" data-idx="0"><h2>Architecture — 단계 신호가 열린 채 남지 않는다</h2><div class="callout info"><div class="callout-title">참고</div><div>이 기능의 그림 둘과 번호식 설명. /scv:work 전에 읽고 고친다 — 그림은 계획에서 만든 것이라 틀린 곳이 있을 수 있다.</div></div></section>
+<section id="s-1-1-component-data-flow" class="slide-page" data-idx="1"><div class="kicker">Architecture — 단계 신호가 열린 채 남지 않는다</div><h2>1. Component data flow</h2><p>신호를 받는 길(위)과 창을 그리고 메시지에 글을 덧붙이는 길(아래). 판정은 모두 순수 함수이고, 저장소 · 화면 · 메시지는 양 끝에만 있다.</p>
+<pre class="mermaid" data-processed="true" data-scv-static-mermaid="true"><svg width="3323.625" height="553.3464965820312" class="scv-mmd" id="scv-mmd-790e3db69f" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" class="flowchart" viewBox="0 13.04861068725586 3323.625 553.3464965820312" role="graphics-document document" aria-roledescription="flowchart-v2"><style>.scv-mmd{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Noto Sans KR",sans-serif;font-size:16px;fill:#333;}@keyframes edge-animation-frame{from{stroke-dashoffset:0;}}@keyframes dash{to{stroke-dashoffset:0;}}.scv-mmd .edge-animation-slow{stroke-dasharray:9,5;stroke-dashoffset:900;animation:dash 50s linear infinite;stroke-linecap:round;}.scv-mmd .edge-animation-fast{stroke-dasharray:9,5;stroke-dashoffset:900;animation:dash 20s linear infinite;stroke-linecap:round;}.scv-mmd .error-icon{fill:hsl(220.5882352941, 100%, 98.3333333333%);}.scv-mmd .error-text{fill:rgb(8.5000000002, 5.7500000001, 0);stroke:rgb(8.5000000002, 5.7500000001, 0);}.scv-mmd .edge-thickness-normal{stroke-width:1px;}.scv-mmd .edge-thickness-thick{stroke-width:3.5px;}.scv-mmd .edge-pattern-solid{stroke-dasharray:0;}.scv-mmd .edge-thickness-invisible{stroke-width:0;fill:none;}.scv-mmd .edge-pattern-dashed{stroke-dasharray:3;}.scv-mmd .edge-pattern-dotted{stroke-dasharray:2;}.scv-mmd .marker{fill:#0b0b0b;stroke:#0b0b0b;}.scv-mmd .marker.cross{stroke:#0b0b0b;}.scv-mmd svg{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Noto Sans KR",sans-serif;font-size:16px;}.scv-mmd p{margin:0;}.scv-mmd .label{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Noto Sans KR",sans-serif;color:#333;}.scv-mmd .cluster-label text{fill:rgb(8.5000000002, 5.7500000001, 0);}.scv-mmd .cluster-label span{color:rgb(8.5000000002, 5.7500000001, 0);}.scv-mmd .cluster-label span p{background-color:transparent;}.scv-mmd .label text,.scv-mmd span{fill:#333;color:#333;}.scv-mmd .node rect,.scv-mmd .node circle,.scv-mmd .node ellipse,.scv-mmd .node polygon,.scv-mmd .node path{fill:#fff4dd;stroke:hsl(40.5882352941, 60%, 83.3333333333%);stroke-width:1px;}.scv-mmd .rough-node .label text,.scv-mmd .node .label text,.scv-mmd .image-shape .label,.scv-mmd .icon-shape .label{text-anchor:middle;}.scv-mmd .node .katex path{fill:#000;stroke:#000;stroke-width:1px;}.scv-mmd .rough-node .label,.scv-mmd .node .label,.scv-mmd .image-shape .label,.scv-mmd .icon-shape .label{text-align:center;}.scv-mmd .node.clickable{cursor:pointer;}.scv-mmd .root .anchor path{fill:#0b0b0b;stroke-width:0;stroke:#0b0b0b;}.scv-mmd .arrowheadPath{fill:#0b0b0b;}.scv-mmd .edgePaths .path{stroke:#0b0b0b;stroke-width:1px;}.scv-mmd .flowchart-link{stroke:#0b0b0b;fill:none;}.scv-mmd .edgeLabel{background-color:hsl(-79.4117647059, 100%, 93.3333333333%);text-align:center;}.scv-mmd .edgeLabel p{background-color:hsl(-79.4117647059, 100%, 93.3333333333%);}.scv-mmd .edgeLabel rect{opacity:0.5;background-color:hsl(-79.4117647059, 100%, 93.3333333333%);fill:hsl(-79.4117647059, 100%, 93.3333333333%);}.scv-mmd .labelBkg{background-color:rgba(243.9999999999, 220.9999999998, 255, 0.5);}.scv-mmd .cluster rect{fill:hsl(220.5882352941, 100%, 98.3333333333%);stroke:hsl(220.5882352941, 60%, 88.3333333333%);stroke-width:1px;}.scv-mmd .cluster text{fill:rgb(8.5000000002, 5.7500000001, 0);}.scv-mmd .cluster span{color:rgb(8.5000000002, 5.7500000001, 0);}.scv-mmd .node .collapsed-indicator{fill:hsl(220.5882352941, 60%, 88.3333333333%);stroke:none;opacity:0.6;}.scv-mmd .node .collapsed-separator{stroke:hsl(220.5882352941, 60%, 88.3333333333%);stroke-width:0.75px;}.scv-mmd div.mermaidTooltip{position:absolute;text-align:center;max-width:200px;padding:2px;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Noto Sans KR",sans-serif;font-size:12px;background:hsl(220.5882352941, 100%, 98.3333333333%);border:1px solid hsl(220.5882352941, 60%, 88.3333333333%);border-radius:2px;pointer-events:none;z-index:100;}.scv-mmd .flowchartTitleText{text-anchor:middle;font-size:18px;fill:#333;}.scv-mmd rect.text{fill:none;stroke-width:0;}.scv-mmd .icon-shape,.scv-mmd .image-shape{background-color:hsl(-79.4117647059, 100%, 93.3333333333%);text-align:center;}.scv-mmd .icon-shape p,.scv-mmd .image-shape p{background-color:hsl(-79.4117647059, 100%, 93.3333333333%);padding:2px;}.scv-mmd .icon-shape .label rect,.scv-mmd .image-shape .label rect{opacity:0.5;background-color:hsl(-79.4117647059, 100%, 93.3333333333%);fill:hsl(-79.4117647059, 100%, 93.3333333333%);}.scv-mmd .label-icon{display:inline-block;height:1em;overflow:visible;vertical-align:-0.125em;}.scv-mmd .node .label-icon path{fill:currentColor;stroke:revert;stroke-width:revert;}.scv-mmd .node .neo-node{stroke:hsl(40.5882352941, 60%, 83.3333333333%);}.scv-mmd [data-look="neo"].node rect,.scv-mmd [data-look="neo"].cluster rect,.scv-mmd [data-look="neo"].node polygon{stroke:url(.scv-mmd-gradient);filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}.scv-mmd [data-look="neo"].swimlane.cluster rect{filter:none;}.scv-mmd [data-look="neo"].node path{stroke:url(.scv-mmd-gradient);stroke-width:1px;}.scv-mmd [data-look="neo"].node .outer-path{filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}.scv-mmd [data-look="neo"].node .neo-line path{stroke:hsl(40.5882352941, 60%, 83.3333333333%);filter:none;}.scv-mmd [data-look="neo"].node circle{stroke:url(.scv-mmd-gradient);filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}.scv-mmd [data-look="neo"].node circle .state-start{fill:#000000;}.scv-mmd [data-look="neo"].icon-shape .icon{fill:url(.scv-mmd-gradient);filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}.scv-mmd [data-look="neo"].icon-shape .icon-neo path{stroke:url(.scv-mmd-gradient);filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}.scv-mmd :root{--mermaid-font-family:"trebuchet ms",verdana,arial,sans-serif;}.scv-mmd .new&gt;*{fill:rgb(255, 224, 130);stroke:rgb(245, 124, 0);stroke-width:2px;color:rgb(0, 0, 0);}.scv-mmd .new span{fill:rgb(255, 224, 130);stroke:rgb(245, 124, 0);stroke-width:2px;color:rgb(0, 0, 0);}.scv-mmd .new tspan{fill:rgb(0, 0, 0);}</style><g><marker id="scv-mmd-790e3db69f_flowchart-v2-pointEnd" class="marker flowchart-v2" viewBox="0 0 10 10" refX="5" refY="5" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8" orient="auto"><path d="M 0 0 L 10 5 L 0 10 z" class="arrowMarkerPath" style="stroke-width: 1; stroke-dasharray: 1, 0"></path></marker><marker id="scv-mmd-790e3db69f_flowchart-v2-pointStart" class="marker flowchart-v2" viewBox="0 0 10 10" refX="4.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8" orient="auto"><path d="M 0 5 L 10 10 L 10 0 z" class="arrowMarkerPath" style="stroke-width: 1; stroke-dasharray: 1, 0"></path></marker><marker id="scv-mmd-790e3db69f_flowchart-v2-pointEnd-margin" class="marker flowchart-v2" viewBox="0 0 11.5 14" refX="11.5" refY="7" markerUnits="userSpaceOnUse" markerWidth="10.5" markerHeight="14" orient="auto"><path d="M 0 0 L 11.5 7 L 0 14 z" class="arrowMarkerPath" style="stroke-width: 0; stroke-dasharray: 1, 0"></path></marker><marker id="scv-mmd-790e3db69f_flowchart-v2-pointStart-margin" class="marker flowchart-v2" viewBox="0 0 11.5 14" refX="1" refY="7" markerUnits="userSpaceOnUse" markerWidth="11.5" markerHeight="14" orient="auto"><polygon points="0,7 11.5,14 11.5,0" class="arrowMarkerPath" style="stroke-width: 0; stroke-dasharray: 1, 0"></polygon></marker><marker id="scv-mmd-790e3db69f_flowchart-v2-circleEnd" class="marker flowchart-v2" viewBox="0 0 10 10" refX="11" refY="5" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto"><circle cx="5" cy="5" r="5" class="arrowMarkerPath" style="stroke-width: 1; stroke-dasharray: 1, 0"></circle></marker><marker id="scv-mmd-790e3db69f_flowchart-v2-circleStart" class="marker flowchart-v2" viewBox="0 0 10 10" refX="-1" refY="5" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto"><circle cx="5" cy="5" r="5" class="arrowMarkerPath" style="stroke-width: 1; stroke-dasharray: 1, 0"></circle></marker><marker id="scv-mmd-790e3db69f_flowchart-v2-circleEnd-margin" class="marker flowchart-v2" viewBox="0 0 10 10" refY="5" refX="12.25" markerUnits="userSpaceOnUse" markerWidth="14" markerHeight="14" orient="auto"><circle cx="5" cy="5" r="5" class="arrowMarkerPath" style="stroke-width: 0; stroke-dasharray: 1, 0"></circle></marker><marker id="scv-mmd-790e3db69f_flowchart-v2-circleStart-margin" class="marker flowchart-v2" viewBox="0 0 10 10" refX="-2" refY="5" markerUnits="userSpaceOnUse" markerWidth="14" markerHeight="14" orient="auto"><circle cx="5" cy="5" r="5" class="arrowMarkerPath" style="stroke-width: 0; stroke-dasharray: 1, 0"></circle></marker><marker id="scv-mmd-790e3db69f_flowchart-v2-crossEnd" class="marker cross flowchart-v2" viewBox="0 0 11 11" refX="12" refY="5.2" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto"><path d="M 1,1 l 9,9 M 10,1 l -9,9" class="arrowMarkerPath" style="stroke-width: 2; stroke-dasharray: 1, 0"></path></marker><marker id="scv-mmd-790e3db69f_flowchart-v2-crossStart" class="marker cross flowchart-v2" viewBox="0 0 11 11" refX="-1" refY="5.2" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto"><path d="M 1,1 l 9,9 M 10,1 l -9,9" class="arrowMarkerPath" style="stroke-width: 2; stroke-dasharray: 1, 0"></path></marker><marker id="scv-mmd-790e3db69f_flowchart-v2-crossEnd-margin" class="marker cross flowchart-v2" viewBox="0 0 15 15" refX="17.7" refY="7.5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" orient="auto"><path d="M 1,1 L 14,14 M 1,14 L 14,1" class="arrowMarkerPath" style="stroke-width: 2.5"></path></marker><marker id="scv-mmd-790e3db69f_flowchart-v2-crossStart-margin" class="marker cross flowchart-v2" viewBox="0 0 15 15" refX="-3.5" refY="7.5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" orient="auto"><path d="M 1,1 L 14,14 M 1,14 L 14,1" class="arrowMarkerPath" style="stroke-width: 2.5; stroke-dasharray: 1, 0"></path></marker><g class="root"><g class="clusters"></g><g class="edgePaths"><path d="M174.923,123.313L203.704,110.188C232.485,97.063,290.047,70.813,339.005,61.217C387.963,51.622,428.316,58.682,448.493,62.211L468.669,65.741" id="scv-mmd-790e3db69f-L_Claude_Check_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link"  data-edge="true" data-et="edge" data-id="L_Claude_Check_0" data-points="W3sieCI6MTc0LjkyMjcwNDY0NjAxNzcsInkiOjEyMy4zMTI1fSx7IngiOjM0Ny42MDkzNzUsInkiOjQ0LjU2MjV9LHsieCI6NDcyLjYwOTM3NSwieSI6NjYuNDMwNDE3Nzc2NjI5MTZ9XQ==" data-look="classic" marker-end="url(.scv-mmd_flowchart-v2-pointEnd)"></path><path d="M472.609,91.445L451.776,95.089C430.943,98.734,389.276,106.023,348.268,112.897C307.259,119.772,266.909,126.231,246.734,129.461L226.559,132.69" id="scv-mmd-790e3db69f-L_Check_Claude_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link"  data-edge="true" data-et="edge" data-id="L_Check_Claude_0" data-points="W3sieCI6NDcyLjYwOTM3NSwieSI6OTEuNDQ0NTgyMjIzMzcwODR9LHsieCI6MzQ3LjYwOTM3NSwieSI6MTEzLjMxMjV9LHsieCI6MjIyLjYwOTM3NSwieSI6MTMzLjMyMjU4OTEyMDU2NX1d" data-look="classic" marker-end="url(.scv-mmd_flowchart-v2-pointEnd)"></path><path d="M615.594,78.938L621.923,78.938C628.253,78.938,640.911,78.938,656.708,78.938C672.505,78.938,691.44,78.938,700.908,78.938L710.375,78.938" id="scv-mmd-790e3db69f-L_Check_Apply_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link"  data-edge="true" data-et="edge" data-id="L_Check_Apply_0" data-points="W3sieCI6NjE1LjU5Mzc1LCJ5Ijo3OC45Mzc1fSx7IngiOjY1My41NzAzMTI1LCJ5Ijo3OC45Mzc1fSx7IngiOjcxNC4zNzUsInkiOjc4LjkzNzV9XQ==" data-look="classic" marker-end="url(.scv-mmd_flowchart-v2-pointEnd)"></path><path d="M816.165,106.125L843.213,128.965C870.261,151.806,924.357,197.487,967.749,220.327C1011.141,243.168,1043.828,243.168,1060.172,243.168L1076.516,243.168" id="scv-mmd-790e3db69f-L_Apply_Store_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link"  data-edge="true" data-et="edge" data-id="L_Apply_Store_0" data-points="W3sieCI6ODE2LjE2NDY5MTkwMjI3NjQsInkiOjEwNi4xMjV9LHsieCI6OTc4LjQ1MzEyNSwieSI6MjQzLjE2NzYzNjg3MTMzNzl9LHsieCI6MTA4MC41MTU2MjUsInkiOjI0My4xNjc2MzY4NzEzMzc5fV0=" data-look="classic" marker-end="url(.scv-mmd_flowchart-v2-pointEnd)"></path><path d="M853.563,78.938L874.378,78.938C895.193,78.938,936.823,78.938,974.345,78.938C1011.867,78.938,1045.281,78.938,1061.988,78.938L1078.695,78.938" id="scv-mmd-790e3db69f-L_Apply_Quiet_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link"  data-edge="true" data-et="edge" data-id="L_Apply_Quiet_0" data-points="W3sieCI6ODUzLjU2MjUsInkiOjc4LjkzNzV9LHsieCI6OTc4LjQ1MzEyNSwieSI6NzguOTM3NX0seyJ4IjoxMDgyLjY5NTMxMjUsInkiOjc4LjkzNzV9XQ==" data-look="classic" marker-end="url(.scv-mmd_flowchart-v2-pointEnd)"></path><path d="M1253.555,78.938L1274.751,78.938C1295.948,78.938,1338.341,78.938,1380.96,82.77C1423.578,86.602,1466.422,94.266,1487.844,98.099L1509.266,101.931" id="scv-mmd-790e3db69f-L_Quiet_Answer_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link"  data-edge="true" data-et="edge" data-id="L_Quiet_Answer_0" data-points="W3sieCI6MTI1My41NTQ2ODc1LCJ5Ijo3OC45Mzc1fSx7IngiOjEzODAuNzM0Mzc1LCJ5Ijo3OC45Mzc1fSx7IngiOjE1MTMuMjAzMTI1LCJ5IjoxMDIuNjM1MzA3MDUwNTExMTN9XQ==" data-look="classic" marker-end="url(.scv-mmd_flowchart-v2-pointEnd)"></path><path d="M1513.203,134.432L1491.125,139.793C1469.047,145.153,1424.891,155.873,1367.378,161.234C1309.865,166.594,1238.995,166.594,1171.948,166.594C1104.901,166.594,1041.677,166.594,977.651,166.594C913.625,166.594,848.797,166.594,794.65,166.594C740.503,166.594,697.036,166.594,657.059,166.594C617.081,166.594,580.591,166.594,529.598,166.594C478.604,166.594,413.107,166.594,360.19,165.197C307.273,163.799,266.936,161.005,246.768,159.608L226.6,158.21" id="scv-mmd-790e3db69f-L_Answer_Claude_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link"  data-edge="true" data-et="edge" data-id="L_Answer_Claude_0" data-points="W3sieCI6MTUxMy4yMDMxMjUsInkiOjEzNC40MzI0NDA0MzE0NDkxOH0seyJ4IjoxMzgwLjczNDM3NSwieSI6MTY2LjU5Mzc1fSx7IngiOjExNjguMTI1LCJ5IjoxNjYuNTkzNzV9LHsieCI6OTc4LjQ1MzEyNSwieSI6MTY2LjU5Mzc1fSx7IngiOjc4My45Njg3NSwieSI6MTY2LjU5Mzc1fSx7IngiOjY1My41NzAzMTI1LCJ5IjoxNjYuNTkzNzV9LHsieCI6NTQ0LjEwMTU2MjUsInkiOjE2Ni41OTM3NX0seyJ4IjozNDcuNjA5Mzc1LCJ5IjoxNjYuNTkzNzV9LHsieCI6MjIyLjYwOTM3NSwieSI6MTU3LjkzMzkyMTUxNTA0OTZ9XQ==" data-look="classic" marker-end="url(.scv-mmd_flowchart-v2-pointEnd)"></path><path d="M1255.734,243.168L1276.568,243.168C1297.401,243.168,1339.068,243.168,1380.098,249.49C1421.129,255.812,1461.523,268.457,1481.72,274.78L1501.917,281.102" id="scv-mmd-790e3db69f-L_Store_Rematch_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link"  data-edge="true" data-et="edge" data-id="L_Store_Rematch_0" data-points="W3sieCI6MTI1NS43MzQzNzUsInkiOjI0My4xNjc2MzY4NzEzMzc5fSx7IngiOjEzODAuNzM0Mzc1LCJ5IjoyNDMuMTY3NjM2ODcxMzM3OX0seyJ4IjoxNTA1LjczNDM3NSwieSI6MjgyLjI5NjkzMTkyMjI1NjUzfV0=" data-look="classic" marker-end="url(.scv-mmd_flowchart-v2-pointEnd)"></path><path d="M1231.516,413.329L1256.385,413.329C1281.255,413.329,1330.995,413.329,1380.952,400.646C1430.91,387.963,1481.085,362.598,1506.173,349.915L1531.261,337.232" id="scv-mmd-790e3db69f-L_Plan_Rematch_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link"  data-edge="true" data-et="edge" data-id="L_Plan_Rematch_0" data-points="W3sieCI6MTIzMS41MTU2MjUsInkiOjQxMy4zMjkzMTEzNzA4NDk2fSx7IngiOjEzODAuNzM0Mzc1LCJ5Ijo0MTMuMzI5MzExMzcwODQ5Nn0seyJ4IjoxNTM0LjgzMDUxODYxMjE1MDksInkiOjMzNS40MjcxNTQ1NDEwMTU2fV0=" data-look="classic" marker-end="url(.scv-mmd_flowchart-v2-pointEnd)"></path><path d="M1671.484,308.24L1692.117,308.24C1712.75,308.24,1754.016,308.24,1798.337,308.24C1842.659,308.24,1890.036,308.24,1913.725,308.24L1937.414,308.24" id="scv-mmd-790e3db69f-L_Rematch_Merge_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link"  data-edge="true" data-et="edge" data-id="L_Rematch_Merge_0" data-points="W3sieCI6MTY3MS40ODQzNzUsInkiOjMwOC4yMzk2NTQ1NDEwMTU2fSx7IngiOjE3OTUuMjgxMjUsInkiOjMwOC4yMzk2NTQ1NDEwMTU2fSx7IngiOjE5NDEuNDE0MDYyNSwieSI6MzA4LjIzOTY1NDU0MTAxNTZ9XQ==" data-look="classic" marker-end="url(.scv-mmd_flowchart-v2-pointEnd)"></path><path d="M2086.711,287.674L2105.328,282.404C2123.945,277.133,2161.18,266.593,2198.732,261.322C2236.284,256.052,2274.154,256.052,2293.089,256.052L2312.023,256.052" id="scv-mmd-790e3db69f-L_Merge_Stale_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link"  data-edge="true" data-et="edge" data-id="L_Merge_Stale_0" data-points="W3sieCI6MjA4Ni43MTA5Mzc1LCJ5IjoyODcuNjczODM4NDQxNTExNDZ9LHsieCI6MjE5OC40MTQwNjI1LCJ5IjoyNTYuMDUyMTU0NTQxMDE1Nn0seyJ4IjoyMzE2LjAyMzQzNzUsInkiOjI1Ni4wNTIxNTQ1NDEwMTU2fV0=" data-look="classic" marker-end="url(.scv-mmd_flowchart-v2-pointEnd)"></path><path d="M2464.555,256.052L2490.095,256.052C2515.635,256.052,2566.716,256.052,2618.923,256.052C2671.13,256.052,2724.464,256.052,2751.13,256.052L2777.797,256.052" id="scv-mmd-790e3db69f-L_Stale_Stages_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link"  data-edge="true" data-et="edge" data-id="L_Stale_Stages_0" data-points="W3sieCI6MjQ2NC41NTQ2ODc1LCJ5IjoyNTYuMDUyMTU0NTQxMDE1Nn0seyJ4IjoyNjE3Ljc5Njg3NSwieSI6MjU2LjA1MjE1NDU0MTAxNTZ9LHsieCI6Mjc4MS43OTY4NzUsInkiOjI1Ni4wNTIxNTQ1NDEwMTU2fV0=" data-look="classic" marker-end="url(.scv-mmd_flowchart-v2-pointEnd)"></path><path d="M2931.453,256.052L2957.828,256.052C2984.203,256.052,3036.953,256.052,3082.536,256.052C3128.12,256.052,3166.536,256.052,3185.745,256.052L3204.953,256.052" id="scv-mmd-790e3db69f-L_Stages_Pane_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link"  data-edge="true" data-et="edge" data-id="L_Stages_Pane_0" data-points="W3sieCI6MjkzMS40NTMxMjUsInkiOjI1Ni4wNTIxNTQ1NDEwMTU2fSx7IngiOjMwODkuNzAzMTI1LCJ5IjoyNTYuMDUyMTU0NTQxMDE1Nn0seyJ4IjozMjA4Ljk1MzEyNSwieSI6MjU2LjA1MjE1NDU0MTAxNTZ9XQ==" data-look="classic" marker-end="url(.scv-mmd_flowchart-v2-pointEnd)"></path><path d="M2086.711,328.805L2105.328,334.076C2123.945,339.346,2161.18,349.887,2196.402,355.157C2231.625,360.427,2264.836,360.427,2281.441,360.427L2298.047,360.427" id="scv-mmd-790e3db69f-L_Merge_ReviewText_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link"  data-edge="true" data-et="edge" data-id="L_Merge_ReviewText_0" data-points="W3sieCI6MjA4Ni43MTA5Mzc1LCJ5IjozMjguODA1NDcwNjQwNTE5OH0seyJ4IjoyMTk4LjQxNDA2MjUsInkiOjM2MC40MjcxNTQ1NDEwMTU2fSx7IngiOjIzMDIuMDQ2ODc1LCJ5IjozNjAuNDI3MTU0NTQxMDE1Nn1d" data-look="classic" marker-end="url(.scv-mmd_flowchart-v2-pointEnd)"></path><path d="M1662.469,471.208L1684.604,471.208C1706.74,471.208,1751.01,471.208,1793.112,471.208C1835.214,471.208,1875.146,471.208,1895.112,471.208L1915.078,471.208" id="scv-mmd-790e3db69f-L_Behind_Ended_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link"  data-edge="true" data-et="edge" data-id="L_Behind_Ended_0" data-points="W3sieCI6MTY2Mi40Njg3NSwieSI6NDcxLjIwODEzNTYwNDg1ODR9LHsieCI6MTc5NS4yODEyNSwieSI6NDcxLjIwODEzNTYwNDg1ODR9LHsieCI6MTkxOS4wNzgxMjUsInkiOjQ3MS4yMDgxMzU2MDQ4NTg0fV0=" data-look="classic" marker-end="url(.scv-mmd_flowchart-v2-pointEnd)"></path><path d="M2109.047,471.208L2123.941,471.208C2138.836,471.208,2168.625,471.208,2197.747,471.208C2226.87,471.208,2255.326,471.208,2269.553,471.208L2283.781,471.208" id="scv-mmd-790e3db69f-L_Ended_EndText_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link"  data-edge="true" data-et="edge" data-id="L_Ended_EndText_0" data-points="W3sieCI6MjEwOS4wNDY4NzUsInkiOjQ3MS4yMDgxMzU2MDQ4NTg0fSx7IngiOjIxOTguNDE0MDYyNSwieSI6NDcxLjIwODEzNTYwNDg1ODR9LHsieCI6MjI4Ny43ODEyNSwieSI6NDcxLjIwODEzNTYwNDg1ODR9XQ==" data-look="classic" marker-end="url(.scv-mmd_flowchart-v2-pointEnd)"></path><path d="M2478.531,360.427L2501.742,360.427C2524.953,360.427,2571.375,360.427,2624.017,374.079C2676.659,387.731,2735.522,415.034,2764.953,428.686L2794.384,442.337" id="scv-mmd-790e3db69f-L_ReviewText_Compose_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link"  data-edge="true" data-et="edge" data-id="L_ReviewText_Compose_0" data-points="W3sieCI6MjQ3OC41MzEyNSwieSI6MzYwLjQyNzE1NDU0MTAxNTZ9LHsieCI6MjYxNy43OTY4NzUsInkiOjM2MC40MjcxNTQ1NDEwMTU2fSx7IngiOjI3OTguMDEyNTk1NzIxOTA5LCJ5Ijo0NDQuMDIwNjM1NjA0ODU4NH1d" data-look="classic" marker-end="url(.scv-mmd_flowchart-v2-pointEnd)"></path><path d="M2492.797,471.208L2513.63,471.208C2534.464,471.208,2576.13,471.208,2617.13,471.208C2658.13,471.208,2698.464,471.208,2718.63,471.208L2738.797,471.208" id="scv-mmd-790e3db69f-L_EndText_Compose_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link"  data-edge="true" data-et="edge" data-id="L_EndText_Compose_0" data-points="W3sieCI6MjQ5Mi43OTY4NzUsInkiOjQ3MS4yMDgxMzU2MDQ4NTg0fSx7IngiOjI2MTcuNzk2ODc1LCJ5Ijo0NzEuMjA4MTM1NjA0ODU4NH0seyJ4IjoyNzQyLjc5Njg3NSwieSI6NDcxLjIwODEzNTYwNDg1ODR9XQ==" data-look="classic" marker-end="url(.scv-mmd_flowchart-v2-pointEnd)"></path><path d="M2770.049,498.396L2744.674,506.364C2719.298,514.333,2668.548,530.27,2605.254,538.239C2541.961,546.208,2466.125,546.208,2396.228,546.208C2326.331,546.208,2262.372,546.208,2199.668,546.208C2136.964,546.208,2075.513,546.208,2008.324,546.208C1941.135,546.208,1868.208,546.208,1797.299,546.208C1726.391,546.208,1657.5,546.208,1588.409,546.208C1519.318,546.208,1450.026,546.208,1379.945,546.208C1309.865,546.208,1238.995,546.208,1171.948,546.208C1104.901,546.208,1041.677,546.208,977.651,546.208C913.625,546.208,848.797,546.208,794.65,546.208C740.503,546.208,697.036,546.208,657.059,546.208C617.081,546.208,580.591,546.208,529.598,546.208C478.604,546.208,413.107,546.208,344.638,485.362C276.17,424.517,204.73,302.827,169.01,241.982L133.29,181.137" id="scv-mmd-790e3db69f-L_Compose_Claude_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link"  data-edge="true" data-et="edge" data-id="L_Compose_Claude_0" data-points="W3sieCI6Mjc3MC4wNDkxODM3OTc3MDQ3LCJ5Ijo0OTguMzk1NjM1NjA0ODU4NH0seyJ4IjoyNjE3Ljc5Njg3NSwieSI6NTQ2LjIwNzU5NzczMjU0NH0seyJ4IjoyMzkwLjI4OTA2MjUsInkiOjU0Ni4yMDc1OTc3MzI1NDR9LHsieCI6MjE5OC40MTQwNjI1LCJ5Ijo1NDYuMjA3NTk3NzMyNTQ0fSx7IngiOjIwMTQuMDYyNSwieSI6NTQ2LjIwNzU5NzczMjU0NH0seyJ4IjoxNzk1LjI4MTI1LCJ5Ijo1NDYuMjA3NTk3NzMyNTQ0fSx7IngiOjE1ODguNjA5Mzc1LCJ5Ijo1NDYuMjA3NTk3NzMyNTQ0fSx7IngiOjEzODAuNzM0Mzc1LCJ5Ijo1NDYuMjA3NTk3NzMyNTQ0fSx7IngiOjExNjguMTI1LCJ5Ijo1NDYuMjA3NTk3NzMyNTQ0fSx7IngiOjk3OC40NTMxMjUsInkiOjU0Ni4yMDc1OTc3MzI1NDR9LHsieCI6NzgzLjk2ODc1LCJ5Ijo1NDYuMjA3NTk3NzMyNTQ0fSx7IngiOjY1My41NzAzMTI1LCJ5Ijo1NDYuMjA3NTk3NzMyNTQ0fSx7IngiOjU0NC4xMDE1NjI1LCJ5Ijo1NDYuMjA3NTk3NzMyNTQ0fSx7IngiOjM0Ny42MDkzNzUsInkiOjU0Ni4yMDc1OTc3MzI1NDR9LHsieCI6MTMxLjI2NTQyMTQ1NTA2MzA2LCJ5IjoxNzcuNjg3NX1d" data-look="classic" marker-end="url(.scv-mmd_flowchart-v2-pointEnd)"></path></g><g class="edgeLabels"><g class="edgeLabel" transform="translate(318.99578, 57.61111)"><g class="label" data-id="L_Claude_Check_0" transform="translate(-100, -36.5625)"><foreignObject width="200" height="73.125"><div xmlns="http://www.w3.org/1999/xhtml" class="labelBkg" ><span class="edgeLabel"><p>계획 · 단계 번호 · 상태(doing · done · blocked · review) · 메모</p></span></div></foreignObject></g></g><g class="edgeLabel" transform="translate(347.609375, 113.3125)"><g class="label" data-id="L_Check_Claude_0" transform="translate(-27.9453125, -12.1875)"><foreignObject width="55.890625" height="24.375"><div xmlns="http://www.w3.org/1999/xhtml" class="labelBkg" ><span class="edgeLabel"><p>거절 까닭</p></span></div></foreignObject></g></g><g class="edgeLabel" transform="translate(653.5703125, 78.9375)"><g class="label" data-id="L_Check_Apply_0" transform="translate(-12.9765625, -12.1875)"><foreignObject width="25.953125" height="24.375"><div xmlns="http://www.w3.org/1999/xhtml" class="labelBkg" ><span class="edgeLabel"><p>받음</p></span></div></foreignObject></g></g><g class="edgeLabel" transform="translate(978.453125, 243.1676368713379)"><g class="label" data-id="L_Apply_Store_0" transform="translate(-77.0625, -12.1875)"><foreignObject width="154.125" height="24.375"><div xmlns="http://www.w3.org/1999/xhtml" class="labelBkg" ><span class="edgeLabel"><p>신호 + 단계 이름 · 단계 수</p></span></div></foreignObject></g></g><g class="edgeLabel" transform="translate(978.453125, 78.9375)"><g class="label" data-id="L_Apply_Quiet_0" transform="translate(-27.9453125, -12.1875)"><foreignObject width="55.890625" height="24.375"><div xmlns="http://www.w3.org/1999/xhtml" class="labelBkg" ><span class="edgeLabel"><p>새 신호들</p></span></div></foreignObject></g></g><g class="edgeLabel" transform="translate(1380.734375, 78.9375)"><g class="label" data-id="L_Quiet_Answer_0" transform="translate(-100, -24.375)"><foreignObject width="200" height="48.75"><div xmlns="http://www.w3.org/1999/xhtml" class="labelBkg" ><span class="edgeLabel"><p>이 세션의 30분 넘게 소식 없는 열린 단계</p></span></div></foreignObject></g></g><g class="edgeLabel" transform="translate(783.96875, 166.59375)"><g class="label" data-id="L_Answer_Claude_0" transform="translate(-92.421875, -12.1875)"><foreignObject width="184.84375" height="24.375"><div xmlns="http://www.w3.org/1999/xhtml" class="labelBkg" ><span class="edgeLabel"><p>기록함 + 열린 단계와 정리 방법</p></span></div></foreignObject></g></g><g class="edgeLabel" transform="translate(1380.734375, 243.1676368713379)"><g class="label" data-id="L_Store_Rematch_0" transform="translate(-19.46875, -12.1875)"><foreignObject width="38.9375" height="24.375"><div xmlns="http://www.w3.org/1999/xhtml" class="labelBkg" ><span class="edgeLabel"><p>신호들</p></span></div></foreignObject></g></g><g class="edgeLabel" transform="translate(1380.734375, 413.3293113708496)"><g class="label" data-id="L_Plan_Rematch_0" transform="translate(-32.046875, -12.1875)"><foreignObject width="64.09375" height="24.375"><div xmlns="http://www.w3.org/1999/xhtml" class="labelBkg" ><span class="edgeLabel"><p>번호 · 이름</p></span></div></foreignObject></g></g><g class="edgeLabel" transform="translate(1795.28125, 308.2396545410156)"><g class="label" data-id="L_Rematch_Merge_0" transform="translate(-98.796875, -12.1875)"><foreignObject width="197.59375" height="24.375"><div xmlns="http://www.w3.org/1999/xhtml" class="labelBkg" ><span class="edgeLabel"><p>이름으로 번호를 다시 맞춘 신호들</p></span></div></foreignObject></g></g><g class="edgeLabel" transform="translate(2198.4140625, 256.0521545410156)"><g class="label" data-id="L_Merge_Stale_0" transform="translate(-55.890625, -12.1875)"><foreignObject width="111.78125" height="24.375"><div xmlns="http://www.w3.org/1999/xhtml" class="labelBkg" ><span class="edgeLabel"><p>표시가 합쳐진 계획</p></span></div></foreignObject></g></g><g class="edgeLabel" transform="translate(2617.796875, 256.0521545410156)"><g class="label" data-id="L_Stale_Stages_0" transform="translate(-100, -24.375)"><foreignObject width="200" height="48.75"><div xmlns="http://www.w3.org/1999/xhtml" class="labelBkg" ><span class="edgeLabel"><p>확인 필요 단계들 (확인 기다림은 뺌)</p></span></div></foreignObject></g></g><g class="edgeLabel" transform="translate(3089.703125, 256.0521545410156)"><g class="label" data-id="L_Stages_Pane_0" transform="translate(-94.25, -12.1875)"><foreignObject width="188.5" height="24.375"><div xmlns="http://www.w3.org/1999/xhtml" class="labelBkg" ><span class="edgeLabel"><p>단계 모습들 — 확인 기다림 포함</p></span></div></foreignObject></g></g><g class="edgeLabel" transform="translate(2198.4140625, 360.4271545410156)"><g class="label" data-id="L_Merge_ReviewText_0" transform="translate(-55.890625, -12.1875)"><foreignObject width="111.78125" height="24.375"><div xmlns="http://www.w3.org/1999/xhtml" class="labelBkg" ><span class="edgeLabel"><p>확인 기다림 단계들</p></span></div></foreignObject></g></g><g class="edgeLabel" transform="translate(1795.28125, 471.2081356048584)"><g class="label" data-id="L_Behind_Ended_0" transform="translate(-66.359375, -12.1875)"><foreignObject width="132.71875" height="24.375"><div xmlns="http://www.w3.org/1999/xhtml" class="labelBkg" ><span class="edgeLabel"><p>끝난 뒤 일의 주인 단계</p></span></div></foreignObject></g></g><g class="edgeLabel" transform="translate(2198.4140625, 471.2081356048584)"><g class="label" data-id="L_Ended_EndText_0" transform="translate(-64.3671875, -12.1875)"><foreignObject width="128.734375" height="24.375"><div xmlns="http://www.w3.org/1999/xhtml" class="labelBkg" ><span class="edgeLabel"><p>아직 진행 중인 단계들</p></span></div></foreignObject></g></g><g class="edgeLabel" transform="translate(2617.796875, 360.4271545410156)"><g class="label" data-id="L_ReviewText_Compose_0" transform="translate(-100, -24.375)"><foreignObject width="200" height="48.75"><div xmlns="http://www.w3.org/1999/xhtml" class="labelBkg" ><span class="edgeLabel"><p>한 줄 — 도중: 묻지 말고 계속 · 끝: 한 번에 정리</p></span></div></foreignObject></g></g><g class="edgeLabel" transform="translate(2617.796875, 471.2081356048584)"><g class="label" data-id="L_EndText_Compose_0" transform="translate(-14.96875, -12.1875)"><foreignObject width="29.9375" height="24.375"><div xmlns="http://www.w3.org/1999/xhtml" class="labelBkg" ><span class="edgeLabel"><p>한 줄</p></span></div></foreignObject></g></g><g class="edgeLabel" transform="translate(1380.734375, 546.207597732544)"><g class="label" data-id="L_Compose_Claude_0" transform="translate(-49.515625, -12.1875)"><foreignObject width="99.03125" height="24.375"><div xmlns="http://www.w3.org/1999/xhtml" class="labelBkg" ><span class="edgeLabel"><p>메시지 + 한 줄들</p></span></div></foreignObject></g></g></g><g class="nodes"><g class="node default" id="scv-mmd-790e3db69f-flowchart-Claude-0" data-look="classic" transform="translate(115.3046875, 150.5)"><rect class="basic label-container"  x="-107.3046875" y="-27.1875" width="214.609375" height="54.375"></rect><g class="label"  transform="translate(-77.3046875, -12.1875)"><rect></rect><foreignObject width="154.609375" height="24.375"><div xmlns="http://www.w3.org/1999/xhtml" ><span class="nodeLabel"><p>Claude — 단계 신호 도구</p></span></div></foreignObject></g></g><g class="node default" id="scv-mmd-790e3db69f-flowchart-Check-1" data-look="classic" transform="translate(544.1015625, 78.9375)"><rect class="basic label-container"  x="-71.4921875" y="-27.1875" width="142.984375" height="54.375"></rect><g class="label"  transform="translate(-41.4921875, -12.1875)"><rect></rect><foreignObject width="82.984375" height="24.375"><div xmlns="http://www.w3.org/1999/xhtml" ><span class="nodeLabel"><p>checkSignal</p></span></div></foreignObject></g></g><g class="node default" id="scv-mmd-790e3db69f-flowchart-Apply-5" data-look="classic" transform="translate(783.96875, 78.9375)"><rect class="basic label-container"  x="-69.59375" y="-27.1875" width="139.1875" height="54.375"></rect><g class="label"  transform="translate(-39.59375, -12.1875)"><rect></rect><foreignObject width="79.1875" height="24.375"><div xmlns="http://www.w3.org/1999/xhtml" ><span class="nodeLabel"><p>applySignal</p></span></div></foreignObject></g></g><g class="node default" id="scv-mmd-790e3db69f-flowchart-Store-7" data-look="classic" transform="translate(1168.125, 243.1676368713379)"><path d="M0,14.590923285104612 a87.609375,14.590923285104612 0,0,0 175.21875,0 a87.609375,14.590923285104612 0,0,0 -175.21875,0 l0,53.96592328510461 a87.609375,14.590923285104612 0,0,0 175.21875,0 l0,-53.96592328510461" class="basic label-container outer-path"  transform="translate(-87.609375, -41.57388492765692)"></path><g class="label"  transform="translate(-80.109375, -2.1875)"><rect></rect><foreignObject width="160.21875" height="24.375"><div xmlns="http://www.w3.org/1999/xhtml" ><span class="nodeLabel"><p>신호 저장소 — 최대 300개</p></span></div></foreignObject></g></g><g class="node default new" id="scv-mmd-790e3db69f-flowchart-Quiet-9" data-look="classic" transform="translate(1168.125, 78.9375)"><rect class="basic label-container" style="stroke-width:2px" x="-85.4296875" y="-27.1875" width="170.859375" height="54.375"></rect><g class="label"  transform="translate(-55.4296875, -12.1875)"><rect></rect><foreignObject width="110.859375" height="24.375"><div  xmlns="http://www.w3.org/1999/xhtml"><span  class="nodeLabel"><p>quietOpenSteps</p></span></div></foreignObject></g></g><g class="node default" id="scv-mmd-790e3db69f-flowchart-Answer-11" data-look="classic" transform="translate(1588.609375, 116.125)"><rect class="basic label-container"  x="-75.40625" y="-27.1875" width="150.8125" height="54.375"></rect><g class="label"  transform="translate(-45.40625, -12.1875)"><rect></rect><foreignObject width="90.8125" height="24.375"><div xmlns="http://www.w3.org/1999/xhtml" ><span class="nodeLabel"><p>signalAnswer</p></span></div></foreignObject></g></g><g class="node default new" id="scv-mmd-790e3db69f-flowchart-Rematch-15" data-look="classic" transform="translate(1588.609375, 308.2396545410156)"><rect class="basic label-container" style="stroke-width:2px" x="-82.875" y="-27.1875" width="165.75" height="54.375"></rect><g class="label"  transform="translate(-52.875, -12.1875)"><rect></rect><foreignObject width="105.75" height="24.375"><div  xmlns="http://www.w3.org/1999/xhtml"><span  class="nodeLabel"><p>rematchSignals</p></span></div></foreignObject></g></g><g class="node default" id="scv-mmd-790e3db69f-flowchart-Plan-16" data-look="classic" transform="translate(1168.125, 413.3293113708496)"><path d="M0,12.588432419014522 a63.390625,12.588432419014522 0,0,0 126.78125,0 a63.390625,12.588432419014522 0,0,0 -126.78125,0 l0,51.963432419014524 a63.390625,12.588432419014522 0,0,0 126.78125,0 l0,-51.963432419014524" class="basic label-container outer-path"  transform="translate(-63.390625, -38.570148628521785)"></path><g class="label"  transform="translate(-55.890625, -2.1875)"><rect></rect><foreignObject width="111.78125" height="24.375"><div xmlns="http://www.w3.org/1999/xhtml" ><span class="nodeLabel"><p>계획서의 단계 목록</p></span></div></foreignObject></g></g><g class="node default" id="scv-mmd-790e3db69f-flowchart-Merge-19" data-look="classic" transform="translate(2014.0625, 308.2396545410156)"><rect class="basic label-container"  x="-72.6484375" y="-27.1875" width="145.296875" height="54.375"></rect><g class="label"  transform="translate(-42.6484375, -12.1875)"><rect></rect><foreignObject width="85.296875" height="24.375"><div xmlns="http://www.w3.org/1999/xhtml" ><span class="nodeLabel"><p>mergeMarks</p></span></div></foreignObject></g></g><g class="node default" id="scv-mmd-790e3db69f-flowchart-Stale-21" data-look="classic" transform="translate(2390.2890625, 256.0521545410156)"><rect class="basic label-container"  x="-74.265625" y="-27.1875" width="148.53125" height="54.375"></rect><g class="label"  transform="translate(-44.265625, -12.1875)"><rect></rect><foreignObject width="88.53125" height="24.375"><div xmlns="http://www.w3.org/1999/xhtml" ><span class="nodeLabel"><p>staleStepsOf</p></span></div></foreignObject></g></g><g class="node default" id="scv-mmd-790e3db69f-flowchart-Stages-23" data-look="classic" transform="translate(2856.625, 256.0521545410156)"><rect class="basic label-container"  x="-74.828125" y="-27.1875" width="149.65625" height="54.375"></rect><g class="label"  transform="translate(-44.828125, -12.1875)"><rect></rect><foreignObject width="89.65625" height="24.375"><div xmlns="http://www.w3.org/1999/xhtml" ><span class="nodeLabel"><p>deriveStages</p></span></div></foreignObject></g></g><g class="node default" id="scv-mmd-790e3db69f-flowchart-Pane-25" data-look="classic" transform="translate(3262.2890625, 256.0521545410156)"><rect class="basic label-container"  x="-53.3359375" y="-27.1875" width="106.671875" height="54.375"></rect><g class="label"  transform="translate(-23.3359375, -12.1875)"><rect></rect><foreignObject width="46.671875" height="24.375"><div xmlns="http://www.w3.org/1999/xhtml" ><span class="nodeLabel"><p>SCV 창</p></span></div></foreignObject></g></g><g class="node default new" id="scv-mmd-790e3db69f-flowchart-ReviewText-27" data-look="classic" transform="translate(2390.2890625, 360.4271545410156)"><rect class="basic label-container" style="stroke-width:2px" x="-88.2421875" y="-27.1875" width="176.484375" height="54.375"></rect><g class="label"  transform="translate(-58.2421875, -12.1875)"><rect></rect><foreignObject width="116.484375" height="24.375"><div  xmlns="http://www.w3.org/1999/xhtml"><span  class="nodeLabel"><p>reviewNoticeText</p></span></div></foreignObject></g></g><g class="node default" id="scv-mmd-790e3db69f-flowchart-Behind-28" data-look="classic" transform="translate(1588.609375, 471.2081356048584)"><path d="M0,13.54130858255987 a73.859375,13.54130858255987 0,0,0 147.71875,0 a73.859375,13.54130858255987 0,0,0 -147.71875,0 l0,52.91630858255987 a73.859375,13.54130858255987 0,0,0 147.71875,0 l0,-52.91630858255987" class="basic label-container outer-path"  transform="translate(-73.859375, -39.9994628738398)"></path><g class="label"  transform="translate(-66.359375, -2.1875)"><rect></rect><foreignObject width="132.71875" height="24.375"><div xmlns="http://www.w3.org/1999/xhtml" ><span class="nodeLabel"><p>뒤 일 목록과 주인 단계</p></span></div></foreignObject></g></g><g class="node default new" id="scv-mmd-790e3db69f-flowchart-Ended-29" data-look="classic" transform="translate(2014.0625, 471.2081356048584)"><rect class="basic label-container" style="stroke-width:2px" x="-94.984375" y="-27.1875" width="189.96875" height="54.375"></rect><g class="label"  transform="translate(-64.984375, -12.1875)"><rect></rect><foreignObject width="129.96875" height="24.375"><div  xmlns="http://www.w3.org/1999/xhtml"><span  class="nodeLabel"><p>endedBehindSteps</p></span></div></foreignObject></g></g><g class="node default new" id="scv-mmd-790e3db69f-flowchart-EndText-31" data-look="classic" transform="translate(2390.2890625, 471.2081356048584)"><rect class="basic label-container" style="stroke-width:2px" x="-102.5078125" y="-27.1875" width="205.015625" height="54.375"></rect><g class="label"  transform="translate(-72.5078125, -12.1875)"><rect></rect><foreignObject width="145.015625" height="24.375"><div  xmlns="http://www.w3.org/1999/xhtml"><span  class="nodeLabel"><p>behindEndNoticeText</p></span></div></foreignObject></g></g><g class="node default" id="scv-mmd-790e3db69f-flowchart-Compose-33" data-look="classic" transform="translate(2856.625, 471.2081356048584)"><rect class="basic label-container"  x="-113.828125" y="-27.1875" width="227.65625" height="54.375"></rect><g class="label"  transform="translate(-83.828125, -12.1875)"><rect></rect><foreignObject width="167.65625" height="24.375"><div xmlns="http://www.w3.org/1999/xhtml" ><span class="nodeLabel"><p>사람의 메시지에 글 덧붙이기</p></span></div></foreignObject></g></g></g></g></g><defs><filter id="scv-mmd-790e3db69f-drop-shadow" height="130%" width="130%"><feDropShadow dx="4" dy="4" stdDeviation="0" flood-opacity="0.06" flood-color="#000000"></feDropShadow></filter></defs><defs><filter id="scv-mmd-790e3db69f-drop-shadow-small" height="150%" width="150%"><feDropShadow dx="2" dy="2" stdDeviation="0" flood-opacity="0.06" flood-color="#000000"></feDropShadow></filter></defs><linearGradient id="scv-mmd-790e3db69f-gradient" gradientUnits="objectBoundingBox" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0%" stop-color="hsl(40.5882352941, 60%, 83.3333333333%)" stop-opacity="1"></stop><stop offset="100%" stop-color="hsl(-79.4117647059, 60%, 83.3333333333%)" stop-opacity="1"></stop></linearGradient></svg></pre></section>
+<section id="s-2-2-position-in-whole-architecture" class="slide-page" data-idx="2"><div class="kicker">Architecture — 단계 신호가 열린 채 남지 않는다</div><h2>2. Position in whole architecture</h2><p>이 기능이 닿는 곳. 새로 생기는 것은 노란색이다. 선의 숫자는 지난 계획들에서 두 파일이 같이 바뀐 횟수다.</p>
+<div class="callout info"><div class="callout-title">참고</div><div>Source: scv graph (built 2026-12-03)</div></div>
+<pre class="mermaid" data-processed="true" data-scv-static-mermaid="true"><svg width="1472.33203125" height="911.625" class="scv-mmd" id="scv-mmd-e1807e75ea" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" class="flowchart" viewBox="0 0 1472.33203125 911.625" role="graphics-document document" aria-roledescription="flowchart-v2"><style>.scv-mmd{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Noto Sans KR",sans-serif;font-size:16px;fill:#333;}@keyframes edge-animation-frame{from{stroke-dashoffset:0;}}@keyframes dash{to{stroke-dashoffset:0;}}.scv-mmd .edge-animation-slow{stroke-dasharray:9,5;stroke-dashoffset:900;animation:dash 50s linear infinite;stroke-linecap:round;}.scv-mmd .edge-animation-fast{stroke-dasharray:9,5;stroke-dashoffset:900;animation:dash 20s linear infinite;stroke-linecap:round;}.scv-mmd .error-icon{fill:hsl(220.5882352941, 100%, 98.3333333333%);}.scv-mmd .error-text{fill:rgb(8.5000000002, 5.7500000001, 0);stroke:rgb(8.5000000002, 5.7500000001, 0);}.scv-mmd .edge-thickness-normal{stroke-width:1px;}.scv-mmd .edge-thickness-thick{stroke-width:3.5px;}.scv-mmd .edge-pattern-solid{stroke-dasharray:0;}.scv-mmd .edge-thickness-invisible{stroke-width:0;fill:none;}.scv-mmd .edge-pattern-dashed{stroke-dasharray:3;}.scv-mmd .edge-pattern-dotted{stroke-dasharray:2;}.scv-mmd .marker{fill:#0b0b0b;stroke:#0b0b0b;}.scv-mmd .marker.cross{stroke:#0b0b0b;}.scv-mmd svg{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Noto Sans KR",sans-serif;font-size:16px;}.scv-mmd p{margin:0;}.scv-mmd .label{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Noto Sans KR",sans-serif;color:#333;}.scv-mmd .cluster-label text{fill:rgb(8.5000000002, 5.7500000001, 0);}.scv-mmd .cluster-label span{color:rgb(8.5000000002, 5.7500000001, 0);}.scv-mmd .cluster-label span p{background-color:transparent;}.scv-mmd .label text,.scv-mmd span{fill:#333;color:#333;}.scv-mmd .node rect,.scv-mmd .node circle,.scv-mmd .node ellipse,.scv-mmd .node polygon,.scv-mmd .node path{fill:#fff4dd;stroke:hsl(40.5882352941, 60%, 83.3333333333%);stroke-width:1px;}.scv-mmd .rough-node .label text,.scv-mmd .node .label text,.scv-mmd .image-shape .label,.scv-mmd .icon-shape .label{text-anchor:middle;}.scv-mmd .node .katex path{fill:#000;stroke:#000;stroke-width:1px;}.scv-mmd .rough-node .label,.scv-mmd .node .label,.scv-mmd .image-shape .label,.scv-mmd .icon-shape .label{text-align:center;}.scv-mmd .node.clickable{cursor:pointer;}.scv-mmd .root .anchor path{fill:#0b0b0b;stroke-width:0;stroke:#0b0b0b;}.scv-mmd .arrowheadPath{fill:#0b0b0b;}.scv-mmd .edgePaths .path{stroke:#0b0b0b;stroke-width:1px;}.scv-mmd .flowchart-link{stroke:#0b0b0b;fill:none;}.scv-mmd .edgeLabel{background-color:hsl(-79.4117647059, 100%, 93.3333333333%);text-align:center;}.scv-mmd .edgeLabel p{background-color:hsl(-79.4117647059, 100%, 93.3333333333%);}.scv-mmd .edgeLabel rect{opacity:0.5;background-color:hsl(-79.4117647059, 100%, 93.3333333333%);fill:hsl(-79.4117647059, 100%, 93.3333333333%);}.scv-mmd .labelBkg{background-color:rgba(243.9999999999, 220.9999999998, 255, 0.5);}.scv-mmd .cluster rect{fill:hsl(220.5882352941, 100%, 98.3333333333%);stroke:hsl(220.5882352941, 60%, 88.3333333333%);stroke-width:1px;}.scv-mmd .cluster text{fill:rgb(8.5000000002, 5.7500000001, 0);}.scv-mmd .cluster span{color:rgb(8.5000000002, 5.7500000001, 0);}.scv-mmd .node .collapsed-indicator{fill:hsl(220.5882352941, 60%, 88.3333333333%);stroke:none;opacity:0.6;}.scv-mmd .node .collapsed-separator{stroke:hsl(220.5882352941, 60%, 88.3333333333%);stroke-width:0.75px;}.scv-mmd div.mermaidTooltip{position:absolute;text-align:center;max-width:200px;padding:2px;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Noto Sans KR",sans-serif;font-size:12px;background:hsl(220.5882352941, 100%, 98.3333333333%);border:1px solid hsl(220.5882352941, 60%, 88.3333333333%);border-radius:2px;pointer-events:none;z-index:100;}.scv-mmd .flowchartTitleText{text-anchor:middle;font-size:18px;fill:#333;}.scv-mmd rect.text{fill:none;stroke-width:0;}.scv-mmd .icon-shape,.scv-mmd .image-shape{background-color:hsl(-79.4117647059, 100%, 93.3333333333%);text-align:center;}.scv-mmd .icon-shape p,.scv-mmd .image-shape p{background-color:hsl(-79.4117647059, 100%, 93.3333333333%);padding:2px;}.scv-mmd .icon-shape .label rect,.scv-mmd .image-shape .label rect{opacity:0.5;background-color:hsl(-79.4117647059, 100%, 93.3333333333%);fill:hsl(-79.4117647059, 100%, 93.3333333333%);}.scv-mmd .label-icon{display:inline-block;height:1em;overflow:visible;vertical-align:-0.125em;}.scv-mmd .node .label-icon path{fill:currentColor;stroke:revert;stroke-width:revert;}.scv-mmd .node .neo-node{stroke:hsl(40.5882352941, 60%, 83.3333333333%);}.scv-mmd [data-look="neo"].node rect,.scv-mmd [data-look="neo"].cluster rect,.scv-mmd [data-look="neo"].node polygon{stroke:url(.scv-mmd-gradient);filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}.scv-mmd [data-look="neo"].swimlane.cluster rect{filter:none;}.scv-mmd [data-look="neo"].node path{stroke:url(.scv-mmd-gradient);stroke-width:1px;}.scv-mmd [data-look="neo"].node .outer-path{filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}.scv-mmd [data-look="neo"].node .neo-line path{stroke:hsl(40.5882352941, 60%, 83.3333333333%);filter:none;}.scv-mmd [data-look="neo"].node circle{stroke:url(.scv-mmd-gradient);filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}.scv-mmd [data-look="neo"].node circle .state-start{fill:#000000;}.scv-mmd [data-look="neo"].icon-shape .icon{fill:url(.scv-mmd-gradient);filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}.scv-mmd [data-look="neo"].icon-shape .icon-neo path{stroke:url(.scv-mmd-gradient);filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}.scv-mmd :root{--mermaid-font-family:"trebuchet ms",verdana,arial,sans-serif;}.scv-mmd .new&gt;*{fill:rgb(255, 224, 130);stroke:rgb(245, 124, 0);stroke-width:2px;color:rgb(0, 0, 0);}.scv-mmd .new span{fill:rgb(255, 224, 130);stroke:rgb(245, 124, 0);stroke-width:2px;color:rgb(0, 0, 0);}.scv-mmd .new tspan{fill:rgb(0, 0, 0);}</style><g><marker id="scv-mmd-e1807e75ea_flowchart-v2-pointEnd" class="marker flowchart-v2" viewBox="0 0 10 10" refX="5" refY="5" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8" orient="auto"><path d="M 0 0 L 10 5 L 0 10 z" class="arrowMarkerPath" style="stroke-width: 1; stroke-dasharray: 1, 0"></path></marker><marker id="scv-mmd-e1807e75ea_flowchart-v2-pointStart" class="marker flowchart-v2" viewBox="0 0 10 10" refX="4.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8" orient="auto"><path d="M 0 5 L 10 10 L 10 0 z" class="arrowMarkerPath" style="stroke-width: 1; stroke-dasharray: 1, 0"></path></marker><marker id="scv-mmd-e1807e75ea_flowchart-v2-pointEnd-margin" class="marker flowchart-v2" viewBox="0 0 11.5 14" refX="11.5" refY="7" markerUnits="userSpaceOnUse" markerWidth="10.5" markerHeight="14" orient="auto"><path d="M 0 0 L 11.5 7 L 0 14 z" class="arrowMarkerPath" style="stroke-width: 0; stroke-dasharray: 1, 0"></path></marker><marker id="scv-mmd-e1807e75ea_flowchart-v2-pointStart-margin" class="marker flowchart-v2" viewBox="0 0 11.5 14" refX="1" refY="7" markerUnits="userSpaceOnUse" markerWidth="11.5" markerHeight="14" orient="auto"><polygon points="0,7 11.5,14 11.5,0" class="arrowMarkerPath" style="stroke-width: 0; stroke-dasharray: 1, 0"></polygon></marker><marker id="scv-mmd-e1807e75ea_flowchart-v2-circleEnd" class="marker flowchart-v2" viewBox="0 0 10 10" refX="11" refY="5" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto"><circle cx="5" cy="5" r="5" class="arrowMarkerPath" style="stroke-width: 1; stroke-dasharray: 1, 0"></circle></marker><marker id="scv-mmd-e1807e75ea_flowchart-v2-circleStart" class="marker flowchart-v2" viewBox="0 0 10 10" refX="-1" refY="5" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto"><circle cx="5" cy="5" r="5" class="arrowMarkerPath" style="stroke-width: 1; stroke-dasharray: 1, 0"></circle></marker><marker id="scv-mmd-e1807e75ea_flowchart-v2-circleEnd-margin" class="marker flowchart-v2" viewBox="0 0 10 10" refY="5" refX="12.25" markerUnits="userSpaceOnUse" markerWidth="14" markerHeight="14" orient="auto"><circle cx="5" cy="5" r="5" class="arrowMarkerPath" style="stroke-width: 0; stroke-dasharray: 1, 0"></circle></marker><marker id="scv-mmd-e1807e75ea_flowchart-v2-circleStart-margin" class="marker flowchart-v2" viewBox="0 0 10 10" refX="-2" refY="5" markerUnits="userSpaceOnUse" markerWidth="14" markerHeight="14" orient="auto"><circle cx="5" cy="5" r="5" class="arrowMarkerPath" style="stroke-width: 0; stroke-dasharray: 1, 0"></circle></marker><marker id="scv-mmd-e1807e75ea_flowchart-v2-crossEnd" class="marker cross flowchart-v2" viewBox="0 0 11 11" refX="12" refY="5.2" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto"><path d="M 1,1 l 9,9 M 10,1 l -9,9" class="arrowMarkerPath" style="stroke-width: 2; stroke-dasharray: 1, 0"></path></marker><marker id="scv-mmd-e1807e75ea_flowchart-v2-crossStart" class="marker cross flowchart-v2" viewBox="0 0 11 11" refX="-1" refY="5.2" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto"><path d="M 1,1 l 9,9 M 10,1 l -9,9" class="arrowMarkerPath" style="stroke-width: 2; stroke-dasharray: 1, 0"></path></marker><marker id="scv-mmd-e1807e75ea_flowchart-v2-crossEnd-margin" class="marker cross flowchart-v2" viewBox="0 0 15 15" refX="17.7" refY="7.5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" orient="auto"><path d="M 1,1 L 14,14 M 1,14 L 14,1" class="arrowMarkerPath" style="stroke-width: 2.5"></path></marker><marker id="scv-mmd-e1807e75ea_flowchart-v2-crossStart-margin" class="marker cross flowchart-v2" viewBox="0 0 15 15" refX="-3.5" refY="7.5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" orient="auto"><path d="M 1,1 L 14,14 M 1,14 L 14,1" class="arrowMarkerPath" style="stroke-width: 2.5; stroke-dasharray: 1, 0"></path></marker><g class="root"><g class="clusters"><g class="cluster" id="scv-mmd-e1807e75ea-subGraph1" data-look="classic"><rect  x="824.33203125" y="8" width="640" height="435.625"></rect><g class="cluster-label" transform="translate(1088.33984375, 8)"><foreignObject width="111.984375" height="24.375"><div xmlns="http://www.w3.org/1999/xhtml" style="display: table-cell; white-space: nowrap; line-height: 1.5"><span class="nodeLabel"><p>scv-core — core</p></span></div></foreignObject></g></g><g class="cluster" id="scv-mmd-e1807e75ea-subGraph0" data-look="classic"><rect  x="8" y="314.875" width="796.33203125" height="588.75"></rect><g class="cluster-label" transform="translate(309.791015625, 314.875)"><foreignObject width="192.75" height="24.375"><div xmlns="http://www.w3.org/1999/xhtml" style="display: table-cell; white-space: nowrap; line-height: 1.5"><span class="nodeLabel"><p>scv-mods — scv-dashboard</p></span></div></foreignObject></g></g></g><g class="edgePaths"><path d="M438.008,592.229L463.935,599.181C489.862,606.132,541.716,620.035,567.643,632.517C593.57,645,593.57,656.063,593.57,661.594L593.57,667.125" id="scv-mmd-e1807e75ea-L_Model_Register_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link"  data-edge="true" data-et="edge" data-id="L_Model_Register_0" data-points="W3sieCI6NDM4LjAwNzgxMjUsInkiOjU5Mi4yMjk0NTM5Mjg2NDk2fSx7IngiOjU5My41NzAzMTI1LCJ5Ijo2MzMuOTM3NX0seyJ4Ijo1OTMuNTcwMzEyNSwieSI6NjcxLjEyNX1d" data-look="classic" marker-end="url(.scv-mmd_flowchart-v2-pointEnd)"></path><path d="M308.008,596.75L308.008,602.948C308.008,609.146,308.008,621.542,308.008,635.302C308.008,649.063,308.008,664.188,308.008,671.75L308.008,679.313" id="scv-mmd-e1807e75ea-L_Model_ModTest_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link"  data-edge="true" data-et="edge" data-id="L_Model_ModTest_0" data-points="W3sieCI6MzA4LjAwNzgxMjUsInkiOjU5Ni43NX0seyJ4IjozMDguMDA3ODEyNSwieSI6NjMzLjkzNzV9LHsieCI6MzA4LjAwNzgxMjUsInkiOjY4My4zMTI1fV0=" data-look="classic" marker-end="url(.scv-mmd_flowchart-v2-pointEnd)"></path><path d="M212.612,596.75L197.596,602.948C182.58,609.146,152.548,621.542,137.532,640.5C122.516,659.458,122.516,684.979,122.516,710.5C122.516,736.021,122.516,761.542,126.883,779.972C131.25,798.402,139.985,809.742,144.352,815.411L148.719,821.081" id="scv-mmd-e1807e75ea-L_Model_Types_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link"  data-edge="true" data-et="edge" data-id="L_Model_Types_0" data-points="W3sieCI6MjEyLjYxMTgzMDM1NzE0Mjg4LCJ5Ijo1OTYuNzV9LHsieCI6MTIyLjUxNTYyNSwieSI6NjMzLjkzNzV9LHsieCI6MTIyLjUxNTYyNSwieSI6NzEwLjV9LHsieCI6MTIyLjUxNTYyNSwieSI6Nzg3LjA2MjV9LHsieCI6MTUxLjE1OTkyODcwMTQ1NjMyLCJ5Ijo4MjQuMjV9XQ==" data-look="classic" marker-end="url(.scv-mmd_flowchart-v2-pointEnd)"></path><path d="M497.943,749.875L482.891,756.073C467.839,762.271,437.734,774.667,400.648,786.887C363.563,799.107,319.497,811.151,297.463,817.173L275.43,823.195" id="scv-mmd-e1807e75ea-L_Register_Types_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link"  data-edge="true" data-et="edge" data-id="L_Register_Types_0" data-points="W3sieCI6NDk3Ljk0MzMwMzU3MTQyODYsInkiOjc0OS44NzV9LHsieCI6NDA3LjYyODkwNjI1LCJ5Ijo3ODcuMDYyNX0seyJ4IjoyNzEuNTcxODQ4NDUyNjY5OSwieSI6ODI0LjI1fV0=" data-look="classic" marker-end="url(.scv-mmd_flowchart-v2-pointEnd)"></path><path d="M173,418.625L173,422.792C173,426.958,173,435.292,173,445.656C173,456.021,173,468.417,183.349,480.484C193.699,492.551,214.397,504.289,224.746,510.158L235.096,516.027" id="scv-mmd-e1807e75ea-L_NewFns_Model_0" class="edge-thickness-normal edge-pattern-dotted edge-thickness-normal edge-pattern-solid flowchart-link"  data-edge="true" data-et="edge" data-id="L_NewFns_Model_0" data-points="W3sieCI6MTczLCJ5Ijo0MTguNjI1fSx7IngiOjE3MywieSI6NDQzLjYyNX0seyJ4IjoxNzMsInkiOjQ4MC44MTI1fSx7IngiOjIzOC41NzUyMjMyMTQyODU3LCJ5Ijo1MTh9XQ==" data-look="classic" marker-end="url(.scv-mmd_flowchart-v2-pointEnd)"></path><path d="M621.302,749.875L625.667,756.073C630.032,762.271,638.762,774.667,643.127,786.396C647.492,798.125,647.492,809.188,647.492,814.719L647.492,820.25" id="scv-mmd-e1807e75ea-L_Register_Words_0" class="edge-thickness-normal edge-pattern-dotted edge-thickness-normal edge-pattern-solid flowchart-link"  data-edge="true" data-et="edge" data-id="L_Register_Words_0" data-points="W3sieCI6NjIxLjMwMTU2MjUsInkiOjc0OS44NzV9LHsieCI6NjQ3LjQ5MjE4NzUsInkiOjc4Ny4wNjI1fSx7IngiOjY0Ny40OTIxODc1LCJ5Ijo4MjQuMjV9XQ==" data-look="classic" marker-end="url(.scv-mmd_flowchart-v2-pointEnd)"></path><path d="M989.332,240.5L989.332,246.698C989.332,252.896,989.332,265.292,989.332,277.688C989.332,290.083,989.332,302.479,998.778,312.589C1008.223,322.698,1027.114,330.521,1036.56,334.433L1046.005,338.345" id="scv-mmd-e1807e75ea-L_StepLine_WorkDoc_0" class="edge-thickness-normal edge-pattern-dotted edge-thickness-normal edge-pattern-solid flowchart-link"  data-edge="true" data-et="edge" data-id="L_StepLine_WorkDoc_0" data-points="W3sieCI6OTg5LjMzMjAzMTI1LCJ5IjoyNDAuNX0seyJ4Ijo5ODkuMzMyMDMxMjUsInkiOjI3Ny42ODc1fSx7IngiOjk4OS4zMzIwMzEyNSwieSI6MzE0Ljg3NX0seyJ4IjoxMDQ5LjcwMDY1OTg5MDc3NjcsInkiOjMzOS44NzV9XQ==" data-look="classic" marker-end="url(.scv-mmd_flowchart-v2-pointEnd)"></path><path d="M1299.332,240.5L1299.332,246.698C1299.332,252.896,1299.332,265.292,1299.332,277.688C1299.332,290.083,1299.332,302.479,1289.944,312.587C1280.556,322.696,1261.781,330.516,1252.393,334.427L1243.005,338.337" id="scv-mmd-e1807e75ea-L_PlanLink_WorkDoc_0" class="edge-thickness-normal edge-pattern-dotted edge-thickness-normal edge-pattern-solid flowchart-link"  data-edge="true" data-et="edge" data-id="L_PlanLink_WorkDoc_0" data-points="W3sieCI6MTI5OS4zMzIwMzEyNSwieSI6MjQwLjV9LHsieCI6MTI5OS4zMzIwMzEyNSwieSI6Mjc3LjY4NzV9LHsieCI6MTI5OS4zMzIwMzEyNSwieSI6MzE0Ljg3NX0seyJ4IjoxMjM5LjMxMjMxMDM3NjIxMzYsInkiOjMzOS44NzV9XQ==" data-look="classic" marker-end="url(.scv-mmd_flowchart-v2-pointEnd)"></path><path d="M1049.701,111.75L1039.639,115.917C1029.578,120.083,1009.455,128.417,999.393,136.083C989.332,143.75,989.332,150.75,989.332,154.25L989.332,157.75" id="scv-mmd-e1807e75ea-L_CoreTest_StepLine_0" class="edge-thickness-normal edge-pattern-dotted edge-thickness-normal edge-pattern-solid flowchart-link"  data-edge="true" data-et="edge" data-id="L_CoreTest_StepLine_0" data-points="W3sieCI6MTA0OS43MDA2NTk4OTA3NzY3LCJ5IjoxMTEuNzV9LHsieCI6OTg5LjMzMjAzMTI1LCJ5IjoxMzYuNzV9LHsieCI6OTg5LjMzMjAzMTI1LCJ5IjoxNjEuNzV9XQ==" data-look="classic" marker-end="url(.scv-mmd_flowchart-v2-pointEnd)"></path><path d="M1239.312,111.75L1249.316,115.917C1259.319,120.083,1279.325,128.417,1289.329,136.083C1299.332,143.75,1299.332,150.75,1299.332,154.25L1299.332,157.75" id="scv-mmd-e1807e75ea-L_CoreTest_PlanLink_0" class="edge-thickness-normal edge-pattern-dotted edge-thickness-normal edge-pattern-solid flowchart-link"  data-edge="true" data-et="edge" data-id="L_CoreTest_PlanLink_0" data-points="W3sieCI6MTIzOS4zMTIzMTAzNzYyMTM2LCJ5IjoxMTEuNzV9LHsieCI6MTI5OS4zMzIwMzEyNSwieSI6MTM2Ljc1fSx7IngiOjEyOTkuMzMyMDMxMjUsInkiOjE2MS43NX1d" data-look="classic" marker-end="url(.scv-mmd_flowchart-v2-pointEnd)"></path><path d="M1144.781,418.625L1144.781,422.792C1144.781,426.958,1144.781,435.292,1065.471,445.656C986.161,456.021,827.542,468.417,710.398,482.64C593.255,496.864,517.588,512.916,479.754,520.942L441.921,528.967" id="scv-mmd-e1807e75ea-L_WorkDoc_Model_0" class="edge-thickness-normal edge-pattern-dotted edge-thickness-normal edge-pattern-solid flowchart-link"  data-edge="true" data-et="edge" data-id="L_WorkDoc_Model_0" data-points="W3sieCI6MTE0NC43ODEyNSwieSI6NDE4LjYyNX0seyJ4IjoxMTQ0Ljc4MTI1LCJ5Ijo0NDMuNjI1fSx7IngiOjY2OC45MjE4NzUsInkiOjQ4MC44MTI1fSx7IngiOjQzOC4wMDc4MTI1LCJ5Ijo1MjkuNzk3NDUxNjc0MzUxMX1d" data-look="classic" marker-end="url(.scv-mmd_flowchart-v2-pointEnd)"></path></g><g class="edgeLabels"><g class="edgeLabel" transform="translate(593.5703125, 633.9375)"><g class="label" data-id="L_Model_Register_0" transform="translate(-44.421875, -12.1875)"><foreignObject width="88.84375" height="24.375"><div xmlns="http://www.w3.org/1999/xhtml" class="labelBkg" ><span class="edgeLabel"><p>×7 cochange</p></span></div></foreignObject></g></g><g class="edgeLabel" transform="translate(308.0078125, 633.9375)"><g class="label" data-id="L_Model_ModTest_0" transform="translate(-44.421875, -12.1875)"><foreignObject width="88.84375" height="24.375"><div xmlns="http://www.w3.org/1999/xhtml" class="labelBkg" ><span class="edgeLabel"><p>×7 cochange</p></span></div></foreignObject></g></g><g class="edgeLabel" transform="translate(122.515625, 710.5)"><g class="label" data-id="L_Model_Types_0" transform="translate(-44.9296875, -12.1875)"><foreignObject width="89.859375" height="24.375"><div xmlns="http://www.w3.org/1999/xhtml" class="labelBkg" ><span class="edgeLabel"><p>×6 cochange</p></span></div></foreignObject></g></g><g class="edgeLabel" transform="translate(407.62890625, 787.0625)"><g class="label" data-id="L_Register_Types_0" transform="translate(-44.9296875, -12.1875)"><foreignObject width="89.859375" height="24.375"><div xmlns="http://www.w3.org/1999/xhtml" class="labelBkg" ><span class="edgeLabel"><p>×6 cochange</p></span></div></foreignObject></g></g><g class="edgeLabel" transform="translate(173, 480.8125)"><g class="label" data-id="L_NewFns_Model_0" transform="translate(-49.3984375, -12.1875)"><foreignObject width="98.796875" height="24.375"><div xmlns="http://www.w3.org/1999/xhtml" class="labelBkg" ><span class="edgeLabel"><p>같은 파일에 더함</p></span></div></foreignObject></g></g><g class="edgeLabel" transform="translate(647.4921875, 787.0625)"><g class="label" data-id="L_Register_Words_0" transform="translate(-42.9140625, -12.1875)"><foreignObject width="85.828125" height="24.375"><div xmlns="http://www.w3.org/1999/xhtml" class="labelBkg" ><span class="edgeLabel"><p>확인 기다림 글</p></span></div></foreignObject></g></g><g class="edgeLabel" transform="translate(989.33203125, 277.6875)"><g class="label" data-id="L_StepLine_WorkDoc_0" transform="translate(-58.6875, -12.1875)"><foreignObject width="117.375" height="24.375"><div xmlns="http://www.w3.org/1999/xhtml" class="labelBkg" ><span class="edgeLabel"><p>상태 목록에 review</p></span></div></foreignObject></g></g><g class="edgeLabel" transform="translate(1299.33203125, 277.6875)"><g class="label" data-id="L_PlanLink_WorkDoc_0" transform="translate(-48.2265625, -12.1875)"><foreignObject width="96.453125" height="24.375"><div xmlns="http://www.w3.org/1999/xhtml" class="labelBkg" ><span class="edgeLabel"><p>--state review</p></span></div></foreignObject></g></g><g class="edgeLabel"><g class="label" data-id="L_CoreTest_StepLine_0" transform="translate(0, 0)"><foreignObject width="0" height="0"><div xmlns="http://www.w3.org/1999/xhtml" class="labelBkg" ><span class="edgeLabel"></span></div></foreignObject></g></g><g class="edgeLabel"><g class="label" data-id="L_CoreTest_PlanLink_0" transform="translate(0, 0)"><foreignObject width="0" height="0"><div xmlns="http://www.w3.org/1999/xhtml" class="labelBkg" ><span class="edgeLabel"></span></div></foreignObject></g></g><g class="edgeLabel" transform="translate(801.64603, 470.44036)"><g class="label" data-id="L_WorkDoc_Model_0" transform="translate(-85.8203125, -12.1875)"><foreignObject width="171.640625" height="24.375"><div xmlns="http://www.w3.org/1999/xhtml" class="labelBkg" ><span class="edgeLabel"><p>규칙 글이 도구의 상태를 설명</p></span></div></foreignObject></g></g></g><g class="nodes"><g class="node default" id="scv-mmd-e1807e75ea-flowchart-Model-0" data-look="classic" transform="translate(308.0078125, 557.375)"><rect class="basic label-container"  x="-130" y="-39.375" width="260" height="78.75"></rect><g class="label"  transform="translate(-100, -24.375)"><rect></rect><foreignObject width="200" height="48.75"><div xmlns="http://www.w3.org/1999/xhtml" ><span class="nodeLabel"><p>hooks/model.ts — 판정하는 순수 함수</p></span></div></foreignObject></g></g><g class="node default" id="scv-mmd-e1807e75ea-flowchart-Register-1" data-look="classic" transform="translate(593.5703125, 710.5)"><rect class="basic label-container"  x="-130" y="-39.375" width="260" height="78.75"></rect><g class="label"  transform="translate(-100, -24.375)"><rect></rect><foreignObject width="200" height="48.75"><div xmlns="http://www.w3.org/1999/xhtml" ><span class="nodeLabel"><p>hooks/register.tsx — 읽기 · 쓰기 · 그리기</p></span></div></foreignObject></g></g><g class="node default" id="scv-mmd-e1807e75ea-flowchart-Types-2" data-look="classic" transform="translate(172.1015625, 851.4375)"><rect class="basic label-container"  x="-129.1015625" y="-27.1875" width="258.203125" height="54.375"></rect><g class="label"  transform="translate(-99.1015625, -12.1875)"><rect></rect><foreignObject width="198.203125" height="24.375"><div xmlns="http://www.w3.org/1999/xhtml" ><span class="nodeLabel"><p>types/index.d.ts — 신호의 모양</p></span></div></foreignObject></g></g><g class="node default" id="scv-mmd-e1807e75ea-flowchart-Words-3" data-look="classic" transform="translate(647.4921875, 851.4375)"><rect class="basic label-container"  x="-113.6796875" y="-27.1875" width="227.359375" height="54.375"></rect><g class="label"  transform="translate(-83.6796875, -12.1875)"><rect></rect><foreignObject width="167.359375" height="24.375"><div xmlns="http://www.w3.org/1999/xhtml" ><span class="nodeLabel"><p>hooks/words.ts — 창의 글</p></span></div></foreignObject></g></g><g class="node default" id="scv-mmd-e1807e75ea-flowchart-ModTest-4" data-look="classic" transform="translate(308.0078125, 710.5)"><rect class="basic label-container"  x="-105.5625" y="-27.1875" width="211.125" height="54.375"></rect><g class="label"  transform="translate(-75.5625, -12.1875)"><rect></rect><foreignObject width="151.125" height="24.375"><div xmlns="http://www.w3.org/1999/xhtml" ><span class="nodeLabel"><p>hooks/register.test.tsx</p></span></div></foreignObject></g></g><g class="node default new" id="scv-mmd-e1807e75ea-flowchart-NewFns-5" data-look="classic" transform="translate(173, 379.25)"><rect class="basic label-container" style="stroke-width:2px" x="-130" y="-39.375" width="260" height="78.75"></rect><g class="label"  transform="translate(-100, -24.375)"><rect></rect><foreignObject width="200" height="48.75"><div  xmlns="http://www.w3.org/1999/xhtml"><span  class="nodeLabel"><p>새 함수 다섯 — 다시 맞추기 · 한 줄 둘 · 열린 단계</p></span></div></foreignObject></g></g><g class="node default" id="scv-mmd-e1807e75ea-flowchart-WorkDoc-6" data-look="classic" transform="translate(1144.78125, 379.25)"><rect class="basic label-container"  x="-130" y="-39.375" width="260" height="78.75"></rect><g class="label"  transform="translate(-100, -24.375)"><rect></rect><foreignObject width="200" height="48.75"><div xmlns="http://www.w3.org/1999/xhtml" ><span class="nodeLabel"><p>protocols/work.md — 단계 보고 규칙</p></span></div></foreignObject></g></g><g class="node default" id="scv-mmd-e1807e75ea-flowchart-StepLine-7" data-look="classic" transform="translate(989.33203125, 201.125)"><rect class="basic label-container"  x="-130" y="-39.375" width="260" height="78.75"></rect><g class="label"  transform="translate(-100, -24.375)"><rect></rect><foreignObject width="200" height="48.75"><div xmlns="http://www.w3.org/1999/xhtml" ><span class="nodeLabel"><p>scripts/lib/step-report.sh — 매 턴 안내 한 줄</p></span></div></foreignObject></g></g><g class="node default" id="scv-mmd-e1807e75ea-flowchart-PlanLink-8" data-look="classic" transform="translate(1299.33203125, 201.125)"><rect class="basic label-container"  x="-130" y="-39.375" width="260" height="78.75"></rect><g class="label"  transform="translate(-100, -24.375)"><rect></rect><foreignObject width="200" height="48.75"><div xmlns="http://www.w3.org/1999/xhtml" ><span class="nodeLabel"><p>scripts/plan-link.sh — 진행 기록 명령</p></span></div></foreignObject></g></g><g class="node default" id="scv-mmd-e1807e75ea-flowchart-CoreTest-9" data-look="classic" transform="translate(1144.78125, 72.375)"><rect class="basic label-container"  x="-130" y="-39.375" width="260" height="78.75"></rect><g class="label"  transform="translate(-100, -24.375)"><rect></rect><foreignObject width="200" height="48.75"><div xmlns="http://www.w3.org/1999/xhtml" ><span class="nodeLabel"><p>tests/test-step-report.sh · test-plan-link.sh</p></span></div></foreignObject></g></g></g></g></g><defs><filter id="scv-mmd-e1807e75ea-drop-shadow" height="130%" width="130%"><feDropShadow dx="4" dy="4" stdDeviation="0" flood-opacity="0.06" flood-color="#000000"></feDropShadow></filter></defs><defs><filter id="scv-mmd-e1807e75ea-drop-shadow-small" height="150%" width="150%"><feDropShadow dx="2" dy="2" stdDeviation="0" flood-opacity="0.06" flood-color="#000000"></feDropShadow></filter></defs><linearGradient id="scv-mmd-e1807e75ea-gradient" gradientUnits="objectBoundingBox" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0%" stop-color="hsl(40.5882352941, 60%, 83.3333333333%)" stop-opacity="1"></stop><stop offset="100%" stop-color="hsl(-79.4117647059, 60%, 83.3333333333%)" stop-opacity="1"></stop></linearGradient></svg></pre></section>
+<section id="s-3-3-screen-mockups" class="slide-page" data-idx="3"><div class="kicker">Architecture — 단계 신호가 열린 채 남지 않는다</div><h2>3. Screen mockups</h2><h3 class="subhead">SCV 창 — 계획의 단계 흐름</h3>
+<div class="wf-speclayout"><div class="wf-screen"><div class="wf-frame"><div class="wf-chrome"><span class="wf-dot wf-dot-r"></span><span class="wf-dot wf-dot-y"></span><span class="wf-dot wf-dot-g"></span><span class="wf-url">SCV 창 — 단계 흐름 (확인 기다림이 따로 보인다)</span></div><div class="wf-body"><div class="wf-marked"><span class="wf-marker wf-marker-fn">1</span><div class="wf-marked-body"><div class="wf-card"><div class="wf-card-title">한 줄 요약</div><p class="wf-text">진행 4/9 · 진행 중 2 · 확인 기다림 1 · 확인 필요 0</p></div></div></div><div class="wf-marked"><span class="wf-marker wf-marker-fn">2</span><div class="wf-marked-body"><div class="wf-card"><div class="wf-card-title">단계 흐름</div><p class="wf-text">✓ 1 실패하는 시험을 쓴다 — 끝</p><p class="wf-text">✓ 2 설정 값을 읽는다 — 끝</p><p class="wf-text">◐ 3 설정 화면을 만든다 — 확인 기다림 · 12분 전</p><p class="wf-text">   볼 것: 설정 화면 영상 보냄</p><p class="wf-text">● 4 속도 측정을 돌린다 — 진행 중(백그라운드)</p><p class="wf-text">● 5 수치를 맞춘다 — 진행 중</p><p class="wf-text">○ 6 릴리스 — 대기</p></div></div></div><div class="wf-marked"><span class="wf-marker wf-marker-fn">3</span><div class="wf-marked-body"><div class="wf-card"><div class="wf-card-title">Claude 가 신호를 보냈을 때 받는 답</div><p class="wf-text">기록함: 5단계 시작 — 진행 2/9 · 진행 중: 2 · 4 · 5단계</p><p class="wf-text">소식 없는 열린 단계: 2단계(31분 전 시작)</p><p class="wf-text">끝났으면 done · 사람을 기다리면 review · 못 가면 blocked · 같이 하는 중이면 그대로</p></div></div></div><div class="wf-marked"><span class="wf-marker wf-marker-fn">4</span><div class="wf-marked-body"><div class="wf-card"><div class="wf-card-title">사람의 다음 메시지에 덧붙는 글</div><p class="wf-text">[SCV] 확인 기다림: 설정 화면 계획 3단계 — 묻지 말고 계속. 이 메시지가 그 단계를 말할 때만 done 또는 doing</p><p class="wf-text">[SCV] 뒤 일이 끝남: 설정 화면 계획 4단계 — 결과를 읽고 done · blocked · review</p></div></div></div></div></div><div class="wf-states"><div class="wf-sub-title">단계 신호의 상태</div><div class="wf-states-row"><div class="wf-state"><div class="wf-state-label"><span class="wf-state-marker">5</span>상태 넷</div><div class="wf-state-frame"><table class="wf-table"><thead><tr><th>상태</th><th>창의 글</th><th>다음에 갈 수 있는 상태</th></tr></thead><tbody><tr><td>doing</td><td>진행 중</td><td>done · blocked · review</td></tr><tr><td>review (새)</td><td>확인 기다림 — 일은 계속 감</td><td>done · doing · blocked</td></tr><tr><td>blocked</td><td>막힘</td><td>doing · done · review</td></tr><tr><td>done</td><td>끝</td><td>없음 — 다시 열 수 없음(지금과 같음)</td></tr></tbody></table></div></div><div class="wf-state"><div class="wf-state-label"><span class="wf-state-marker">6</span>저장되는 신호</div><div class="wf-state-frame"><table class="wf-table"><thead><tr><th>칸</th><th>쓰임</th></tr></thead><tbody><tr><td>계획 이름 · 단계 번호</td><td>지금의 열쇠 — 그대로</td></tr><tr><td>단계 이름 (새)</td><td>번호가 밀렸을 때 다시 맞추는 열쇠</td></tr><tr><td>단계 수 (새)</td><td>이름이 사라졌을 때 고친 것인지 지운 것인지 가림</td></tr></tbody></table></div></div></div></div><div class="wf-validations"><div class="wf-sub-title">거절과 가장자리</div><table class="wf-vtable"><thead><tr><th>번호</th><th>조건</th><th>보이는 것</th><th>영향</th></tr></thead><tbody><tr><td class="wf-vt-marker">3</td><td>review 에 메모가 없음</td><td>"확인 기다림에는 무엇을 볼지(note)가 필요합니다"</td><td>신호를 적지 않음</td></tr><tr><td class="wf-vt-marker">3</td><td>끝난 단계에 review</td><td>"N단계는 이미 끝났습니다"</td><td>지금의 규칙 그대로</td></tr><tr><td class="wf-vt-marker">3</td><td>소식 없는 앞 단계가 있는데 새 단계를 시작</td><td>받아들임 + 답에 열린 단계</td><td>거절 0 — 나란히 하기를 막지 않음</td></tr><tr><td class="wf-vt-marker">2</td><td>신호의 단계 이름이 다른 번호에 있음</td><td>표시가 그 번호로 옮겨 감</td><td>저장된 신호의 수는 그대로</td></tr><tr><td class="wf-vt-marker">2</td><td>이름이 사라졌고 단계 수가 그대로</td><td>같은 번호에 표시가 남음</td><td>이름만 고친 것으로 봄</td></tr><tr><td class="wf-vt-marker">2</td><td>이름이 사라졌고 단계 수가 달라짐</td><td>어느 단계에도 표시가 없음</td><td>지운 단계로 봄</td></tr><tr><td class="wf-vt-marker">2</td><td>단계 이름이 없는 옛 신호</td><td>지금처럼 번호로 붙음</td><td>바뀌지 않음</td></tr></tbody></table></div></div><div class="wf-spec"><div class="wf-spec-group wf-spec-functions"><div class="wf-spec-title">기능 설명 (Function Description)</div><div class="wf-spec-item wf-spec-item-fn"><span class="wf-spec-badge">1</span><div class="wf-spec-body"><div class="wf-spec-name">한 줄 요약<span class="wf-spec-step">deriveStages</span></div><ul class="wf-spec-notes"><li>확인 기다림 수가 확인 필요와 따로 선다</li><li>확인 기다림 단계는 확인 필요로 세지 않는다 (staleStepsOf)</li></ul></div></div><div class="wf-spec-item wf-spec-item-fn"><span class="wf-spec-badge">2</span><div class="wf-spec-body"><div class="wf-spec-name">단계 흐름<span class="wf-spec-step">mergeMarks</span></div><ul class="wf-spec-notes"><li>확인 기다림 단계는 제 모습(◐)과 메모 한 줄을 가진다</li><li>계획 가운데에 단계를 넣거나 지워도 표시는 단계 이름을 따라간다 (rematchSignals)</li><li>여러 단계가 같이 진행 중일 수 있다 — 막지 않는다</li></ul></div></div><div class="wf-spec-item wf-spec-item-fn"><span class="wf-spec-badge">3</span><div class="wf-spec-body"><div class="wf-spec-name">신호의 답<span class="wf-spec-step">signalAnswer</span></div><ul class="wf-spec-notes"><li>신호는 언제나 받아들인다 — 거절하지 않는다</li><li>이 세션이 시작했고 30분 넘게 소식 없는 열린 단계만 덧붙인다 (quietOpenSteps)</li><li>다른 세션의 단계 · 뒤에서 도는 단계는 덧붙이지 않는다</li></ul></div></div><div class="wf-spec-item wf-spec-item-fn"><span class="wf-spec-badge">4</span><div class="wf-spec-body"><div class="wf-spec-name">메시지에 덧붙는 글<span class="wf-spec-step">reviewNoticeText</span></div><ul class="wf-spec-notes"><li>확인 기다림은 일을 세우지 않는다 — 일하는 도중에는 사람에게 묻지 않는다</li><li>남은 단계가 없으면 글이 바뀐다: 끝 질문에서 확인 기다림 단계를 한 번에 확인받고 done</li><li>확인 기다림 단계가 있을 때만 — 5개까지 이름을 대고 나머지는 외 N개</li><li>뒤 일이 끝났는데 주인 단계가 아직 진행 중일 때만 (endedBehindSteps · behindEndNoticeText)</li><li>단계가 정리되면 다음 메시지부터 사라진다</li></ul></div></div></div></div></div></section>
+<section id="s-4-변경-지도" class="slide-page" data-idx="4"><div class="kicker">Architecture — 단계 신호가 열린 채 남지 않는다</div><h2>변경 지도</h2><pre class="mermaid" data-processed="true" data-scv-static-mermaid="true"><svg width="3525.4375" height="143.5" class="scv-mmd" id="scv-mmd-be8af70e90" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" class="flowchart" viewBox="0 0 3525.4375 143.5" role="graphics-document document" aria-roledescription="flowchart-v2"><style>.scv-mmd{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Noto Sans KR",sans-serif;font-size:16px;fill:#333;}@keyframes edge-animation-frame{from{stroke-dashoffset:0;}}@keyframes dash{to{stroke-dashoffset:0;}}.scv-mmd .edge-animation-slow{stroke-dasharray:9,5;stroke-dashoffset:900;animation:dash 50s linear infinite;stroke-linecap:round;}.scv-mmd .edge-animation-fast{stroke-dasharray:9,5;stroke-dashoffset:900;animation:dash 20s linear infinite;stroke-linecap:round;}.scv-mmd .error-icon{fill:hsl(220.5882352941, 100%, 98.3333333333%);}.scv-mmd .error-text{fill:rgb(8.5000000002, 5.7500000001, 0);stroke:rgb(8.5000000002, 5.7500000001, 0);}.scv-mmd .edge-thickness-normal{stroke-width:1px;}.scv-mmd .edge-thickness-thick{stroke-width:3.5px;}.scv-mmd .edge-pattern-solid{stroke-dasharray:0;}.scv-mmd .edge-thickness-invisible{stroke-width:0;fill:none;}.scv-mmd .edge-pattern-dashed{stroke-dasharray:3;}.scv-mmd .edge-pattern-dotted{stroke-dasharray:2;}.scv-mmd .marker{fill:#0b0b0b;stroke:#0b0b0b;}.scv-mmd .marker.cross{stroke:#0b0b0b;}.scv-mmd svg{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Noto Sans KR",sans-serif;font-size:16px;}.scv-mmd p{margin:0;}.scv-mmd .label{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Noto Sans KR",sans-serif;color:#333;}.scv-mmd .cluster-label text{fill:rgb(8.5000000002, 5.7500000001, 0);}.scv-mmd .cluster-label span{color:rgb(8.5000000002, 5.7500000001, 0);}.scv-mmd .cluster-label span p{background-color:transparent;}.scv-mmd .label text,.scv-mmd span{fill:#333;color:#333;}.scv-mmd .node rect,.scv-mmd .node circle,.scv-mmd .node ellipse,.scv-mmd .node polygon,.scv-mmd .node path{fill:#fff4dd;stroke:hsl(40.5882352941, 60%, 83.3333333333%);stroke-width:1px;}.scv-mmd .rough-node .label text,.scv-mmd .node .label text,.scv-mmd .image-shape .label,.scv-mmd .icon-shape .label{text-anchor:middle;}.scv-mmd .node .katex path{fill:#000;stroke:#000;stroke-width:1px;}.scv-mmd .rough-node .label,.scv-mmd .node .label,.scv-mmd .image-shape .label,.scv-mmd .icon-shape .label{text-align:center;}.scv-mmd .node.clickable{cursor:pointer;}.scv-mmd .root .anchor path{fill:#0b0b0b;stroke-width:0;stroke:#0b0b0b;}.scv-mmd .arrowheadPath{fill:#0b0b0b;}.scv-mmd .edgePaths .path{stroke:#0b0b0b;stroke-width:1px;}.scv-mmd .flowchart-link{stroke:#0b0b0b;fill:none;}.scv-mmd .edgeLabel{background-color:hsl(-79.4117647059, 100%, 93.3333333333%);text-align:center;}.scv-mmd .edgeLabel p{background-color:hsl(-79.4117647059, 100%, 93.3333333333%);}.scv-mmd .edgeLabel rect{opacity:0.5;background-color:hsl(-79.4117647059, 100%, 93.3333333333%);fill:hsl(-79.4117647059, 100%, 93.3333333333%);}.scv-mmd .labelBkg{background-color:rgba(243.9999999999, 220.9999999998, 255, 0.5);}.scv-mmd .cluster rect{fill:hsl(220.5882352941, 100%, 98.3333333333%);stroke:hsl(220.5882352941, 60%, 88.3333333333%);stroke-width:1px;}.scv-mmd .cluster text{fill:rgb(8.5000000002, 5.7500000001, 0);}.scv-mmd .cluster span{color:rgb(8.5000000002, 5.7500000001, 0);}.scv-mmd .node .collapsed-indicator{fill:hsl(220.5882352941, 60%, 88.3333333333%);stroke:none;opacity:0.6;}.scv-mmd .node .collapsed-separator{stroke:hsl(220.5882352941, 60%, 88.3333333333%);stroke-width:0.75px;}.scv-mmd div.mermaidTooltip{position:absolute;text-align:center;max-width:200px;padding:2px;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Noto Sans KR",sans-serif;font-size:12px;background:hsl(220.5882352941, 100%, 98.3333333333%);border:1px solid hsl(220.5882352941, 60%, 88.3333333333%);border-radius:2px;pointer-events:none;z-index:100;}.scv-mmd .flowchartTitleText{text-anchor:middle;font-size:18px;fill:#333;}.scv-mmd rect.text{fill:none;stroke-width:0;}.scv-mmd .icon-shape,.scv-mmd .image-shape{background-color:hsl(-79.4117647059, 100%, 93.3333333333%);text-align:center;}.scv-mmd .icon-shape p,.scv-mmd .image-shape p{background-color:hsl(-79.4117647059, 100%, 93.3333333333%);padding:2px;}.scv-mmd .icon-shape .label rect,.scv-mmd .image-shape .label rect{opacity:0.5;background-color:hsl(-79.4117647059, 100%, 93.3333333333%);fill:hsl(-79.4117647059, 100%, 93.3333333333%);}.scv-mmd .label-icon{display:inline-block;height:1em;overflow:visible;vertical-align:-0.125em;}.scv-mmd .node .label-icon path{fill:currentColor;stroke:revert;stroke-width:revert;}.scv-mmd .node .neo-node{stroke:hsl(40.5882352941, 60%, 83.3333333333%);}.scv-mmd [data-look="neo"].node rect,.scv-mmd [data-look="neo"].cluster rect,.scv-mmd [data-look="neo"].node polygon{stroke:url(.scv-mmd-gradient);filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}.scv-mmd [data-look="neo"].swimlane.cluster rect{filter:none;}.scv-mmd [data-look="neo"].node path{stroke:url(.scv-mmd-gradient);stroke-width:1px;}.scv-mmd [data-look="neo"].node .outer-path{filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}.scv-mmd [data-look="neo"].node .neo-line path{stroke:hsl(40.5882352941, 60%, 83.3333333333%);filter:none;}.scv-mmd [data-look="neo"].node circle{stroke:url(.scv-mmd-gradient);filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}.scv-mmd [data-look="neo"].node circle .state-start{fill:#000000;}.scv-mmd [data-look="neo"].icon-shape .icon{fill:url(.scv-mmd-gradient);filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}.scv-mmd [data-look="neo"].icon-shape .icon-neo path{stroke:url(.scv-mmd-gradient);filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}.scv-mmd :root{--mermaid-font-family:"trebuchet ms",verdana,arial,sans-serif;}.scv-mmd .added&gt;*{fill:rgb(255, 224, 130);stroke:rgb(245, 124, 0);stroke-width:2px;color:rgb(0, 0, 0);}.scv-mmd .added span{fill:rgb(255, 224, 130);stroke:rgb(245, 124, 0);stroke-width:2px;color:rgb(0, 0, 0);}.scv-mmd .added tspan{fill:rgb(0, 0, 0);}.scv-mmd .changed&gt;*{fill:rgb(144, 202, 249);stroke:rgb(21, 101, 192);stroke-width:2px;color:rgb(0, 0, 0);}.scv-mmd .changed span{fill:rgb(144, 202, 249);stroke:rgb(21, 101, 192);stroke-width:2px;color:rgb(0, 0, 0);}.scv-mmd .changed tspan{fill:rgb(0, 0, 0);}.scv-mmd .removed&gt;*{fill:rgb(45, 45, 45);stroke:rgb(239, 154, 154);stroke-width:2px;stroke-dasharray:4,3;color:rgb(239, 154, 154);}.scv-mmd .removed span{fill:rgb(45, 45, 45);stroke:rgb(239, 154, 154);stroke-width:2px;stroke-dasharray:4,3;color:rgb(239, 154, 154);}.scv-mmd .removed tspan{fill:rgb(239, 154, 154);}</style><g><marker id="scv-mmd-be8af70e90_flowchart-v2-pointEnd" class="marker flowchart-v2" viewBox="0 0 10 10" refX="5" refY="5" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8" orient="auto"><path d="M 0 0 L 10 5 L 0 10 z" class="arrowMarkerPath" style="stroke-width: 1; stroke-dasharray: 1, 0"></path></marker><marker id="scv-mmd-be8af70e90_flowchart-v2-pointStart" class="marker flowchart-v2" viewBox="0 0 10 10" refX="4.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8" orient="auto"><path d="M 0 5 L 10 10 L 10 0 z" class="arrowMarkerPath" style="stroke-width: 1; stroke-dasharray: 1, 0"></path></marker><marker id="scv-mmd-be8af70e90_flowchart-v2-pointEnd-margin" class="marker flowchart-v2" viewBox="0 0 11.5 14" refX="11.5" refY="7" markerUnits="userSpaceOnUse" markerWidth="10.5" markerHeight="14" orient="auto"><path d="M 0 0 L 11.5 7 L 0 14 z" class="arrowMarkerPath" style="stroke-width: 0; stroke-dasharray: 1, 0"></path></marker><marker id="scv-mmd-be8af70e90_flowchart-v2-pointStart-margin" class="marker flowchart-v2" viewBox="0 0 11.5 14" refX="1" refY="7" markerUnits="userSpaceOnUse" markerWidth="11.5" markerHeight="14" orient="auto"><polygon points="0,7 11.5,14 11.5,0" class="arrowMarkerPath" style="stroke-width: 0; stroke-dasharray: 1, 0"></polygon></marker><marker id="scv-mmd-be8af70e90_flowchart-v2-circleEnd" class="marker flowchart-v2" viewBox="0 0 10 10" refX="11" refY="5" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto"><circle cx="5" cy="5" r="5" class="arrowMarkerPath" style="stroke-width: 1; stroke-dasharray: 1, 0"></circle></marker><marker id="scv-mmd-be8af70e90_flowchart-v2-circleStart" class="marker flowchart-v2" viewBox="0 0 10 10" refX="-1" refY="5" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto"><circle cx="5" cy="5" r="5" class="arrowMarkerPath" style="stroke-width: 1; stroke-dasharray: 1, 0"></circle></marker><marker id="scv-mmd-be8af70e90_flowchart-v2-circleEnd-margin" class="marker flowchart-v2" viewBox="0 0 10 10" refY="5" refX="12.25" markerUnits="userSpaceOnUse" markerWidth="14" markerHeight="14" orient="auto"><circle cx="5" cy="5" r="5" class="arrowMarkerPath" style="stroke-width: 0; stroke-dasharray: 1, 0"></circle></marker><marker id="scv-mmd-be8af70e90_flowchart-v2-circleStart-margin" class="marker flowchart-v2" viewBox="0 0 10 10" refX="-2" refY="5" markerUnits="userSpaceOnUse" markerWidth="14" markerHeight="14" orient="auto"><circle cx="5" cy="5" r="5" class="arrowMarkerPath" style="stroke-width: 0; stroke-dasharray: 1, 0"></circle></marker><marker id="scv-mmd-be8af70e90_flowchart-v2-crossEnd" class="marker cross flowchart-v2" viewBox="0 0 11 11" refX="12" refY="5.2" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto"><path d="M 1,1 l 9,9 M 10,1 l -9,9" class="arrowMarkerPath" style="stroke-width: 2; stroke-dasharray: 1, 0"></path></marker><marker id="scv-mmd-be8af70e90_flowchart-v2-crossStart" class="marker cross flowchart-v2" viewBox="0 0 11 11" refX="-1" refY="5.2" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto"><path d="M 1,1 l 9,9 M 10,1 l -9,9" class="arrowMarkerPath" style="stroke-width: 2; stroke-dasharray: 1, 0"></path></marker><marker id="scv-mmd-be8af70e90_flowchart-v2-crossEnd-margin" class="marker cross flowchart-v2" viewBox="0 0 15 15" refX="17.7" refY="7.5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" orient="auto"><path d="M 1,1 L 14,14 M 1,14 L 14,1" class="arrowMarkerPath" style="stroke-width: 2.5"></path></marker><marker id="scv-mmd-be8af70e90_flowchart-v2-crossStart-margin" class="marker cross flowchart-v2" viewBox="0 0 15 15" refX="-3.5" refY="7.5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" orient="auto"><path d="M 1,1 L 14,14 M 1,14 L 14,1" class="arrowMarkerPath" style="stroke-width: 2.5; stroke-dasharray: 1, 0"></path></marker><g class="root"><g class="clusters"></g><g class="edgePaths"><path d="M268,71.75L272.167,71.75C276.333,71.75,284.667,71.75,292.333,71.75C300,71.75,307,71.75,310.5,71.75L314,71.75" id="scv-mmd-be8af70e90-L_S1_S2_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link"  data-edge="true" data-et="edge" data-id="L_S1_S2_0" data-points="W3sieCI6MjY4LCJ5Ijo3MS43NX0seyJ4IjoyOTMsInkiOjcxLjc1fSx7IngiOjMxOCwieSI6NzEuNzV9XQ==" data-look="classic" marker-end="url(.scv-mmd_flowchart-v2-pointEnd)"></path><path d="M539.938,71.75L544.104,71.75C548.271,71.75,556.604,71.75,564.271,71.75C571.938,71.75,578.938,71.75,582.438,71.75L585.938,71.75" id="scv-mmd-be8af70e90-L_S2_S3_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link"  data-edge="true" data-et="edge" data-id="L_S2_S3_0" data-points="W3sieCI6NTM5LjkzNzUsInkiOjcxLjc1fSx7IngiOjU2NC45Mzc1LCJ5Ijo3MS43NX0seyJ4Ijo1ODkuOTM3NSwieSI6NzEuNzV9XQ==" data-look="classic" marker-end="url(.scv-mmd_flowchart-v2-pointEnd)"></path><path d="M765.328,71.75L769.495,71.75C773.661,71.75,781.995,71.75,789.661,71.75C797.328,71.75,804.328,71.75,807.828,71.75L811.328,71.75" id="scv-mmd-be8af70e90-L_S3_S4_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link"  data-edge="true" data-et="edge" data-id="L_S3_S4_0" data-points="W3sieCI6NzY1LjMyODEyNSwieSI6NzEuNzV9LHsieCI6NzkwLjMyODEyNSwieSI6NzEuNzV9LHsieCI6ODE1LjMyODEyNSwieSI6NzEuNzV9XQ==" data-look="classic" marker-end="url(.scv-mmd_flowchart-v2-pointEnd)"></path><path d="M979.906,71.75L984.073,71.75C988.24,71.75,996.573,71.75,1004.24,71.75C1011.906,71.75,1018.906,71.75,1022.406,71.75L1025.906,71.75" id="scv-mmd-be8af70e90-L_S4_S5_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link"  data-edge="true" data-et="edge" data-id="L_S4_S5_0" data-points="W3sieCI6OTc5LjkwNjI1LCJ5Ijo3MS43NX0seyJ4IjoxMDA0LjkwNjI1LCJ5Ijo3MS43NX0seyJ4IjoxMDI5LjkwNjI1LCJ5Ijo3MS43NX1d" data-look="classic" marker-end="url(.scv-mmd_flowchart-v2-pointEnd)"></path><path d="M1237.547,71.75L1241.714,71.75C1245.88,71.75,1254.214,71.75,1261.88,71.75C1269.547,71.75,1276.547,71.75,1280.047,71.75L1283.547,71.75" id="scv-mmd-be8af70e90-L_S5_S6_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link"  data-edge="true" data-et="edge" data-id="L_S5_S6_0" data-points="W3sieCI6MTIzNy41NDY4NzUsInkiOjcxLjc1fSx7IngiOjEyNjIuNTQ2ODc1LCJ5Ijo3MS43NX0seyJ4IjoxMjg3LjU0Njg3NSwieSI6NzEuNzV9XQ==" data-look="classic" marker-end="url(.scv-mmd_flowchart-v2-pointEnd)"></path><path d="M1538.25,71.75L1542.417,71.75C1546.583,71.75,1554.917,71.75,1562.583,71.75C1570.25,71.75,1577.25,71.75,1580.75,71.75L1584.25,71.75" id="scv-mmd-be8af70e90-L_S6_S7_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link"  data-edge="true" data-et="edge" data-id="L_S6_S7_0" data-points="W3sieCI6MTUzOC4yNSwieSI6NzEuNzV9LHsieCI6MTU2My4yNSwieSI6NzEuNzV9LHsieCI6MTU4OC4yNSwieSI6NzEuNzV9XQ==" data-look="classic" marker-end="url(.scv-mmd_flowchart-v2-pointEnd)"></path><path d="M1848.25,71.75L1852.417,71.75C1856.583,71.75,1864.917,71.75,1872.583,71.75C1880.25,71.75,1887.25,71.75,1890.75,71.75L1894.25,71.75" id="scv-mmd-be8af70e90-L_S7_S8_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link"  data-edge="true" data-et="edge" data-id="L_S7_S8_0" data-points="W3sieCI6MTg0OC4yNSwieSI6NzEuNzV9LHsieCI6MTg3My4yNSwieSI6NzEuNzV9LHsieCI6MTg5OC4yNSwieSI6NzEuNzV9XQ==" data-look="classic" marker-end="url(.scv-mmd_flowchart-v2-pointEnd)"></path><path d="M2158.25,71.75L2162.417,71.75C2166.583,71.75,2174.917,71.75,2182.583,71.75C2190.25,71.75,2197.25,71.75,2200.75,71.75L2204.25,71.75" id="scv-mmd-be8af70e90-L_S8_S9_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link"  data-edge="true" data-et="edge" data-id="L_S8_S9_0" data-points="W3sieCI6MjE1OC4yNSwieSI6NzEuNzV9LHsieCI6MjE4My4yNSwieSI6NzEuNzV9LHsieCI6MjIwOC4yNSwieSI6NzEuNzV9XQ==" data-look="classic" marker-end="url(.scv-mmd_flowchart-v2-pointEnd)"></path><path d="M2413.266,71.75L2417.432,71.75C2421.599,71.75,2429.932,71.75,2437.599,71.75C2445.266,71.75,2452.266,71.75,2455.766,71.75L2459.266,71.75" id="scv-mmd-be8af70e90-L_S9_S10_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link"  data-edge="true" data-et="edge" data-id="L_S9_S10_0" data-points="W3sieCI6MjQxMy4yNjU2MjUsInkiOjcxLjc1fSx7IngiOjI0MzguMjY1NjI1LCJ5Ijo3MS43NX0seyJ4IjoyNDYzLjI2NTYyNSwieSI6NzEuNzV9XQ==" data-look="classic" marker-end="url(.scv-mmd_flowchart-v2-pointEnd)"></path><path d="M2670.906,71.75L2675.073,71.75C2679.24,71.75,2687.573,71.75,2695.24,71.75C2702.906,71.75,2709.906,71.75,2713.406,71.75L2716.906,71.75" id="scv-mmd-be8af70e90-L_S10_S11_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link"  data-edge="true" data-et="edge" data-id="L_S10_S11_0" data-points="W3sieCI6MjY3MC45MDYyNSwieSI6NzEuNzV9LHsieCI6MjY5NS45MDYyNSwieSI6NzEuNzV9LHsieCI6MjcyMC45MDYyNSwieSI6NzEuNzV9XQ==" data-look="classic" marker-end="url(.scv-mmd_flowchart-v2-pointEnd)"></path><path d="M2942.844,71.75L2947.01,71.75C2951.177,71.75,2959.51,71.75,2967.177,71.75C2974.844,71.75,2981.844,71.75,2985.344,71.75L2988.844,71.75" id="scv-mmd-be8af70e90-L_S11_S12_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link"  data-edge="true" data-et="edge" data-id="L_S11_S12_0" data-points="W3sieCI6Mjk0Mi44NDM3NSwieSI6NzEuNzV9LHsieCI6Mjk2Ny44NDM3NSwieSI6NzEuNzV9LHsieCI6Mjk5Mi44NDM3NSwieSI6NzEuNzV9XQ==" data-look="classic" marker-end="url(.scv-mmd_flowchart-v2-pointEnd)"></path><path d="M3207.438,71.75L3211.604,71.75C3215.771,71.75,3224.104,71.75,3231.771,71.75C3239.438,71.75,3246.438,71.75,3249.938,71.75L3253.438,71.75" id="scv-mmd-be8af70e90-L_S12_S13_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link"  data-edge="true" data-et="edge" data-id="L_S12_S13_0" data-points="W3sieCI6MzIwNy40Mzc1LCJ5Ijo3MS43NX0seyJ4IjozMjMyLjQzNzUsInkiOjcxLjc1fSx7IngiOjMyNTcuNDM3NSwieSI6NzEuNzV9XQ==" data-look="classic" marker-end="url(.scv-mmd_flowchart-v2-pointEnd)"></path></g><g class="edgeLabels"><g class="edgeLabel"><g class="label" data-id="L_S1_S2_0" transform="translate(0, 0)"><foreignObject width="0" height="0"><div xmlns="http://www.w3.org/1999/xhtml" class="labelBkg" ><span class="edgeLabel"></span></div></foreignObject></g></g><g class="edgeLabel"><g class="label" data-id="L_S2_S3_0" transform="translate(0, 0)"><foreignObject width="0" height="0"><div xmlns="http://www.w3.org/1999/xhtml" class="labelBkg" ><span class="edgeLabel"></span></div></foreignObject></g></g><g class="edgeLabel"><g class="label" data-id="L_S3_S4_0" transform="translate(0, 0)"><foreignObject width="0" height="0"><div xmlns="http://www.w3.org/1999/xhtml" class="labelBkg" ><span class="edgeLabel"></span></div></foreignObject></g></g><g class="edgeLabel"><g class="label" data-id="L_S4_S5_0" transform="translate(0, 0)"><foreignObject width="0" height="0"><div xmlns="http://www.w3.org/1999/xhtml" class="labelBkg" ><span class="edgeLabel"></span></div></foreignObject></g></g><g class="edgeLabel"><g class="label" data-id="L_S5_S6_0" transform="translate(0, 0)"><foreignObject width="0" height="0"><div xmlns="http://www.w3.org/1999/xhtml" class="labelBkg" ><span class="edgeLabel"></span></div></foreignObject></g></g><g class="edgeLabel"><g class="label" data-id="L_S6_S7_0" transform="translate(0, 0)"><foreignObject width="0" height="0"><div xmlns="http://www.w3.org/1999/xhtml" class="labelBkg" ><span class="edgeLabel"></span></div></foreignObject></g></g><g class="edgeLabel"><g class="label" data-id="L_S7_S8_0" transform="translate(0, 0)"><foreignObject width="0" height="0"><div xmlns="http://www.w3.org/1999/xhtml" class="labelBkg" ><span class="edgeLabel"></span></div></foreignObject></g></g><g class="edgeLabel"><g class="label" data-id="L_S8_S9_0" transform="translate(0, 0)"><foreignObject width="0" height="0"><div xmlns="http://www.w3.org/1999/xhtml" class="labelBkg" ><span class="edgeLabel"></span></div></foreignObject></g></g><g class="edgeLabel"><g class="label" data-id="L_S9_S10_0" transform="translate(0, 0)"><foreignObject width="0" height="0"><div xmlns="http://www.w3.org/1999/xhtml" class="labelBkg" ><span class="edgeLabel"></span></div></foreignObject></g></g><g class="edgeLabel"><g class="label" data-id="L_S10_S11_0" transform="translate(0, 0)"><foreignObject width="0" height="0"><div xmlns="http://www.w3.org/1999/xhtml" class="labelBkg" ><span class="edgeLabel"></span></div></foreignObject></g></g><g class="edgeLabel"><g class="label" data-id="L_S11_S12_0" transform="translate(0, 0)"><foreignObject width="0" height="0"><div xmlns="http://www.w3.org/1999/xhtml" class="labelBkg" ><span class="edgeLabel"></span></div></foreignObject></g></g><g class="edgeLabel"><g class="label" data-id="L_S12_S13_0" transform="translate(0, 0)"><foreignObject width="0" height="0"><div xmlns="http://www.w3.org/1999/xhtml" class="labelBkg" ><span class="edgeLabel"></span></div></foreignObject></g></g></g><g class="nodes"><g class="node default" id="scv-mmd-be8af70e90-flowchart-S1-0" data-look="classic" transform="translate(138, 71.75)"><rect class="basic label-container"  x="-130" y="-51.5625" width="260" height="103.125"></rect><g class="label"  transform="translate(-100, -36.5625)"><rect></rect><foreignObject width="200" height="73.125"><div xmlns="http://www.w3.org/1999/xhtml" ><span class="nodeLabel"><p>checkSignal<br><small>신호 · 계획들 · 신호들 → 받음 또는 거절 까닭</small></p></span></div></foreignObject></g></g><g class="node default" id="scv-mmd-be8af70e90-flowchart-S2-1" data-look="classic" transform="translate(428.96875, 71.75)"><rect class="basic label-container"  x="-110.96875" y="-39.375" width="221.9375" height="78.75"></rect><g class="label"  transform="translate(-80.96875, -24.375)"><rect></rect><foreignObject width="161.9375" height="48.75"><div xmlns="http://www.w3.org/1999/xhtml" ><span class="nodeLabel"><p>applySignal<br><small>신호들 · 신호 · 시각 → 새 신호들</small></p></span></div></foreignObject></g></g><g class="node default" id="scv-mmd-be8af70e90-flowchart-S3-2" data-look="classic" transform="translate(677.6328125, 71.75)"><rect class="basic label-container"  x="-87.6953125" y="-39.375" width="175.390625" height="78.75"></rect><g class="label"  transform="translate(-57.6953125, -24.375)"><rect></rect><foreignObject width="115.390625" height="48.75"><div xmlns="http://www.w3.org/1999/xhtml" ><span class="nodeLabel"><p>rematchSignals<br><small>계획 · 신호들 → 신호들</small></p></span></div></foreignObject></g></g><g class="node default" id="scv-mmd-be8af70e90-flowchart-S4-3" data-look="classic" transform="translate(897.6171875, 71.75)"><rect class="basic label-container"  x="-82.2890625" y="-39.375" width="164.578125" height="78.75"></rect><g class="label"  transform="translate(-52.2890625, -24.375)"><rect></rect><foreignObject width="104.578125" height="48.75"><div xmlns="http://www.w3.org/1999/xhtml" ><span class="nodeLabel"><p>mergeMarks<br><small>계획 · 신호들 → 계획</small></p></span></div></foreignObject></g></g><g class="node default" id="scv-mmd-be8af70e90-flowchart-S5-4" data-look="classic" transform="translate(1133.7265625, 71.75)"><rect class="basic label-container"  x="-103.8203125" y="-39.375" width="207.640625" height="78.75"></rect><g class="label"  transform="translate(-73.8203125, -24.375)"><rect></rect><foreignObject width="147.640625" height="48.75"><div xmlns="http://www.w3.org/1999/xhtml" ><span class="nodeLabel"><p>staleStepsOf<br><small>계획 · 신호들 · 시각 → 단계들</small></p></span></div></foreignObject></g></g><g class="node default" id="scv-mmd-be8af70e90-flowchart-S6-5" data-look="classic" transform="translate(1412.8984375, 71.75)"><rect class="basic label-container"  x="-125.3515625" y="-39.375" width="250.703125" height="78.75"></rect><g class="label"  transform="translate(-95.3515625, -24.375)"><rect></rect><foreignObject width="190.703125" height="48.75"><div xmlns="http://www.w3.org/1999/xhtml" ><span class="nodeLabel"><p>deriveStages<br><small>계획 · 확인 필요 단계들 → 단계 모습들</small></p></span></div></foreignObject></g></g><g class="node default" id="scv-mmd-be8af70e90-flowchart-S7-6" data-look="classic" transform="translate(1718.25, 71.75)"><rect class="basic label-container"  x="-130" y="-51.5625" width="260" height="103.125"></rect><g class="label"  transform="translate(-100, -36.5625)"><rect></rect><foreignObject width="200" height="73.125"><div xmlns="http://www.w3.org/1999/xhtml" ><span class="nodeLabel"><p>reviewNoticeText<br><small>계획별 단계들 · 남은 단계 수 → 글 또는 없음</small></p></span></div></foreignObject></g></g><g class="node default" id="scv-mmd-be8af70e90-flowchart-S8-7" data-look="classic" transform="translate(2028.25, 71.75)"><rect class="basic label-container"  x="-130" y="-51.5625" width="260" height="103.125"></rect><g class="label"  transform="translate(-100, -36.5625)"><rect></rect><foreignObject width="200" height="73.125"><div xmlns="http://www.w3.org/1999/xhtml" ><span class="nodeLabel"><p>endedBehindSteps<br><small>뒤 일을 맡았던 단계들 · 지금 맡은 단계들 · 신호들 → 단계들</small></p></span></div></foreignObject></g></g><g class="node default" id="scv-mmd-be8af70e90-flowchart-S9-8" data-look="classic" transform="translate(2310.7578125, 71.75)"><rect class="basic label-container"  x="-102.5078125" y="-39.375" width="205.015625" height="78.75"></rect><g class="label"  transform="translate(-72.5078125, -24.375)"><rect></rect><foreignObject width="145.015625" height="48.75"><div xmlns="http://www.w3.org/1999/xhtml" ><span class="nodeLabel"><p>behindEndNoticeText<br><small>단계들 → 글 또는 없음</small></p></span></div></foreignObject></g></g><g class="node default" id="scv-mmd-be8af70e90-flowchart-S10-9" data-look="classic" transform="translate(2567.0859375, 71.75)"><rect class="basic label-container"  x="-103.8203125" y="-39.375" width="207.640625" height="78.75"></rect><g class="label"  transform="translate(-73.8203125, -24.375)"><rect></rect><foreignObject width="147.640625" height="48.75"><div xmlns="http://www.w3.org/1999/xhtml" ><span class="nodeLabel"><p>quietOpenSteps<br><small>신호들 · 세션 · 시각 → 단계들</small></p></span></div></foreignObject></g></g><g class="node default" id="scv-mmd-be8af70e90-flowchart-S11-10" data-look="classic" transform="translate(2831.875, 71.75)"><rect class="basic label-container"  x="-110.96875" y="-39.375" width="221.9375" height="78.75"></rect><g class="label"  transform="translate(-80.96875, -24.375)"><rect></rect><foreignObject width="161.9375" height="48.75"><div xmlns="http://www.w3.org/1999/xhtml" ><span class="nodeLabel"><p>signalAnswer<br><small>신호 · 단계 모습들 · 단계들 → 글</small></p></span></div></foreignObject></g></g><g class="node default" id="scv-mmd-be8af70e90-flowchart-S12-11" data-look="classic" transform="translate(3100.140625, 71.75)"><rect class="basic label-container"  x="-107.296875" y="-39.375" width="214.59375" height="78.75"></rect><g class="label"  transform="translate(-77.296875, -24.375)"><rect></rect><foreignObject width="154.59375" height="48.75"><div xmlns="http://www.w3.org/1999/xhtml" ><span class="nodeLabel"><p>scv_step_line<br><small>도구 이름 · 계획 이름 · 수 → 글</small></p></span></div></foreignObject></g></g><g class="node default" id="scv-mmd-be8af70e90-flowchart-S13-12" data-look="classic" transform="translate(3387.4375, 71.75)"><rect class="basic label-container"  x="-130" y="-63.75" width="260" height="127.5"></rect><g class="label"  transform="translate(-100, -48.75)"><rect></rect><foreignObject width="200" height="97.5"><div xmlns="http://www.w3.org/1999/xhtml" ><span class="nodeLabel"><p>신호 도구 · 글 덧붙이기 · 창 그리기<br><small>위 함수들의 값 → 저장소 · 화면 · 메시지 글</small></p></span></div></foreignObject></g></g></g></g></g><defs><filter id="scv-mmd-be8af70e90-drop-shadow" height="130%" width="130%"><feDropShadow dx="4" dy="4" stdDeviation="0" flood-opacity="0.06" flood-color="#000000"></feDropShadow></filter></defs><defs><filter id="scv-mmd-be8af70e90-drop-shadow-small" height="150%" width="150%"><feDropShadow dx="2" dy="2" stdDeviation="0" flood-opacity="0.06" flood-color="#000000"></feDropShadow></filter></defs><linearGradient id="scv-mmd-be8af70e90-gradient" gradientUnits="objectBoundingBox" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0%" stop-color="hsl(40.5882352941, 60%, 83.3333333333%)" stop-opacity="1"></stop><stop offset="100%" stop-color="hsl(-79.4117647059, 60%, 83.3333333333%)" stop-opacity="1"></stop></linearGradient></svg></pre>
+<div class="tw"><table><thead><tr><th>상태</th><th>단계</th><th>받는 값 → 돌려주는 값</th><th>코드 대조</th><th>화면</th></tr></thead><tbody><tr><td>미지정</td><td>checkSignal</td><td>신호 · 계획들 · 신호들 → 받음 또는 거절 까닭</td><td>근거없음</td><td>—</td></tr><tr><td>미지정</td><td>applySignal</td><td>신호들 · 신호 · 시각 → 새 신호들</td><td>근거없음</td><td>—</td></tr><tr><td>미지정</td><td>rematchSignals</td><td>계획 · 신호들 → 신호들</td><td>근거없음</td><td>—</td></tr><tr><td>미지정</td><td>mergeMarks</td><td>계획 · 신호들 → 계획</td><td>근거없음</td><td>2. 단계 흐름</td></tr><tr><td>미지정</td><td>staleStepsOf</td><td>계획 · 신호들 · 시각 → 단계들</td><td>근거없음</td><td>—</td></tr><tr><td>미지정</td><td>deriveStages</td><td>계획 · 확인 필요 단계들 → 단계 모습들</td><td>근거없음</td><td>1. 한 줄 요약</td></tr><tr><td>미지정</td><td>reviewNoticeText</td><td>계획별 단계들 · 남은 단계 수 → 글 또는 없음</td><td>근거없음</td><td>4. 메시지에 덧붙는 글</td></tr><tr><td>미지정</td><td>endedBehindSteps</td><td>뒤 일을 맡았던 단계들 · 지금 맡은 단계들 · 신호들 → 단계들</td><td>근거없음</td><td>—</td></tr><tr><td>미지정</td><td>behindEndNoticeText</td><td>단계들 → 글 또는 없음</td><td>근거없음</td><td>—</td></tr><tr><td>미지정</td><td>quietOpenSteps</td><td>신호들 · 세션 · 시각 → 단계들</td><td>근거없음</td><td>—</td></tr><tr><td>미지정</td><td>signalAnswer</td><td>신호 · 단계 모습들 · 단계들 → 글</td><td>근거없음</td><td>3. 신호의 답</td></tr><tr><td>미지정</td><td>scv_step_line</td><td>도구 이름 · 계획 이름 · 수 → 글</td><td>근거없음</td><td>—</td></tr><tr><td>미지정</td><td>신호 도구 · 글 덧붙이기 · 창 그리기</td><td>위 함수들의 값 → 저장소 · 화면 · 메시지 글</td><td>근거없음</td><td>—</td></tr></tbody></table></div></section>
+<section id="__lint" class="lint slide-page" data-idx="5"><h2>품질 리포트 <span class="lint-count">2</span></h2>
+     <p class="sub">원문에 없는 내용은 채우지 않음 — 전문 기획서가 보통 갖추는데 이 문서엔 빠진 항목입니다.</p>
+     <div class="callout warn"><div>성공지표(Metrics) 섹션이 없습니다 — baseline→target 지표를 권장합니다.</div></div><div class="callout warn"><div>예외처리(Edge cases) 섹션이 없습니다.</div></div></section>
+<section class="print-source"><h2>기획서 원문</h2><h3>PLAN.md</h3><pre class="code"><code>---
+title: 단계 신호가 열린 채 남지 않는다 — 확인 기다림 상태 · 측정 끝 알림 · 이름으로 다시 맞추기
+slug: 20261203-wookiya1364-step-signals-settle
+author: wookiya1364
+created_at: 2026-12-03
+status: planned
+kind: feature
+lang: korean
+tags: [dashboard, step-signal]
+raw_sources:
+  - scv/conversations/20261130-173417-feat-help-rewrite-only.md
+refs: []
+invariants:
+  - "여러 단계를 동시에 '진행 중'으로 보낼 수 있다 — 새 단계의 시작 신호는 앞 단계 때문에 거절되지 않는다"
+  - "단계 이름이 없는 옛 신호(지금 저장된 것)는 지금처럼 번호로 붙는다"
+  - "끝 신호의 증거 규칙(그림 · 영상 · 쪽, 또는 순수 함수 이름)은 그대로다"
+---
+
+# 단계 신호가 열린 채 남지 않는다 — 확인 기다림 상태 · 측정 끝 알림 · 이름으로 다시 맞추기
+
+## Summary
+
+SCV 창에서 계획의 단계가 "확인 필요"로 빠지거나 "진행 중"으로 남는다. 다른 프로젝트(게임)의 최근 세션 40개를 세어 보니 시작 신호 643번에 끝 신호 479번이었고, 마지막 신호가 "시작"인 단계가 410개 중 42개(10%)였다. 단계 신호 도구에 "일은 끝났고 사람의 확인을 기다림"이라는 상태가 없고, 뒤에서 도는 측정이 끝났을 때와 새 단계로 넘어갈 때 앞 단계를 정리하게 하는 계기가 없어서다. 상태 하나와 알림 두 가지를 더하고, 계획의 단계 번호가 밀려도 신호가 제 단계에 붙게 한다.
+
+## Goals / Non-Goals
+
+- **Goals**
+  - 새 신호 상태 `review`(창의 말: 확인 기다림) — 일은 끝났고 사람의 확인을 기다리는 단계. "확인 필요"로 빠지지 않는다.
+  - 확인 기다림은 일을 세우지 않는다 — 신호를 보낸 뒤 다음 단계로 그대로 간다. 확인 기다림 단계들은 계획의 끝 질문 한 번에 모아서 정리한다(답 하나로 모두 끝, 고칠 것을 말한 단계만 다시 진행).
+  - 사람이 일하는 도중에 스스로 그 단계를 말했을 때를 위해, 사람의 메시지에 한 줄이 덧붙는다 — "묻지 말 것, 이 메시지가 그 단계를 말할 때만 정리"라는 조건과 함께.
+  - 단계의 뒤 일(측정 · 빌드)이 끝나면, 그 단계를 정리하라는 한 줄이 나간다.
+  - 받아들인 신호의 답에, 이 세션의 소식 없는 열린 단계와 정리 방법을 싣는다.
+  - 신호에 단계 이름을 같이 적어, 계획 가운데에 단계를 넣거나 지워도 신호가 제 단계에 붙는다.
+- **Non-Goals**
+  - 새 단계의 시작 신호를 거절하지 않는다 — 여러 단계를 나란히 하는 일과 계획 도중의 단계 추가 · 수정 · 삭제를 막기 때문이다(사용자 지적, 2026-12-03).
+  - 턴 끝에서 멈춰 세워 정리하게 하지 않는다 — 사람이 기다리게 되는 고침은 쓰지 않는다.
+  - 확인 기다림 단계를 두고 일하는 도중에 사람에게 묻지 않는다 — 사람이 끼어들어야 하면 시간이 늘어난다(사용자 지적, 2026-12-03).
+  - 이미 열린 채 남은 옛 단계 42개의 정리 — 그 프로젝트의 세션이 한다.
+  - 끝난 단계를 다시 여는 기능.
+
+## Approach Overview
+
+단계 신호는 대시보드 mod(`../scv-mods`의 `scv-dashboard`)가 받아 제 저장소에 적는다. 판정은 `hooks/model.ts`의 순수 함수가 하고, `hooks/register.tsx`는 읽기 · 쓰기 · 그리기만 한다. 이 구조를 그대로 쓴다.
+
+1. **확인 기다림.** `checkSignal`이 `review`를 받는다(메모 필수 — 사람이 무엇을 볼지 한 줄, 증거 파일은 붙일 수 있음). `deriveStages`는 그 단계를 새 모습 "확인 기다림"으로 그리고, `staleStepsOf`는 그 단계를 "확인 필요"에서 뺀다. 한 줄 요약에는 "확인 기다림 N"이 따로 선다.
+2. **사람 메시지 때의 한 줄.** 메시지에 글을 덧붙이는 자리(`prompt.compose`)는 지금도 "확인 필요" 단계의 한 줄을 싣는다. 여기에 확인 기다림 단계의 한 줄을 더한다. 글은 계획이 어디까지 왔는지로 갈린다. 남은 단계가 있으면(일하는 도중): "묻지 말고 계속 — 이 메시지가 그 단계를 말할 때만 done 또는 doing". 남은 단계가 없으면(계획의 끝): "끝 질문에서 확인 기다림 단계를 한 번에 확인받고 done". `review` 신호의 답도 "다음 단계로 계속"을 말한다.
+3. **뒤 일이 끝난 단계.** 창은 뒤에서 도는 일과 그 주인 단계를 이미 안다(`behindOwners`). 주인이었던 단계가 뒤 일이 끝난 뒤에도 "진행 중"이면 같은 자리에 한 줄을 싣는다: "뒤 일이 끝났음 — 결과를 읽고 done · blocked · review".
+4. **신호의 답.** 받아들인 신호의 답(`signalAnswer`)은 지금도 진행 중인 단계 번호를 말한다. 여기에 이 세션이 시작했고 30분 넘게 소식이 없는 단계와 그 나이, 정리 방법을 더한다. 신호는 언제나 받아들인다.
+5. **이름으로 다시 맞추기.** `applySignal`이 신호에 단계 이름과 그때의 단계 수를 같이 적는다. `rematchSignals`가 계획을 읽을 때마다 신호의 번호를 이름으로 다시 맞춘다. 같은 이름이 다른 번호에 있으면 그 번호로 옮기고, 이름이 사라졌는데 단계 수도 달라졌으면 어느 단계에도 붙이지 않는다. 이름이 없는 옛 신호는 그대로 둔다.
+6. **본체의 글.** 단계 보고 규칙(`core/protocols/work.md`), 매 턴 안내 한 줄(`scv_step_line`), 진행 기록 명령(`plan-link.sh progress --state`)에 `review`를 더한다. 래퍼 둘은 본체 릴리스로 따라온다.
+
+## 순수함수 · 파이프라인 (Pure functions &amp; pipeline)
+
+```
+// 신호를 받을 때
+flow(
+  checkSignal,      // (신호, 계획들, 저장된 신호들) → 받음 | 거절 까닭
+  applySignal,      // (저장된 신호들, 신호 + 단계 이름 · 단계 수, 시각) → 새 신호들
+  quietOpenSteps,   // (새 신호들, 세션, 시각) → 소식 없는 열린 단계들
+  signalAnswer,     // (신호, 단계 모습들, 소식 없는 단계들) → 답 글
+)
+
+// 창을 그릴 때 · 메시지에 글을 덧붙일 때
+flow(
+  rematchSignals,   // (계획, 신호들) → 이름으로 번호를 다시 맞춘 신호들
+  mergeMarks,       // (계획, 신호들) → 표시가 합쳐진 계획
+  staleStepsOf,     // (계획, 신호들, 시각 …) → 확인 필요 단계들
+  deriveStages,     // (계획, 확인 필요 단계들) → 단계 모습들
+)
+```
+
+| # | 단계 | 하는 일 | 받는 값 → 돌려주는 값 | 순수/부수효과 |
+|---|---|---|---|---|
+| 1 | `checkSignal` | 신호를 받을지 정한다 — `review`를 받고, 메모가 없으면 거절한다 (바꿈) | 신호 · 계획들 · 신호들 → 받음 또는 거절 까닭 | 순수 |
+| 2 | `applySignal` | 신호를 적는다 — 단계 이름과 단계 수를 같이 적는다 (바꿈) | 신호들 · 신호 · 시각 → 새 신호들 | 순수 |
+| 3 | `rematchSignals` | 번호가 밀린 신호를 단계 이름으로 다시 맞춘다 (새) | 계획 · 신호들 → 신호들 | 순수 |
+| 4 | `mergeMarks` | 신호의 상태를 계획의 단계에 합친다 — `review`도 (바꿈) | 계획 · 신호들 → 계획 | 순수 |
+| 5 | `staleStepsOf` | 확인 필요 단계를 고른다 — 확인 기다림 단계는 뺀다 (바꿈) | 계획 · 신호들 · 시각 → 단계들 | 순수 |
+| 6 | `deriveStages` | 단계의 모습을 정한다 — "확인 기다림" 모습을 더한다 (바꿈) | 계획 · 확인 필요 단계들 → 단계 모습들 | 순수 |
+| 7 | `reviewNoticeText` | 확인 기다림 단계들로 메시지에 실을 한 줄을 만든다 — 일하는 도중과 계획의 끝에서 글이 다르다 (새) | 계획별 단계들 · 남은 단계 수 → 글 또는 없음 | 순수 |
+| 8 | `endedBehindSteps` | 뒤 일이 끝났는데 아직 진행 중인 단계를 고른다 (새) | 뒤 일을 맡았던 단계들 · 지금 맡은 단계들 · 신호들 → 단계들 | 순수 |
+| 9 | `behindEndNoticeText` | 그 단계들로 메시지에 실을 한 줄을 만든다 (새) | 단계들 → 글 또는 없음 | 순수 |
+| 10 | `quietOpenSteps` | 이 세션이 시작했고 30분 넘게 소식 없는 열린 단계를 고른다 (새) | 신호들 · 세션 · 시각 → 단계들 | 순수 |
+| 11 | `signalAnswer` | 신호의 답 글을 만든다 — 소식 없는 단계와 정리 방법을 덧붙인다 (바꿈) | 신호 · 단계 모습들 · 단계들 → 글 | 순수 |
+| 12 | `scv_step_line` | 본체의 매 턴 안내 한 줄 — 상태 목록에 `review`를 더한다 (바꿈) | 도구 이름 · 계획 이름 · 수 → 글 | 순수 |
+| 13 | 신호 도구 · 글 덧붙이기 · 창 그리기 | 저장소를 읽고 쓰고, 시각을 읽고, 창을 그린다 | 위 함수들의 값 → 저장소 · 화면 · 메시지 글 | 부수효과 (입구/출구) |
+
+- 부수효과 위치: 13번뿐이다 — 신호 도구의 처리기(저장소 읽기 · 쓰기), `prompt.compose`(저장소 · 시각 읽기), 창 그리기. `register.tsx`에 있다.
+- 재사용: `lastSignalOf`, `behindClaims`, `behindOwners`, `liveBehind`, `staleNoticeText`, `whenWords`, `agoWords`, `stepRanges`는 그대로 쓴다.
+
+### 합성 설계 체크리스트 (Composition checklist)
+
+| # | 물음 | 답 | 근거 |
+|---|---|---|---|
+| 1 | 각 단계가 요소 단위 단항 순수 함수인가 | 순수 함수다. 단항은 아니다 — 계획과 신호 둘을 받는다 | `../scv-mods` `hooks/model.ts`의 `checkSignal` · `applySignal` · `staleStepsOf`가 지금도 그 모양이다 |
+| 3 | 요소 단위로 먼저 합성한 뒤 순회는 한 번만 하는가 | 계획 하나에 단계 수십 개, 신호 최대 300개 — 다시 맞추기는 이름 표를 한 번 만들고 신호를 한 번 돈다 | `applySignal`의 `.slice(-300)`이 신호 수의 위 끝이다 |
+| 7 | 부수효과가 파이프라인 양 끝에만 있는가 | 그렇다 | 표의 13번 — `register.tsx`의 도구 처리기와 `prompt.compose` |
+| 그 밖 | 2 · 4 · 5 · 6 · 8 · 9 · 10 | 해당 없음 | 줄을 흘려보내는 큰 자료가 없고, 모든 입력이 메모리 안의 작은 목록이다 |
+
+## Guardrails
+
+- 새 단계의 시작 신호는 앞 단계의 상태 때문에 거절되지 않는다. 지금 거절되는 경우(없는 계획 · 범위 밖 번호 · 이미 끝난 단계)만 그대로 거절한다.
+- 턴 끝에서 멈춰 세우는 검사를 더하지 않는다. 더하는 것은 도구의 답과 메시지에 덧붙는 글뿐이다.
+- 확인 기다림은 일을 세우지 않는다. 덧붙는 글과 본체의 규칙 글 어디에도 "사람에게 물어라"를 넣지 않는다 — 일하는 도중의 글은 "묻지 말고 계속"을 말하고, 정리는 계획의 끝 질문 한 번에 한다.
+- 메시지에 덧붙는 글은 계획마다 5단계까지만 이름을 대고 나머지는 "외 N개"로 줄인다 — 지금의 확인 필요 한 줄과 같은 규칙.
+- 이름으로 다시 맞추기는 신호를 지우지 않는다. 붙일 단계를 못 찾은 신호는 저장소에 남고, 어느 단계에도 표시되지 않을 뿐이다.
+- 단계 이름이 없는 옛 신호는 지금처럼 번호로 붙는다.
+- 창의 말은 "확인 기다림"이다. 아직 시작하지 않은 단계의 말 "대기"와 섞이지 않게 한다 — 코드 안의 단계 모습 이름도 `waiting`(대기)과 다른 이름을 쓴다.
+- 대시보드의 영어 · 일본어 말 표(`words.ts`)에 새 말을 같이 넣는다.
+- 순수 함수 규칙: 새 함수는 `model.ts`에 두고 시각 · 저장소를 읽지 않는다.
+
+## Exit criteria
+
+- All TESTS.md scenarios pass
+- 대시보드 시험 전체 실패 0개, 본체의 관련 시험(`test-step-report.sh` · `test-plan-link.sh`) 실패 0개
+- 시험 틀에서 그린 창 그림 세 장이 있다: 확인 기다림 단계 · 뒤 일이 끝난 단계의 한 줄 · 번호가 밀린 뒤에도 제자리에 붙은 표시
+- 대시보드 새 판과 본체 새 판(래퍼 둘 포함)이 나갔다
+- 릴리스 뒤 그 프로젝트의 새 세션에서, 마지막 신호가 "시작"인 단계의 비율을 같은 방법으로 다시 세어 적었다 — 지금 410개 중 42개(10%), 기준 3% 이하. 기준에 못 미치면 남은 갈래를 세어 다음 계획의 자료로 남긴다(이 계획은 닫는다)
+
+## Suggested path
+
+1. 실패하는 시험을 쓴다 (대시보드 시험 파일과 본체 시험) — TESTS.md 의 T1~T10 을 시험 코드로 옮겨 지금은 실패하는 것을 확인
+2. 확인 기다림 상태를 받고 창에 그린다 — `checkSignal`, `mergeMarks`, `staleStepsOf`, `deriveStages`
+3. 확인 기다림 단계를 끝에서 한 번에 정리하게 한다(일하는 도중에는 묻지 않음) — `reviewNoticeText`
+4. 뒤 일이 끝난 단계의 한 줄을 싣는다 — `endedBehindSteps`, `behindEndNoticeText`
+5. 신호의 답에 소식 없는 열린 단계를 싣는다 — `quietOpenSteps`, `signalAnswer`
+6. 신호에 단계 이름을 적고 번호가 밀리면 다시 맞춘다 — `applySignal`, `rematchSignals`
+7. 본체의 규칙 글 · 매 턴 안내 · 진행 기록 명령에 `review`를 더한다 — `scv_step_line`
+8. 시험 틀에서 세 경우의 창 그림을 그려 보이고, 시험 전체를 돌린다 — 그림 세 장과 시험 결과를 증거로 남김
+9. 대시보드 새 판, 본체 새 판을 낸다 — 릴리스 버튼 둘, 래퍼 둘은 스스로 따라옴
+10. 릴리스 뒤 그 프로젝트의 새 세션을 다시 센다 — 멈춘 단계의 비율을 전과 후로 그린 그림을 남김
+
+## Related Documents
+
+- [`FEATURE_ARCHITECTURE.md`](./FEATURE_ARCHITECTURE.md) — 흐름 그림과 창의 모습
+- [`TESTS.md`](./TESTS.md)
+
+## Risks / Open Questions
+
+- **답에 실은 글을 Claude 가 읽고 정리할지는 측정해 봐야 안다.** 거절과 달리 강제가 아니다. 10단계의 다시 세기가 이것을 가른다. 기준에 못 미치면 다음 수를 그때의 숫자로 정한다.
+- **이름만 고친 단계와 지우고 새로 넣은 단계를 완전히 가를 수는 없다.** 규칙: 같은 이름이 다른 번호에 있으면 옮긴다. 이름이 사라졌고 단계 수가 그대로면 이름만 고친 것으로 보고 번호를 지킨다. 이름이 사라졌고 단계 수가 달라졌으면 붙이지 않는다. 한 번에 단계를 지우고 다른 단계를 넣어 수가 같아진 경우는 틀리게 붙을 수 있다.
+- **번호가 밀려 신호가 틀린 단계에 붙은 일이 실제로 몇 번 있었는지는 세지 않았다.** 코드에서 그럴 수 있음만 확인했다(`applySignal`이 계획 이름과 번호로만 찾는다).
+- **뒤 일의 주인 단계는 지금도 어림이다**(뒤 일의 시작 시각과 신호의 시각을 맞춘다). 주인을 틀리게 짚으면 한 줄이 다른 단계를 가리킬 수 있다 — 글에 "끝났으면"이라는 조건을 넣어 틀린 정리를 시키지 않게 한다.
+- **42개를 까닭별로 나눈 숫자(15 · 14 · 7 · 6)는 메모의 낱말로 맞춘 것**이라 한두 개는 다른 칸일 수 있다.
+- **확인 기다림 단계는 계획의 끝까지 열려 있을 수 있다.** 계획이 여러 날에 걸치면 그동안 창에 "확인 기다림"으로 보인다 — 사람이 아직 보지 않았다는 사실 그대로다. "확인 필요"로는 빠지지 않는다.
+- **상태 이름 `review`는 이 계획이 정했다.** 코드 안에 "대기"를 뜻하는 `waiting`이 이미 있어 그 이름을 피했다.
+
+## 변경 이력
+
+- **2026-12-03 계획** — 사용자 요청 "계획써봐"로 씀. 처음 제안의 "새 단계를 시작할 때 소식 없는 앞 단계를 한 번 거절"은 사용자 지적(나란히 하기 · 계획 도중의 추가 · 수정 · 삭제를 막는다)으로 뺐고, 답에 싣는 것으로 바꿈. 지적을 확인하다가 신호가 번호로만 저장되는 것을 찾아 6단계(이름으로 다시 맞추기)를 넣음.
+
+- **2026-12-03 10:09 선택** — 답: 사람확인기다리는걸 다음메시지때 정리요청하게되면, 작업중에 사람이 개입해야되잖아. 그러면 시간이 또 늘어나잖아.
+  - 질문: 단계 신호 계획(10단계)을 이대로 구현할까요?
+
+- **2026-12-03 고침** — 위 답(일하는 도중에 사람이 끼어들면 시간이 늘어난다)에 따라 확인 기다림의 정리 방법을 바꿈. 전: 사람의 다음 메시지마다 정리를 요청. 후: 확인 기다림은 일을 세우지 않고, 일하는 도중에는 묻지 않으며, 계획의 끝 질문 한 번에 모아서 정리. 메시지에 덧붙는 한 줄은 남기되 "묻지 말 것"을 말하게 함. 3단계의 이름과 T3 를 같이 고침.
+
+## Links
+
+- Raw originals: (listed in frontmatter)
+- Wrap-up: [`WRAPUP.md`](./WRAPUP.md)
+- Related PRs:</code></pre><h3>FEATURE_ARCHITECTURE.md</h3><pre class="code"><code>---
+title: 단계 신호가 열린 채 남지 않는다 — 확인 기다림 상태 · 측정 끝 알림 · 이름으로 다시 맞추기
+slug: 20261203-wookiya1364-step-signals-settle
+created_at: 2026-12-03
+status: planned
+---
+
+# Architecture — 단계 신호가 열린 채 남지 않는다
+
+&gt; 이 기능의 그림 둘과 번호식 설명. **`/scv:work` 전에 읽고 고친다** — 그림은 계획에서 만든 것이라 틀린 곳이 있을 수 있다.
+
+## 1. Component data flow
+
+신호를 받는 길(위)과 창을 그리고 메시지에 글을 덧붙이는 길(아래). 판정은 모두 순수 함수이고, 저장소 · 화면 · 메시지는 양 끝에만 있다.
+
+```mermaid
+%%{init: {'theme':'base', 'themeVariables': {'primaryColor':'#1e1e1e','primaryTextColor':'#fff','primaryBorderColor':'#9096a8','lineColor':'#e7e9f0','secondaryColor':'#2d2d2d','tertiaryColor':'#1e1e1e','background':'#171922','edgeLabelBackground':'#171922'}}}%%
+flowchart LR
+  Claude[Claude — 단계 신호 도구] --&gt;|"계획 · 단계 번호 · 상태(doing · done · blocked · review) · 메모"| Check[checkSignal]
+  Check --&gt;|"거절 까닭"| Claude
+  Check --&gt;|"받음"| Apply[applySignal]
+  Apply --&gt;|"신호 + 단계 이름 · 단계 수"| Store[(신호 저장소 — 최대 300개)]
+  Apply --&gt;|"새 신호들"| Quiet[quietOpenSteps]:::new
+  Quiet --&gt;|"이 세션의 30분 넘게 소식 없는 열린 단계"| Answer[signalAnswer]
+  Answer --&gt;|"기록함 + 열린 단계와 정리 방법"| Claude
+
+  Store --&gt;|"신호들"| Rematch[rematchSignals]:::new
+  Plan[(계획서의 단계 목록)] --&gt;|"번호 · 이름"| Rematch
+  Rematch --&gt;|"이름으로 번호를 다시 맞춘 신호들"| Merge[mergeMarks]
+  Merge --&gt;|"표시가 합쳐진 계획"| Stale[staleStepsOf]
+  Stale --&gt;|"확인 필요 단계들 (확인 기다림은 뺌)"| Stages[deriveStages]
+  Stages --&gt;|"단계 모습들 — 확인 기다림 포함"| Pane[SCV 창]
+
+  Merge --&gt;|"확인 기다림 단계들"| ReviewText[reviewNoticeText]:::new
+  Behind[(뒤 일 목록과 주인 단계)] --&gt;|"끝난 뒤 일의 주인 단계"| Ended[endedBehindSteps]:::new
+  Ended --&gt;|"아직 진행 중인 단계들"| EndText[behindEndNoticeText]:::new
+  ReviewText --&gt;|"한 줄 — 도중: 묻지 말고 계속 · 끝: 한 번에 정리"| Compose[사람의 메시지에 글 덧붙이기]
+  EndText --&gt;|"한 줄"| Compose
+  Compose --&gt;|"메시지 + 한 줄들"| Claude
+  classDef new fill:#FFE082,stroke:#F57C00,stroke-width:2px,color:#000
+```
+
+## 2. Position in whole architecture
+
+이 기능이 닿는 곳. 새로 생기는 것은 노란색이다. 선의 숫자는 지난 계획들에서 두 파일이 같이 바뀐 횟수다.
+
+&gt; Source: scv graph (built 2026-12-03)
+
+```mermaid
+%%{init: {'theme':'base', 'themeVariables': {'primaryColor':'#1e1e1e','primaryTextColor':'#fff','primaryBorderColor':'#9096a8','lineColor':'#e7e9f0','secondaryColor':'#2d2d2d','tertiaryColor':'#1e1e1e','background':'#171922','edgeLabelBackground':'#171922'}}}%%
+flowchart TB
+  subgraph "scv-mods — scv-dashboard"
+    Model[hooks/model.ts — 판정하는 순수 함수]
+    Register[hooks/register.tsx — 읽기 · 쓰기 · 그리기]
+    Types[types/index.d.ts — 신호의 모양]
+    Words[hooks/words.ts — 창의 글]
+    ModTest[hooks/register.test.tsx]
+    NewFns[새 함수 다섯 — 다시 맞추기 · 한 줄 둘 · 열린 단계]:::new
+  end
+  subgraph "scv-core — core"
+    WorkDoc[protocols/work.md — 단계 보고 규칙]
+    StepLine[scripts/lib/step-report.sh — 매 턴 안내 한 줄]
+    PlanLink[scripts/plan-link.sh — 진행 기록 명령]
+    CoreTest[tests/test-step-report.sh · test-plan-link.sh]
+  end
+  Model --&gt;|"×7 cochange"| Register
+  Model --&gt;|"×7 cochange"| ModTest
+  Model --&gt;|"×6 cochange"| Types
+  Register --&gt;|"×6 cochange"| Types
+  NewFns -.-&gt;|"같은 파일에 더함"| Model
+  Register -.-&gt;|"확인 기다림 글"| Words
+  StepLine -.-&gt;|"상태 목록에 review"| WorkDoc
+  PlanLink -.-&gt;|"--state review"| WorkDoc
+  CoreTest -.-&gt; StepLine
+  CoreTest -.-&gt; PlanLink
+  WorkDoc -.-&gt;|"규칙 글이 도구의 상태를 설명"| Model
+  classDef new fill:#FFE082,stroke:#F57C00,stroke-width:2px,color:#000
+```
+
+## 3. Screen mockups
+
+### SCV 창 — 계획의 단계 흐름
+
+```screen
+{
+  "title": "SCV 창 — 단계 흐름 (확인 기다림이 따로 보인다)",
+  "autoMarkers": false,
+  "body": [
+    { "type": "card", "title": "한 줄 요약", "marker": "1", "body": [
+      { "type": "text", "value": "진행 4/9 · 진행 중 2 · 확인 기다림 1 · 확인 필요 0" } ] },
+    { "type": "card", "title": "단계 흐름", "marker": "2", "body": [
+      { "type": "text", "value": "✓ 1 실패하는 시험을 쓴다 — 끝" },
+      { "type": "text", "value": "✓ 2 설정 값을 읽는다 — 끝" },
+      { "type": "text", "value": "◐ 3 설정 화면을 만든다 — 확인 기다림 · 12분 전" },
+      { "type": "text", "value": "   볼 것: 설정 화면 영상 보냄" },
+      { "type": "text", "value": "● 4 속도 측정을 돌린다 — 진행 중(백그라운드)" },
+      { "type": "text", "value": "● 5 수치를 맞춘다 — 진행 중" },
+      { "type": "text", "value": "○ 6 릴리스 — 대기" } ] },
+    { "type": "card", "title": "Claude 가 신호를 보냈을 때 받는 답", "marker": "3", "body": [
+      { "type": "text", "value": "기록함: 5단계 시작 — 진행 2/9 · 진행 중: 2 · 4 · 5단계" },
+      { "type": "text", "value": "소식 없는 열린 단계: 2단계(31분 전 시작)" },
+      { "type": "text", "value": "끝났으면 done · 사람을 기다리면 review · 못 가면 blocked · 같이 하는 중이면 그대로" } ] },
+    { "type": "card", "title": "사람의 다음 메시지에 덧붙는 글", "marker": "4", "body": [
+      { "type": "text", "value": "[SCV] 확인 기다림: 설정 화면 계획 3단계 — 묻지 말고 계속. 이 메시지가 그 단계를 말할 때만 done 또는 doing" },
+      { "type": "text", "value": "[SCV] 뒤 일이 끝남: 설정 화면 계획 4단계 — 결과를 읽고 done · blocked · review" } ] }
+  ],
+  "functions": [
+    { "marker": "1", "title": "한 줄 요약", "step": "deriveStages",
+      "notes": ["확인 기다림 수가 확인 필요와 따로 선다", "확인 기다림 단계는 확인 필요로 세지 않는다 (staleStepsOf)"] },
+    { "marker": "2", "title": "단계 흐름", "step": "mergeMarks",
+      "notes": ["확인 기다림 단계는 제 모습(◐)과 메모 한 줄을 가진다", "계획 가운데에 단계를 넣거나 지워도 표시는 단계 이름을 따라간다 (rematchSignals)", "여러 단계가 같이 진행 중일 수 있다 — 막지 않는다"] },
+    { "marker": "3", "title": "신호의 답", "step": "signalAnswer",
+      "notes": ["신호는 언제나 받아들인다 — 거절하지 않는다", "이 세션이 시작했고 30분 넘게 소식 없는 열린 단계만 덧붙인다 (quietOpenSteps)", "다른 세션의 단계 · 뒤에서 도는 단계는 덧붙이지 않는다"] },
+    { "marker": "4", "title": "메시지에 덧붙는 글", "step": "reviewNoticeText",
+      "notes": ["확인 기다림은 일을 세우지 않는다 — 일하는 도중에는 사람에게 묻지 않는다", "남은 단계가 없으면 글이 바뀐다: 끝 질문에서 확인 기다림 단계를 한 번에 확인받고 done", "확인 기다림 단계가 있을 때만 — 5개까지 이름을 대고 나머지는 외 N개", "뒤 일이 끝났는데 주인 단계가 아직 진행 중일 때만 (endedBehindSteps · behindEndNoticeText)", "단계가 정리되면 다음 메시지부터 사라진다"] }
+  ],
+  "statesTitle": "단계 신호의 상태",
+  "states": [
+    { "marker": "5", "label": "상태 넷", "body": [
+      { "type": "table", "columns": ["상태", "창의 글", "다음에 갈 수 있는 상태"], "rows": [
+        ["doing", "진행 중", "done · blocked · review"],
+        ["review (새)", "확인 기다림 — 일은 계속 감", "done · doing · blocked"],
+        ["blocked", "막힘", "doing · done · review"],
+        ["done", "끝", "없음 — 다시 열 수 없음(지금과 같음)"]] } ] },
+    { "marker": "6", "label": "저장되는 신호", "body": [
+      { "type": "table", "columns": ["칸", "쓰임"], "rows": [
+        ["계획 이름 · 단계 번호", "지금의 열쇠 — 그대로"],
+        ["단계 이름 (새)", "번호가 밀렸을 때 다시 맞추는 열쇠"],
+        ["단계 수 (새)", "이름이 사라졌을 때 고친 것인지 지운 것인지 가림"]] } ] }
+  ],
+  "validations": {
+    "title": "거절과 가장자리",
+    "columns": ["번호", "조건", "보이는 것", "영향"],
+    "rows": [
+      ["3", "review 에 메모가 없음", "\"확인 기다림에는 무엇을 볼지(note)가 필요합니다\"", "신호를 적지 않음"],
+      ["3", "끝난 단계에 review", "\"N단계는 이미 끝났습니다\"", "지금의 규칙 그대로"],
+      ["3", "소식 없는 앞 단계가 있는데 새 단계를 시작", "받아들임 + 답에 열린 단계", "거절 0 — 나란히 하기를 막지 않음"],
+      ["2", "신호의 단계 이름이 다른 번호에 있음", "표시가 그 번호로 옮겨 감", "저장된 신호의 수는 그대로"],
+      ["2", "이름이 사라졌고 단계 수가 그대로", "같은 번호에 표시가 남음", "이름만 고친 것으로 봄"],
+      ["2", "이름이 사라졌고 단계 수가 달라짐", "어느 단계에도 표시가 없음", "지운 단계로 봄"],
+      ["2", "단계 이름이 없는 옛 신호", "지금처럼 번호로 붙음", "바뀌지 않음"]
+    ]
+  }
+}
+```</code></pre><h3>TESTS.md</h3><pre class="code"><code># Test Plan — 단계 신호가 열린 채 남지 않는다
+
+## Overview
+
+단계 신호가 "시작"인 채 남는 세 갈래(사람의 확인을 기다림 · 뒤 일이 끝남 · 다음 단계로 넘어감)가 각각 제 장치로 정리되는지, 그러면서 여러 단계를 나란히 하는 일과 계획 도중의 단계 추가 · 수정 · 삭제가 막히지 않는지 확인한다. 판정은 대시보드 mod 의 순수 함수(`../scv-mods` 의 `hooks/model.ts`)가 하므로 대부분 그 함수를 직접 부르는 시험이고, 본체의 글과 명령은 본체 시험으로 확인한다. 마지막 T11 은 릴리스 뒤의 실제 측정이다.
+
+## Test scenarios
+
+### T1. 확인 기다림 신호를 받는다
+
+- **Setup**: 단계 5개인 진행 중 계획. 3단계에 시작 신호가 있다.
+- **Run**: 3단계에 `review` 를 메모 "설정 화면 영상 보냄"과 함께 보낸다. 같은 신호를 메모 없이도 보낸다. 이미 끝난 1단계에도 보낸다.
+- **Expected**: 메모가 있으면 받는다. 메모가 없으면 "확인 기다림에는 무엇을 볼지(note)가 필요합니다"로 거절한다. 끝난 단계에는 거절한다.
+- **Pass criterion**: 받음 1 · 거절 2, 거절 글이 위와 같다. 받은 신호의 상태가 `review` 로 저장된다.
+
+### T2. 확인 기다림 단계는 "확인 필요"로 빠지지 않는다
+
+- **Setup**: 3단계가 `review`, 그 2시간 뒤에 4단계 시작 신호가 왔다.
+- **Run**: `staleStepsOf` 와 `deriveStages` 를 부르고, 한 줄 요약 글을 만든다.
+- **Expected**: 3단계는 확인 필요 목록에 없다. 단계의 모습은 "확인 기다림"이고 그 아래 줄에 메모가 보인다. 한 줄 요약에 "확인 기다림 1"이 따로 서고 "확인 필요" 수는 0 이다.
+- **Pass criterion**: 확인 필요 0개 · 확인 기다림 1개. 같은 자리에 상태만 `doing` 이면 확인 필요 1개(지금 동작 그대로).
+
+### T3. 확인 기다림은 일하는 도중에 사람을 부르지 않고, 끝에서 한 번에 정리된다
+
+- **Setup**: 계획 둘. 한쪽에 `review` 단계 2개, 다른 쪽에 6개.
+- **Run**: `reviewNoticeText` 를 남은 단계가 있는 경우(일하는 도중)와 없는 경우(계획의 끝)로 부른다. `review` 단계가 없는 경우에도 부른다. `review` 신호의 답 글도 만든다.
+- **Expected**: 두 글 모두 계획 이름과 단계 번호가 있고, 5개까지만 이름을 대고 나머지는 "외 3개"로 줄인다. 일하는 도중의 글은 "묻지 말고 계속 — 이 메시지가 그 단계를 말할 때만 done 또는 doing"을 말하고, 사람에게 물으라는 말이 없다. 계획의 끝의 글은 "끝 질문에서 한 번에 확인받고 done"을 말한다. `review` 신호의 답에 "다음 단계로 계속"이 있다. 없으면 아무 글도 내지 않는다.
+- **Pass criterion**: 일하는 도중의 글 1개("묻지 말고" 있음 · 물으라는 말 0번) · 계획의 끝의 글 1개("끝 질문" 있음) · 신호의 답에 "계속" 1번 · 없을 때 null.
+
+### T4. 뒤 일이 끝난 단계의 한 줄이 실린다
+
+- **Setup**: 4단계가 `background: true` 로 시작됐고, 그 뒤 일이 창의 목록에서 끝났다. 4단계의 마지막 신호는 여전히 시작이다.
+- **Run**: `endedBehindSteps` 와 `behindEndNoticeText` 를 부른다. 뒤 일이 아직 도는 경우, 4단계에 끝 · 막힘 · 확인 기다림 신호가 온 경우에도 부른다.
+- **Expected**: 뒤 일이 끝났고 단계가 진행 중일 때만 4단계가 나온다. 글은 "뒤 일이 끝났으면 결과를 읽고 done · blocked · review"를 말한다.
+- **Pass criterion**: 끝남 + 진행 중 → 1단계 · 글 1개. 아직 돎 → 0. 끝 · 막힘 · 확인 기다림 뒤 → 0.
+
+### T5. 신호의 답에 소식 없는 열린 단계가 실린다
+
+- **Setup**: 이 세션이 2단계를 31분 전에 시작했고 그 뒤 소식이 없다. 다른 세션이 3단계를 2시간 전에 시작했다. 6단계는 `background: true` 로 1시간 전에 시작해 아직 돈다.
+- **Run**: 이 세션이 5단계 시작을 보낸다. 2단계의 시작이 29분 전인 경우에도 보낸다.
+- **Expected**: 신호는 받아들여진다. 답에 "2단계가 31분 전 시작 뒤 소식 없음"과 정리 방법(끝났으면 done · 사람을 기다리면 review · 못 가면 blocked · 같이 하는 중이면 그대로)이 있다. 다른 세션의 3단계와 뒤에서 도는 6단계는 답에 없다. 29분이면 덧붙는 글이 없다.
+- **Pass criterion**: 거절 0 · 31분일 때 덧붙은 단계 1개(2단계) · 29분일 때 0개.
+
+### T6. 여러 단계를 나란히 시작할 수 있다
+
+- **Setup**: 단계 6개인 계획. 2단계가 1시간 전에 시작된 채 소식이 없다.
+- **Run**: 3 · 4 · 5단계 시작을 연달아 보낸다.
+- **Expected**: 셋 다 받아들여지고, 저장된 신호에서 2 · 3 · 4 · 5단계가 모두 진행 중이다.
+- **Pass criterion**: 거절 0 · 진행 중 4개.
+
+### T7. 계획 가운데에 단계를 넣거나 지워도 신호가 제 단계에 붙는다
+
+- **Setup**: 단계 A · B · C · D(1~4). B 에 끝 신호, C 에 시작 신호가 단계 이름과 함께 저장돼 있다.
+- **Run**: (가) A 와 B 사이에 새 단계 X 를 넣는다. (나) B 를 지운다. (다) C 의 이름만 C' 로 고친다(단계 수 그대로). 경우마다 `rematchSignals` → `mergeMarks` 를 부른다.
+- **Expected**: (가) B 의 끝 표시는 3번, C 의 진행 표시는 4번에 붙고 새 단계 X(2번)는 표시가 없다. (나) B 의 신호는 어느 단계에도 붙지 않고 C 의 진행 표시는 2번에 붙는다. (다) C' 는 3번에 진행 표시를 지킨다. 세 경우 모두 저장된 신호의 수는 그대로다.
+- **Pass criterion**: (가) 끝 3번 · 진행 4번 · 2번 표시 없음. (나) 끝 표시 0개 · 진행 2번. (다) 진행 3번. 신호 수 변화 0.
+
+### T8. 단계 이름이 없는 옛 신호는 지금처럼 번호로 붙는다
+
+- **Setup**: 이름 없이 저장된 신호(지금 판의 모양) — 2단계 끝, 3단계 시작.
+- **Run**: `rematchSignals` → `mergeMarks`.
+- **Expected**: 2번에 끝, 3번에 진행 — 이 계획을 넣기 전과 같다.
+- **Pass criterion**: 다시 맞추기 앞뒤의 신호가 글자까지 같다.
+
+### T9. 새 신호에는 단계 이름과 단계 수가 적힌다
+
+- **Setup**: 단계 5개인 계획.
+- **Run**: 2단계 시작을 `applySignal` 로 적는다. 이어서 2단계 끝을 적는다.
+- **Expected**: 두 신호 모두 2단계의 이름과 단계 수 5 를 가진다. 열린 단계의 시작 시각은 지금처럼 이어진다.
+- **Pass criterion**: 이름 · 단계 수 칸이 있고 값이 맞다. 저장된 값 전체를 비교하는 기존 시험은 새 칸을 더해 통과한다.
+
+### T10. 본체의 글과 명령이 확인 기다림을 안다
+
+- **Setup**: 이 저장소.
+- **Run**: `scv_step_line` 을 부른다. `plan-link.sh progress &lt;계획&gt; --step 2 --state review --note "영상 보냄"` 을 임시 계획에 돌린다. `core/protocols/work.md` 의 "Step progress"를 읽는다.
+- **Expected**: 안내 한 줄의 상태 목록에 `review` 가 있다. 진행 기록 명령이 `review` 를 받아 계획의 변경 이력에 한 줄을 적는다(종료 0). 규칙 글이 언제 `review` 를 보내는지(일은 끝났고 사람의 확인을 기다릴 때)와 그 뒤의 정리(확인받으면 done, 고칠 것이면 doing)를 말한다.
+- **Pass criterion**: 안내 글에 `review` 1번 · 명령 종료 0 · 변경 이력에 새 줄 1개 · 규칙 글에 `review` 설명. `--state` 에 없는 값은 지금처럼 거절(종료 2).
+
+### T11. 릴리스 뒤의 실제 측정
+
+- **Setup**: 대시보드와 본체의 새 판이 나간 뒤, 그 프로젝트에서 계획을 다루는 새 세션이 사흘 넘게 쌓였다.
+- **Run**: 계획을 쓸 때와 같은 방법으로 센다 — 세션 기록에서 단계 신호 도구의 성공한 호출을 모아, 단계마다 마지막 신호를 본다. 새 판이 나간 뒤에 시작한 세션만 센다.
+- **Expected**: 마지막 신호가 "시작"인 단계의 비율이 지금(410개 중 42개, 10%)보다 낮다.
+- **Pass criterion**: 3% 이하면 통과. 넘으면 남은 단계를 까닭별로 나눠 적는다 — 이 경우에도 계획은 닫고, 그 숫자를 다음 계획의 자료로 남긴다.
+
+## How to run
+
+```bash
+bash core/tests/test-step-report.sh &amp;&amp; bash core/tests/test-plan-link.sh &amp;&amp; (cd ../scv-mods &amp;&amp; claude plugin test marketplace/mods/scv-dashboard)
+```
+
+## Pass criteria
+
+- T1~T10 이 모두 통과한다 — 대시보드 시험 실패 0개, 본체 시험 둘 실패 0개.
+- 시험 틀에서 그린 창 그림 세 장(확인 기다림 단계 · 뒤 일이 끝난 단계의 한 줄 · 번호가 밀린 뒤의 표시)을 사람이 봤다.
+- T11 의 숫자를 적었다(통과든 아니든).
+
+## Related Documents
+
+- [`PLAN.md`](./PLAN.md)
+- [`FEATURE_ARCHITECTURE.md`](./FEATURE_ARCHITECTURE.md)</code></pre></section>
+</div>
+</div>
+<aside class="source-panel" id="scvSourcePanel">
+      <div class="panel-resize-handle" id="scvResizeHandle" title="드래그해서 크기 조절"></div>
+      <div class="panel-head"><span class="panel-title">기획서 원문</span><button class="panel-close" onclick="scvTogglePanel()" title="숨기기 (S)">✕</button></div>
+      <div class="panel-tabs"><button class="panel-tab" data-idx="0" onclick="scvSelectSource(0)">PLAN.md</button><button class="panel-tab active" data-idx="1" onclick="scvSelectSource(1)">FEATURE_ARCHITECTURE.md</button><button class="panel-tab" data-idx="2" onclick="scvSelectSource(2)">TESTS.md</button></div>
+      <div class="panel-body"><pre class="code src-doc" data-idx="0"><code>---
+title: 단계 신호가 열린 채 남지 않는다 — 확인 기다림 상태 · 측정 끝 알림 · 이름으로 다시 맞추기
+slug: 20261203-wookiya1364-step-signals-settle
+author: wookiya1364
+created_at: 2026-12-03
+status: planned
+kind: feature
+lang: korean
+tags: [dashboard, step-signal]
+raw_sources:
+  - scv/conversations/20261130-173417-feat-help-rewrite-only.md
+refs: []
+invariants:
+  - "여러 단계를 동시에 '진행 중'으로 보낼 수 있다 — 새 단계의 시작 신호는 앞 단계 때문에 거절되지 않는다"
+  - "단계 이름이 없는 옛 신호(지금 저장된 것)는 지금처럼 번호로 붙는다"
+  - "끝 신호의 증거 규칙(그림 · 영상 · 쪽, 또는 순수 함수 이름)은 그대로다"
+---
+
+# 단계 신호가 열린 채 남지 않는다 — 확인 기다림 상태 · 측정 끝 알림 · 이름으로 다시 맞추기
+
+## Summary
+
+SCV 창에서 계획의 단계가 "확인 필요"로 빠지거나 "진행 중"으로 남는다. 다른 프로젝트(게임)의 최근 세션 40개를 세어 보니 시작 신호 643번에 끝 신호 479번이었고, 마지막 신호가 "시작"인 단계가 410개 중 42개(10%)였다. 단계 신호 도구에 "일은 끝났고 사람의 확인을 기다림"이라는 상태가 없고, 뒤에서 도는 측정이 끝났을 때와 새 단계로 넘어갈 때 앞 단계를 정리하게 하는 계기가 없어서다. 상태 하나와 알림 두 가지를 더하고, 계획의 단계 번호가 밀려도 신호가 제 단계에 붙게 한다.
+
+## Goals / Non-Goals
+
+- **Goals**
+  - 새 신호 상태 `review`(창의 말: 확인 기다림) — 일은 끝났고 사람의 확인을 기다리는 단계. "확인 필요"로 빠지지 않는다.
+  - 확인 기다림은 일을 세우지 않는다 — 신호를 보낸 뒤 다음 단계로 그대로 간다. 확인 기다림 단계들은 계획의 끝 질문 한 번에 모아서 정리한다(답 하나로 모두 끝, 고칠 것을 말한 단계만 다시 진행).
+  - 사람이 일하는 도중에 스스로 그 단계를 말했을 때를 위해, 사람의 메시지에 한 줄이 덧붙는다 — "묻지 말 것, 이 메시지가 그 단계를 말할 때만 정리"라는 조건과 함께.
+  - 단계의 뒤 일(측정 · 빌드)이 끝나면, 그 단계를 정리하라는 한 줄이 나간다.
+  - 받아들인 신호의 답에, 이 세션의 소식 없는 열린 단계와 정리 방법을 싣는다.
+  - 신호에 단계 이름을 같이 적어, 계획 가운데에 단계를 넣거나 지워도 신호가 제 단계에 붙는다.
+- **Non-Goals**
+  - 새 단계의 시작 신호를 거절하지 않는다 — 여러 단계를 나란히 하는 일과 계획 도중의 단계 추가 · 수정 · 삭제를 막기 때문이다(사용자 지적, 2026-12-03).
+  - 턴 끝에서 멈춰 세워 정리하게 하지 않는다 — 사람이 기다리게 되는 고침은 쓰지 않는다.
+  - 확인 기다림 단계를 두고 일하는 도중에 사람에게 묻지 않는다 — 사람이 끼어들어야 하면 시간이 늘어난다(사용자 지적, 2026-12-03).
+  - 이미 열린 채 남은 옛 단계 42개의 정리 — 그 프로젝트의 세션이 한다.
+  - 끝난 단계를 다시 여는 기능.
+
+## Approach Overview
+
+단계 신호는 대시보드 mod(`../scv-mods`의 `scv-dashboard`)가 받아 제 저장소에 적는다. 판정은 `hooks/model.ts`의 순수 함수가 하고, `hooks/register.tsx`는 읽기 · 쓰기 · 그리기만 한다. 이 구조를 그대로 쓴다.
+
+1. **확인 기다림.** `checkSignal`이 `review`를 받는다(메모 필수 — 사람이 무엇을 볼지 한 줄, 증거 파일은 붙일 수 있음). `deriveStages`는 그 단계를 새 모습 "확인 기다림"으로 그리고, `staleStepsOf`는 그 단계를 "확인 필요"에서 뺀다. 한 줄 요약에는 "확인 기다림 N"이 따로 선다.
+2. **사람 메시지 때의 한 줄.** 메시지에 글을 덧붙이는 자리(`prompt.compose`)는 지금도 "확인 필요" 단계의 한 줄을 싣는다. 여기에 확인 기다림 단계의 한 줄을 더한다. 글은 계획이 어디까지 왔는지로 갈린다. 남은 단계가 있으면(일하는 도중): "묻지 말고 계속 — 이 메시지가 그 단계를 말할 때만 done 또는 doing". 남은 단계가 없으면(계획의 끝): "끝 질문에서 확인 기다림 단계를 한 번에 확인받고 done". `review` 신호의 답도 "다음 단계로 계속"을 말한다.
+3. **뒤 일이 끝난 단계.** 창은 뒤에서 도는 일과 그 주인 단계를 이미 안다(`behindOwners`). 주인이었던 단계가 뒤 일이 끝난 뒤에도 "진행 중"이면 같은 자리에 한 줄을 싣는다: "뒤 일이 끝났음 — 결과를 읽고 done · blocked · review".
+4. **신호의 답.** 받아들인 신호의 답(`signalAnswer`)은 지금도 진행 중인 단계 번호를 말한다. 여기에 이 세션이 시작했고 30분 넘게 소식이 없는 단계와 그 나이, 정리 방법을 더한다. 신호는 언제나 받아들인다.
+5. **이름으로 다시 맞추기.** `applySignal`이 신호에 단계 이름과 그때의 단계 수를 같이 적는다. `rematchSignals`가 계획을 읽을 때마다 신호의 번호를 이름으로 다시 맞춘다. 같은 이름이 다른 번호에 있으면 그 번호로 옮기고, 이름이 사라졌는데 단계 수도 달라졌으면 어느 단계에도 붙이지 않는다. 이름이 없는 옛 신호는 그대로 둔다.
+6. **본체의 글.** 단계 보고 규칙(`core/protocols/work.md`), 매 턴 안내 한 줄(`scv_step_line`), 진행 기록 명령(`plan-link.sh progress --state`)에 `review`를 더한다. 래퍼 둘은 본체 릴리스로 따라온다.
+
+## 순수함수 · 파이프라인 (Pure functions &amp; pipeline)
+
+```
+// 신호를 받을 때
+flow(
+  checkSignal,      // (신호, 계획들, 저장된 신호들) → 받음 | 거절 까닭
+  applySignal,      // (저장된 신호들, 신호 + 단계 이름 · 단계 수, 시각) → 새 신호들
+  quietOpenSteps,   // (새 신호들, 세션, 시각) → 소식 없는 열린 단계들
+  signalAnswer,     // (신호, 단계 모습들, 소식 없는 단계들) → 답 글
+)
+
+// 창을 그릴 때 · 메시지에 글을 덧붙일 때
+flow(
+  rematchSignals,   // (계획, 신호들) → 이름으로 번호를 다시 맞춘 신호들
+  mergeMarks,       // (계획, 신호들) → 표시가 합쳐진 계획
+  staleStepsOf,     // (계획, 신호들, 시각 …) → 확인 필요 단계들
+  deriveStages,     // (계획, 확인 필요 단계들) → 단계 모습들
+)
+```
+
+| # | 단계 | 하는 일 | 받는 값 → 돌려주는 값 | 순수/부수효과 |
+|---|---|---|---|---|
+| 1 | `checkSignal` | 신호를 받을지 정한다 — `review`를 받고, 메모가 없으면 거절한다 (바꿈) | 신호 · 계획들 · 신호들 → 받음 또는 거절 까닭 | 순수 |
+| 2 | `applySignal` | 신호를 적는다 — 단계 이름과 단계 수를 같이 적는다 (바꿈) | 신호들 · 신호 · 시각 → 새 신호들 | 순수 |
+| 3 | `rematchSignals` | 번호가 밀린 신호를 단계 이름으로 다시 맞춘다 (새) | 계획 · 신호들 → 신호들 | 순수 |
+| 4 | `mergeMarks` | 신호의 상태를 계획의 단계에 합친다 — `review`도 (바꿈) | 계획 · 신호들 → 계획 | 순수 |
+| 5 | `staleStepsOf` | 확인 필요 단계를 고른다 — 확인 기다림 단계는 뺀다 (바꿈) | 계획 · 신호들 · 시각 → 단계들 | 순수 |
+| 6 | `deriveStages` | 단계의 모습을 정한다 — "확인 기다림" 모습을 더한다 (바꿈) | 계획 · 확인 필요 단계들 → 단계 모습들 | 순수 |
+| 7 | `reviewNoticeText` | 확인 기다림 단계들로 메시지에 실을 한 줄을 만든다 — 일하는 도중과 계획의 끝에서 글이 다르다 (새) | 계획별 단계들 · 남은 단계 수 → 글 또는 없음 | 순수 |
+| 8 | `endedBehindSteps` | 뒤 일이 끝났는데 아직 진행 중인 단계를 고른다 (새) | 뒤 일을 맡았던 단계들 · 지금 맡은 단계들 · 신호들 → 단계들 | 순수 |
+| 9 | `behindEndNoticeText` | 그 단계들로 메시지에 실을 한 줄을 만든다 (새) | 단계들 → 글 또는 없음 | 순수 |
+| 10 | `quietOpenSteps` | 이 세션이 시작했고 30분 넘게 소식 없는 열린 단계를 고른다 (새) | 신호들 · 세션 · 시각 → 단계들 | 순수 |
+| 11 | `signalAnswer` | 신호의 답 글을 만든다 — 소식 없는 단계와 정리 방법을 덧붙인다 (바꿈) | 신호 · 단계 모습들 · 단계들 → 글 | 순수 |
+| 12 | `scv_step_line` | 본체의 매 턴 안내 한 줄 — 상태 목록에 `review`를 더한다 (바꿈) | 도구 이름 · 계획 이름 · 수 → 글 | 순수 |
+| 13 | 신호 도구 · 글 덧붙이기 · 창 그리기 | 저장소를 읽고 쓰고, 시각을 읽고, 창을 그린다 | 위 함수들의 값 → 저장소 · 화면 · 메시지 글 | 부수효과 (입구/출구) |
+
+- 부수효과 위치: 13번뿐이다 — 신호 도구의 처리기(저장소 읽기 · 쓰기), `prompt.compose`(저장소 · 시각 읽기), 창 그리기. `register.tsx`에 있다.
+- 재사용: `lastSignalOf`, `behindClaims`, `behindOwners`, `liveBehind`, `staleNoticeText`, `whenWords`, `agoWords`, `stepRanges`는 그대로 쓴다.
+
+### 합성 설계 체크리스트 (Composition checklist)
+
+| # | 물음 | 답 | 근거 |
+|---|---|---|---|
+| 1 | 각 단계가 요소 단위 단항 순수 함수인가 | 순수 함수다. 단항은 아니다 — 계획과 신호 둘을 받는다 | `../scv-mods` `hooks/model.ts`의 `checkSignal` · `applySignal` · `staleStepsOf`가 지금도 그 모양이다 |
+| 3 | 요소 단위로 먼저 합성한 뒤 순회는 한 번만 하는가 | 계획 하나에 단계 수십 개, 신호 최대 300개 — 다시 맞추기는 이름 표를 한 번 만들고 신호를 한 번 돈다 | `applySignal`의 `.slice(-300)`이 신호 수의 위 끝이다 |
+| 7 | 부수효과가 파이프라인 양 끝에만 있는가 | 그렇다 | 표의 13번 — `register.tsx`의 도구 처리기와 `prompt.compose` |
+| 그 밖 | 2 · 4 · 5 · 6 · 8 · 9 · 10 | 해당 없음 | 줄을 흘려보내는 큰 자료가 없고, 모든 입력이 메모리 안의 작은 목록이다 |
+
+## Guardrails
+
+- 새 단계의 시작 신호는 앞 단계의 상태 때문에 거절되지 않는다. 지금 거절되는 경우(없는 계획 · 범위 밖 번호 · 이미 끝난 단계)만 그대로 거절한다.
+- 턴 끝에서 멈춰 세우는 검사를 더하지 않는다. 더하는 것은 도구의 답과 메시지에 덧붙는 글뿐이다.
+- 확인 기다림은 일을 세우지 않는다. 덧붙는 글과 본체의 규칙 글 어디에도 "사람에게 물어라"를 넣지 않는다 — 일하는 도중의 글은 "묻지 말고 계속"을 말하고, 정리는 계획의 끝 질문 한 번에 한다.
+- 메시지에 덧붙는 글은 계획마다 5단계까지만 이름을 대고 나머지는 "외 N개"로 줄인다 — 지금의 확인 필요 한 줄과 같은 규칙.
+- 이름으로 다시 맞추기는 신호를 지우지 않는다. 붙일 단계를 못 찾은 신호는 저장소에 남고, 어느 단계에도 표시되지 않을 뿐이다.
+- 단계 이름이 없는 옛 신호는 지금처럼 번호로 붙는다.
+- 창의 말은 "확인 기다림"이다. 아직 시작하지 않은 단계의 말 "대기"와 섞이지 않게 한다 — 코드 안의 단계 모습 이름도 `waiting`(대기)과 다른 이름을 쓴다.
+- 대시보드의 영어 · 일본어 말 표(`words.ts`)에 새 말을 같이 넣는다.
+- 순수 함수 규칙: 새 함수는 `model.ts`에 두고 시각 · 저장소를 읽지 않는다.
+
+## Exit criteria
+
+- All TESTS.md scenarios pass
+- 대시보드 시험 전체 실패 0개, 본체의 관련 시험(`test-step-report.sh` · `test-plan-link.sh`) 실패 0개
+- 시험 틀에서 그린 창 그림 세 장이 있다: 확인 기다림 단계 · 뒤 일이 끝난 단계의 한 줄 · 번호가 밀린 뒤에도 제자리에 붙은 표시
+- 대시보드 새 판과 본체 새 판(래퍼 둘 포함)이 나갔다
+- 릴리스 뒤 그 프로젝트의 새 세션에서, 마지막 신호가 "시작"인 단계의 비율을 같은 방법으로 다시 세어 적었다 — 지금 410개 중 42개(10%), 기준 3% 이하. 기준에 못 미치면 남은 갈래를 세어 다음 계획의 자료로 남긴다(이 계획은 닫는다)
+
+## Suggested path
+
+1. 실패하는 시험을 쓴다 (대시보드 시험 파일과 본체 시험) — TESTS.md 의 T1~T10 을 시험 코드로 옮겨 지금은 실패하는 것을 확인
+2. 확인 기다림 상태를 받고 창에 그린다 — `checkSignal`, `mergeMarks`, `staleStepsOf`, `deriveStages`
+3. 확인 기다림 단계를 끝에서 한 번에 정리하게 한다(일하는 도중에는 묻지 않음) — `reviewNoticeText`
+4. 뒤 일이 끝난 단계의 한 줄을 싣는다 — `endedBehindSteps`, `behindEndNoticeText`
+5. 신호의 답에 소식 없는 열린 단계를 싣는다 — `quietOpenSteps`, `signalAnswer`
+6. 신호에 단계 이름을 적고 번호가 밀리면 다시 맞춘다 — `applySignal`, `rematchSignals`
+7. 본체의 규칙 글 · 매 턴 안내 · 진행 기록 명령에 `review`를 더한다 — `scv_step_line`
+8. 시험 틀에서 세 경우의 창 그림을 그려 보이고, 시험 전체를 돌린다 — 그림 세 장과 시험 결과를 증거로 남김
+9. 대시보드 새 판, 본체 새 판을 낸다 — 릴리스 버튼 둘, 래퍼 둘은 스스로 따라옴
+10. 릴리스 뒤 그 프로젝트의 새 세션을 다시 센다 — 멈춘 단계의 비율을 전과 후로 그린 그림을 남김
+
+## Related Documents
+
+- [`FEATURE_ARCHITECTURE.md`](./FEATURE_ARCHITECTURE.md) — 흐름 그림과 창의 모습
+- [`TESTS.md`](./TESTS.md)
+
+## Risks / Open Questions
+
+- **답에 실은 글을 Claude 가 읽고 정리할지는 측정해 봐야 안다.** 거절과 달리 강제가 아니다. 10단계의 다시 세기가 이것을 가른다. 기준에 못 미치면 다음 수를 그때의 숫자로 정한다.
+- **이름만 고친 단계와 지우고 새로 넣은 단계를 완전히 가를 수는 없다.** 규칙: 같은 이름이 다른 번호에 있으면 옮긴다. 이름이 사라졌고 단계 수가 그대로면 이름만 고친 것으로 보고 번호를 지킨다. 이름이 사라졌고 단계 수가 달라졌으면 붙이지 않는다. 한 번에 단계를 지우고 다른 단계를 넣어 수가 같아진 경우는 틀리게 붙을 수 있다.
+- **번호가 밀려 신호가 틀린 단계에 붙은 일이 실제로 몇 번 있었는지는 세지 않았다.** 코드에서 그럴 수 있음만 확인했다(`applySignal`이 계획 이름과 번호로만 찾는다).
+- **뒤 일의 주인 단계는 지금도 어림이다**(뒤 일의 시작 시각과 신호의 시각을 맞춘다). 주인을 틀리게 짚으면 한 줄이 다른 단계를 가리킬 수 있다 — 글에 "끝났으면"이라는 조건을 넣어 틀린 정리를 시키지 않게 한다.
+- **42개를 까닭별로 나눈 숫자(15 · 14 · 7 · 6)는 메모의 낱말로 맞춘 것**이라 한두 개는 다른 칸일 수 있다.
+- **확인 기다림 단계는 계획의 끝까지 열려 있을 수 있다.** 계획이 여러 날에 걸치면 그동안 창에 "확인 기다림"으로 보인다 — 사람이 아직 보지 않았다는 사실 그대로다. "확인 필요"로는 빠지지 않는다.
+- **상태 이름 `review`는 이 계획이 정했다.** 코드 안에 "대기"를 뜻하는 `waiting`이 이미 있어 그 이름을 피했다.
+
+## 변경 이력
+
+- **2026-12-03 계획** — 사용자 요청 "계획써봐"로 씀. 처음 제안의 "새 단계를 시작할 때 소식 없는 앞 단계를 한 번 거절"은 사용자 지적(나란히 하기 · 계획 도중의 추가 · 수정 · 삭제를 막는다)으로 뺐고, 답에 싣는 것으로 바꿈. 지적을 확인하다가 신호가 번호로만 저장되는 것을 찾아 6단계(이름으로 다시 맞추기)를 넣음.
+
+- **2026-12-03 10:09 선택** — 답: 사람확인기다리는걸 다음메시지때 정리요청하게되면, 작업중에 사람이 개입해야되잖아. 그러면 시간이 또 늘어나잖아.
+  - 질문: 단계 신호 계획(10단계)을 이대로 구현할까요?
+
+- **2026-12-03 고침** — 위 답(일하는 도중에 사람이 끼어들면 시간이 늘어난다)에 따라 확인 기다림의 정리 방법을 바꿈. 전: 사람의 다음 메시지마다 정리를 요청. 후: 확인 기다림은 일을 세우지 않고, 일하는 도중에는 묻지 않으며, 계획의 끝 질문 한 번에 모아서 정리. 메시지에 덧붙는 한 줄은 남기되 "묻지 말 것"을 말하게 함. 3단계의 이름과 T3 를 같이 고침.
+
+## Links
+
+- Raw originals: (listed in frontmatter)
+- Wrap-up: [`WRAPUP.md`](./WRAPUP.md)
+- Related PRs:</code></pre><pre class="code src-doc active" data-idx="1"><code>---
+title: 단계 신호가 열린 채 남지 않는다 — 확인 기다림 상태 · 측정 끝 알림 · 이름으로 다시 맞추기
+slug: 20261203-wookiya1364-step-signals-settle
+created_at: 2026-12-03
+status: planned
+---
+
+<mark class="src-hl"># Architecture — 단계 신호가 열린 채 남지 않는다
+
+&gt; 이 기능의 그림 둘과 번호식 설명. **`/scv:work` 전에 읽고 고친다** — 그림은 계획에서 만든 것이라 틀린 곳이 있을 수 있다.
+</mark>
+## 1. Component data flow
+
+신호를 받는 길(위)과 창을 그리고 메시지에 글을 덧붙이는 길(아래). 판정은 모두 순수 함수이고, 저장소 · 화면 · 메시지는 양 끝에만 있다.
+
+```mermaid
+%%{init: {'theme':'base', 'themeVariables': {'primaryColor':'#1e1e1e','primaryTextColor':'#fff','primaryBorderColor':'#9096a8','lineColor':'#e7e9f0','secondaryColor':'#2d2d2d','tertiaryColor':'#1e1e1e','background':'#171922','edgeLabelBackground':'#171922'}}}%%
+flowchart LR
+  Claude[Claude — 단계 신호 도구] --&gt;|"계획 · 단계 번호 · 상태(doing · done · blocked · review) · 메모"| Check[checkSignal]
+  Check --&gt;|"거절 까닭"| Claude
+  Check --&gt;|"받음"| Apply[applySignal]
+  Apply --&gt;|"신호 + 단계 이름 · 단계 수"| Store[(신호 저장소 — 최대 300개)]
+  Apply --&gt;|"새 신호들"| Quiet[quietOpenSteps]:::new
+  Quiet --&gt;|"이 세션의 30분 넘게 소식 없는 열린 단계"| Answer[signalAnswer]
+  Answer --&gt;|"기록함 + 열린 단계와 정리 방법"| Claude
+
+  Store --&gt;|"신호들"| Rematch[rematchSignals]:::new
+  Plan[(계획서의 단계 목록)] --&gt;|"번호 · 이름"| Rematch
+  Rematch --&gt;|"이름으로 번호를 다시 맞춘 신호들"| Merge[mergeMarks]
+  Merge --&gt;|"표시가 합쳐진 계획"| Stale[staleStepsOf]
+  Stale --&gt;|"확인 필요 단계들 (확인 기다림은 뺌)"| Stages[deriveStages]
+  Stages --&gt;|"단계 모습들 — 확인 기다림 포함"| Pane[SCV 창]
+
+  Merge --&gt;|"확인 기다림 단계들"| ReviewText[reviewNoticeText]:::new
+  Behind[(뒤 일 목록과 주인 단계)] --&gt;|"끝난 뒤 일의 주인 단계"| Ended[endedBehindSteps]:::new
+  Ended --&gt;|"아직 진행 중인 단계들"| EndText[behindEndNoticeText]:::new
+  ReviewText --&gt;|"한 줄 — 도중: 묻지 말고 계속 · 끝: 한 번에 정리"| Compose[사람의 메시지에 글 덧붙이기]
+  EndText --&gt;|"한 줄"| Compose
+  Compose --&gt;|"메시지 + 한 줄들"| Claude
+  classDef new fill:#FFE082,stroke:#F57C00,stroke-width:2px,color:#000
+```
+
+## 2. Position in whole architecture
+
+이 기능이 닿는 곳. 새로 생기는 것은 노란색이다. 선의 숫자는 지난 계획들에서 두 파일이 같이 바뀐 횟수다.
+
+&gt; Source: scv graph (built 2026-12-03)
+
+```mermaid
+%%{init: {'theme':'base', 'themeVariables': {'primaryColor':'#1e1e1e','primaryTextColor':'#fff','primaryBorderColor':'#9096a8','lineColor':'#e7e9f0','secondaryColor':'#2d2d2d','tertiaryColor':'#1e1e1e','background':'#171922','edgeLabelBackground':'#171922'}}}%%
+flowchart TB
+  subgraph "scv-mods — scv-dashboard"
+    Model[hooks/model.ts — 판정하는 순수 함수]
+    Register[hooks/register.tsx — 읽기 · 쓰기 · 그리기]
+    Types[types/index.d.ts — 신호의 모양]
+    Words[hooks/words.ts — 창의 글]
+    ModTest[hooks/register.test.tsx]
+    NewFns[새 함수 다섯 — 다시 맞추기 · 한 줄 둘 · 열린 단계]:::new
+  end
+  subgraph "scv-core — core"
+    WorkDoc[protocols/work.md — 단계 보고 규칙]
+    StepLine[scripts/lib/step-report.sh — 매 턴 안내 한 줄]
+    PlanLink[scripts/plan-link.sh — 진행 기록 명령]
+    CoreTest[tests/test-step-report.sh · test-plan-link.sh]
+  end
+  Model --&gt;|"×7 cochange"| Register
+  Model --&gt;|"×7 cochange"| ModTest
+  Model --&gt;|"×6 cochange"| Types
+  Register --&gt;|"×6 cochange"| Types
+  NewFns -.-&gt;|"같은 파일에 더함"| Model
+  Register -.-&gt;|"확인 기다림 글"| Words
+  StepLine -.-&gt;|"상태 목록에 review"| WorkDoc
+  PlanLink -.-&gt;|"--state review"| WorkDoc
+  CoreTest -.-&gt; StepLine
+  CoreTest -.-&gt; PlanLink
+  WorkDoc -.-&gt;|"규칙 글이 도구의 상태를 설명"| Model
+  classDef new fill:#FFE082,stroke:#F57C00,stroke-width:2px,color:#000
+```
+
+## 3. Screen mockups
+
+### SCV 창 — 계획의 단계 흐름
+
+```screen
+{
+  "title": "SCV 창 — 단계 흐름 (확인 기다림이 따로 보인다)",
+  "autoMarkers": false,
+  "body": [
+    { "type": "card", "title": "한 줄 요약", "marker": "1", "body": [
+      { "type": "text", "value": "진행 4/9 · 진행 중 2 · 확인 기다림 1 · 확인 필요 0" } ] },
+    { "type": "card", "title": "단계 흐름", "marker": "2", "body": [
+      { "type": "text", "value": "✓ 1 실패하는 시험을 쓴다 — 끝" },
+      { "type": "text", "value": "✓ 2 설정 값을 읽는다 — 끝" },
+      { "type": "text", "value": "◐ 3 설정 화면을 만든다 — 확인 기다림 · 12분 전" },
+      { "type": "text", "value": "   볼 것: 설정 화면 영상 보냄" },
+      { "type": "text", "value": "● 4 속도 측정을 돌린다 — 진행 중(백그라운드)" },
+      { "type": "text", "value": "● 5 수치를 맞춘다 — 진행 중" },
+      { "type": "text", "value": "○ 6 릴리스 — 대기" } ] },
+    { "type": "card", "title": "Claude 가 신호를 보냈을 때 받는 답", "marker": "3", "body": [
+      { "type": "text", "value": "기록함: 5단계 시작 — 진행 2/9 · 진행 중: 2 · 4 · 5단계" },
+      { "type": "text", "value": "소식 없는 열린 단계: 2단계(31분 전 시작)" },
+      { "type": "text", "value": "끝났으면 done · 사람을 기다리면 review · 못 가면 blocked · 같이 하는 중이면 그대로" } ] },
+    { "type": "card", "title": "사람의 다음 메시지에 덧붙는 글", "marker": "4", "body": [
+      { "type": "text", "value": "[SCV] 확인 기다림: 설정 화면 계획 3단계 — 묻지 말고 계속. 이 메시지가 그 단계를 말할 때만 done 또는 doing" },
+      { "type": "text", "value": "[SCV] 뒤 일이 끝남: 설정 화면 계획 4단계 — 결과를 읽고 done · blocked · review" } ] }
+  ],
+  "functions": [
+    { "marker": "1", "title": "한 줄 요약", "step": "deriveStages",
+      "notes": ["확인 기다림 수가 확인 필요와 따로 선다", "확인 기다림 단계는 확인 필요로 세지 않는다 (staleStepsOf)"] },
+    { "marker": "2", "title": "단계 흐름", "step": "mergeMarks",
+      "notes": ["확인 기다림 단계는 제 모습(◐)과 메모 한 줄을 가진다", "계획 가운데에 단계를 넣거나 지워도 표시는 단계 이름을 따라간다 (rematchSignals)", "여러 단계가 같이 진행 중일 수 있다 — 막지 않는다"] },
+    { "marker": "3", "title": "신호의 답", "step": "signalAnswer",
+      "notes": ["신호는 언제나 받아들인다 — 거절하지 않는다", "이 세션이 시작했고 30분 넘게 소식 없는 열린 단계만 덧붙인다 (quietOpenSteps)", "다른 세션의 단계 · 뒤에서 도는 단계는 덧붙이지 않는다"] },
+    { "marker": "4", "title": "메시지에 덧붙는 글", "step": "reviewNoticeText",
+      "notes": ["확인 기다림은 일을 세우지 않는다 — 일하는 도중에는 사람에게 묻지 않는다", "남은 단계가 없으면 글이 바뀐다: 끝 질문에서 확인 기다림 단계를 한 번에 확인받고 done", "확인 기다림 단계가 있을 때만 — 5개까지 이름을 대고 나머지는 외 N개", "뒤 일이 끝났는데 주인 단계가 아직 진행 중일 때만 (endedBehindSteps · behindEndNoticeText)", "단계가 정리되면 다음 메시지부터 사라진다"] }
+  ],
+  "statesTitle": "단계 신호의 상태",
+  "states": [
+    { "marker": "5", "label": "상태 넷", "body": [
+      { "type": "table", "columns": ["상태", "창의 글", "다음에 갈 수 있는 상태"], "rows": [
+        ["doing", "진행 중", "done · blocked · review"],
+        ["review (새)", "확인 기다림 — 일은 계속 감", "done · doing · blocked"],
+        ["blocked", "막힘", "doing · done · review"],
+        ["done", "끝", "없음 — 다시 열 수 없음(지금과 같음)"]] } ] },
+    { "marker": "6", "label": "저장되는 신호", "body": [
+      { "type": "table", "columns": ["칸", "쓰임"], "rows": [
+        ["계획 이름 · 단계 번호", "지금의 열쇠 — 그대로"],
+        ["단계 이름 (새)", "번호가 밀렸을 때 다시 맞추는 열쇠"],
+        ["단계 수 (새)", "이름이 사라졌을 때 고친 것인지 지운 것인지 가림"]] } ] }
+  ],
+  "validations": {
+    "title": "거절과 가장자리",
+    "columns": ["번호", "조건", "보이는 것", "영향"],
+    "rows": [
+      ["3", "review 에 메모가 없음", "\"확인 기다림에는 무엇을 볼지(note)가 필요합니다\"", "신호를 적지 않음"],
+      ["3", "끝난 단계에 review", "\"N단계는 이미 끝났습니다\"", "지금의 규칙 그대로"],
+      ["3", "소식 없는 앞 단계가 있는데 새 단계를 시작", "받아들임 + 답에 열린 단계", "거절 0 — 나란히 하기를 막지 않음"],
+      ["2", "신호의 단계 이름이 다른 번호에 있음", "표시가 그 번호로 옮겨 감", "저장된 신호의 수는 그대로"],
+      ["2", "이름이 사라졌고 단계 수가 그대로", "같은 번호에 표시가 남음", "이름만 고친 것으로 봄"],
+      ["2", "이름이 사라졌고 단계 수가 달라짐", "어느 단계에도 표시가 없음", "지운 단계로 봄"],
+      ["2", "단계 이름이 없는 옛 신호", "지금처럼 번호로 붙음", "바뀌지 않음"]
+    ]
+  }
+}
+```</code></pre><pre class="code src-doc" data-idx="2"><code># Test Plan — 단계 신호가 열린 채 남지 않는다
+
+## Overview
+
+단계 신호가 "시작"인 채 남는 세 갈래(사람의 확인을 기다림 · 뒤 일이 끝남 · 다음 단계로 넘어감)가 각각 제 장치로 정리되는지, 그러면서 여러 단계를 나란히 하는 일과 계획 도중의 단계 추가 · 수정 · 삭제가 막히지 않는지 확인한다. 판정은 대시보드 mod 의 순수 함수(`../scv-mods` 의 `hooks/model.ts`)가 하므로 대부분 그 함수를 직접 부르는 시험이고, 본체의 글과 명령은 본체 시험으로 확인한다. 마지막 T11 은 릴리스 뒤의 실제 측정이다.
+
+## Test scenarios
+
+### T1. 확인 기다림 신호를 받는다
+
+- **Setup**: 단계 5개인 진행 중 계획. 3단계에 시작 신호가 있다.
+- **Run**: 3단계에 `review` 를 메모 "설정 화면 영상 보냄"과 함께 보낸다. 같은 신호를 메모 없이도 보낸다. 이미 끝난 1단계에도 보낸다.
+- **Expected**: 메모가 있으면 받는다. 메모가 없으면 "확인 기다림에는 무엇을 볼지(note)가 필요합니다"로 거절한다. 끝난 단계에는 거절한다.
+- **Pass criterion**: 받음 1 · 거절 2, 거절 글이 위와 같다. 받은 신호의 상태가 `review` 로 저장된다.
+
+### T2. 확인 기다림 단계는 "확인 필요"로 빠지지 않는다
+
+- **Setup**: 3단계가 `review`, 그 2시간 뒤에 4단계 시작 신호가 왔다.
+- **Run**: `staleStepsOf` 와 `deriveStages` 를 부르고, 한 줄 요약 글을 만든다.
+- **Expected**: 3단계는 확인 필요 목록에 없다. 단계의 모습은 "확인 기다림"이고 그 아래 줄에 메모가 보인다. 한 줄 요약에 "확인 기다림 1"이 따로 서고 "확인 필요" 수는 0 이다.
+- **Pass criterion**: 확인 필요 0개 · 확인 기다림 1개. 같은 자리에 상태만 `doing` 이면 확인 필요 1개(지금 동작 그대로).
+
+### T3. 확인 기다림은 일하는 도중에 사람을 부르지 않고, 끝에서 한 번에 정리된다
+
+- **Setup**: 계획 둘. 한쪽에 `review` 단계 2개, 다른 쪽에 6개.
+- **Run**: `reviewNoticeText` 를 남은 단계가 있는 경우(일하는 도중)와 없는 경우(계획의 끝)로 부른다. `review` 단계가 없는 경우에도 부른다. `review` 신호의 답 글도 만든다.
+- **Expected**: 두 글 모두 계획 이름과 단계 번호가 있고, 5개까지만 이름을 대고 나머지는 "외 3개"로 줄인다. 일하는 도중의 글은 "묻지 말고 계속 — 이 메시지가 그 단계를 말할 때만 done 또는 doing"을 말하고, 사람에게 물으라는 말이 없다. 계획의 끝의 글은 "끝 질문에서 한 번에 확인받고 done"을 말한다. `review` 신호의 답에 "다음 단계로 계속"이 있다. 없으면 아무 글도 내지 않는다.
+- **Pass criterion**: 일하는 도중의 글 1개("묻지 말고" 있음 · 물으라는 말 0번) · 계획의 끝의 글 1개("끝 질문" 있음) · 신호의 답에 "계속" 1번 · 없을 때 null.
+
+### T4. 뒤 일이 끝난 단계의 한 줄이 실린다
+
+- **Setup**: 4단계가 `background: true` 로 시작됐고, 그 뒤 일이 창의 목록에서 끝났다. 4단계의 마지막 신호는 여전히 시작이다.
+- **Run**: `endedBehindSteps` 와 `behindEndNoticeText` 를 부른다. 뒤 일이 아직 도는 경우, 4단계에 끝 · 막힘 · 확인 기다림 신호가 온 경우에도 부른다.
+- **Expected**: 뒤 일이 끝났고 단계가 진행 중일 때만 4단계가 나온다. 글은 "뒤 일이 끝났으면 결과를 읽고 done · blocked · review"를 말한다.
+- **Pass criterion**: 끝남 + 진행 중 → 1단계 · 글 1개. 아직 돎 → 0. 끝 · 막힘 · 확인 기다림 뒤 → 0.
+
+### T5. 신호의 답에 소식 없는 열린 단계가 실린다
+
+- **Setup**: 이 세션이 2단계를 31분 전에 시작했고 그 뒤 소식이 없다. 다른 세션이 3단계를 2시간 전에 시작했다. 6단계는 `background: true` 로 1시간 전에 시작해 아직 돈다.
+- **Run**: 이 세션이 5단계 시작을 보낸다. 2단계의 시작이 29분 전인 경우에도 보낸다.
+- **Expected**: 신호는 받아들여진다. 답에 "2단계가 31분 전 시작 뒤 소식 없음"과 정리 방법(끝났으면 done · 사람을 기다리면 review · 못 가면 blocked · 같이 하는 중이면 그대로)이 있다. 다른 세션의 3단계와 뒤에서 도는 6단계는 답에 없다. 29분이면 덧붙는 글이 없다.
+- **Pass criterion**: 거절 0 · 31분일 때 덧붙은 단계 1개(2단계) · 29분일 때 0개.
+
+### T6. 여러 단계를 나란히 시작할 수 있다
+
+- **Setup**: 단계 6개인 계획. 2단계가 1시간 전에 시작된 채 소식이 없다.
+- **Run**: 3 · 4 · 5단계 시작을 연달아 보낸다.
+- **Expected**: 셋 다 받아들여지고, 저장된 신호에서 2 · 3 · 4 · 5단계가 모두 진행 중이다.
+- **Pass criterion**: 거절 0 · 진행 중 4개.
+
+### T7. 계획 가운데에 단계를 넣거나 지워도 신호가 제 단계에 붙는다
+
+- **Setup**: 단계 A · B · C · D(1~4). B 에 끝 신호, C 에 시작 신호가 단계 이름과 함께 저장돼 있다.
+- **Run**: (가) A 와 B 사이에 새 단계 X 를 넣는다. (나) B 를 지운다. (다) C 의 이름만 C' 로 고친다(단계 수 그대로). 경우마다 `rematchSignals` → `mergeMarks` 를 부른다.
+- **Expected**: (가) B 의 끝 표시는 3번, C 의 진행 표시는 4번에 붙고 새 단계 X(2번)는 표시가 없다. (나) B 의 신호는 어느 단계에도 붙지 않고 C 의 진행 표시는 2번에 붙는다. (다) C' 는 3번에 진행 표시를 지킨다. 세 경우 모두 저장된 신호의 수는 그대로다.
+- **Pass criterion**: (가) 끝 3번 · 진행 4번 · 2번 표시 없음. (나) 끝 표시 0개 · 진행 2번. (다) 진행 3번. 신호 수 변화 0.
+
+### T8. 단계 이름이 없는 옛 신호는 지금처럼 번호로 붙는다
+
+- **Setup**: 이름 없이 저장된 신호(지금 판의 모양) — 2단계 끝, 3단계 시작.
+- **Run**: `rematchSignals` → `mergeMarks`.
+- **Expected**: 2번에 끝, 3번에 진행 — 이 계획을 넣기 전과 같다.
+- **Pass criterion**: 다시 맞추기 앞뒤의 신호가 글자까지 같다.
+
+### T9. 새 신호에는 단계 이름과 단계 수가 적힌다
+
+- **Setup**: 단계 5개인 계획.
+- **Run**: 2단계 시작을 `applySignal` 로 적는다. 이어서 2단계 끝을 적는다.
+- **Expected**: 두 신호 모두 2단계의 이름과 단계 수 5 를 가진다. 열린 단계의 시작 시각은 지금처럼 이어진다.
+- **Pass criterion**: 이름 · 단계 수 칸이 있고 값이 맞다. 저장된 값 전체를 비교하는 기존 시험은 새 칸을 더해 통과한다.
+
+### T10. 본체의 글과 명령이 확인 기다림을 안다
+
+- **Setup**: 이 저장소.
+- **Run**: `scv_step_line` 을 부른다. `plan-link.sh progress &lt;계획&gt; --step 2 --state review --note "영상 보냄"` 을 임시 계획에 돌린다. `core/protocols/work.md` 의 "Step progress"를 읽는다.
+- **Expected**: 안내 한 줄의 상태 목록에 `review` 가 있다. 진행 기록 명령이 `review` 를 받아 계획의 변경 이력에 한 줄을 적는다(종료 0). 규칙 글이 언제 `review` 를 보내는지(일은 끝났고 사람의 확인을 기다릴 때)와 그 뒤의 정리(확인받으면 done, 고칠 것이면 doing)를 말한다.
+- **Pass criterion**: 안내 글에 `review` 1번 · 명령 종료 0 · 변경 이력에 새 줄 1개 · 규칙 글에 `review` 설명. `--state` 에 없는 값은 지금처럼 거절(종료 2).
+
+### T11. 릴리스 뒤의 실제 측정
+
+- **Setup**: 대시보드와 본체의 새 판이 나간 뒤, 그 프로젝트에서 계획을 다루는 새 세션이 사흘 넘게 쌓였다.
+- **Run**: 계획을 쓸 때와 같은 방법으로 센다 — 세션 기록에서 단계 신호 도구의 성공한 호출을 모아, 단계마다 마지막 신호를 본다. 새 판이 나간 뒤에 시작한 세션만 센다.
+- **Expected**: 마지막 신호가 "시작"인 단계의 비율이 지금(410개 중 42개, 10%)보다 낮다.
+- **Pass criterion**: 3% 이하면 통과. 넘으면 남은 단계를 까닭별로 나눠 적는다 — 이 경우에도 계획은 닫고, 그 숫자를 다음 계획의 자료로 남긴다.
+
+## How to run
+
+```bash
+bash core/tests/test-step-report.sh &amp;&amp; bash core/tests/test-plan-link.sh &amp;&amp; (cd ../scv-mods &amp;&amp; claude plugin test marketplace/mods/scv-dashboard)
+```
+
+## Pass criteria
+
+- T1~T10 이 모두 통과한다 — 대시보드 시험 실패 0개, 본체 시험 둘 실패 0개.
+- 시험 틀에서 그린 창 그림 세 장(확인 기다림 단계 · 뒤 일이 끝난 단계의 한 줄 · 번호가 밀린 뒤의 표시)을 사람이 봤다.
+- T11 의 숫자를 적었다(통과든 아니든).
+
+## Related Documents
+
+- [`PLAN.md`](./PLAN.md)
+- [`FEATURE_ARCHITECTURE.md`](./FEATURE_ARCHITECTURE.md)</code></pre></div>
+    </aside>
+</div>
+<div class="deck-footer">
+      <button class="deck-arrow" id="scvPrev" disabled="" onclick="scvGoto(scvIdx()-1)">‹ 이전</button>
+      <div class="deck-dots"><button class="deck-dot active" data-idx="0" onclick="scvGoto(0)" aria-label="1"></button><button class="deck-dot" data-idx="1" onclick="scvGoto(1)" aria-label="2"></button><button class="deck-dot" data-idx="2" onclick="scvGoto(2)" aria-label="3"></button><button class="deck-dot" data-idx="3" onclick="scvGoto(3)" aria-label="4"></button><button class="deck-dot" data-idx="4" onclick="scvGoto(4)" aria-label="5"></button><button class="deck-dot" data-idx="5" onclick="scvGoto(5)" aria-label="6"></button></div>
+      <span class="deck-counter" id="scvCounter">1 / 6</span>
+      <button class="deck-arrow" id="scvNext" onclick="scvGoto(scvIdx()+1)">다음 ›</button>
+    </div>
+</div>
+
+<script>
+  var SCV_ANCHORS = ["Architecture — 단계 신호가 열린 채 남지 않는다","1. Component data flow","2. Position in whole architecture","3. Screen mockups","변경 지도",null];
+  var scvPageIdx = 0;
+  function scvIdx(){ return scvPageIdx; }
+  function scvEsc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+  function scvHighlight(anchor){
+    var docs = document.querySelectorAll('.src-doc');
+    docs.forEach(function(el){
+      var code = el.querySelector('code');
+      if(code) code.innerHTML = scvEsc(code.textContent);
+    });
+    if(!anchor) return;
+    for (var i=0;i<docs.length;i++){
+      var code = docs[i].querySelector('code');
+      if(!code) continue;
+      var raw = code.textContent;
+      var lines = raw.split('\n');
+      var start=-1, end=lines.length;
+      for (var j=0;j<lines.length;j++){
+        var m = lines[j].match(/^#{1,6}\s+(.*)$/);
+        if (m && m[1].trim() === String(anchor).trim()) { start = j; break; }
+      }
+      if (start < 0) continue;
+      for (var k=start+1;k<lines.length;k++){ if (/^#{1,6}\s+/.test(lines[k])) { end = k; break; } }
+      var before = lines.slice(0,start).join('\n'), hl = lines.slice(start,end).join('\n'), after = lines.slice(end).join('\n');
+      code.innerHTML = scvEsc(before) + (before ? '\n' : '') + '<mark class="src-hl">' + scvEsc(hl) + '</mark>' + (after ? '\n' + scvEsc(after) : '');
+      if (typeof scvSelectSource === 'function') scvSelectSource(i);
+      var markEl = docs[i].querySelector('mark.src-hl');
+      if (markEl && markEl.scrollIntoView) markEl.scrollIntoView({ block: 'center' });
+      return;
+    }
+  }
+  function scvGoto(n){
+    var total = 6;
+    n = Math.max(0, Math.min(total - 1, n));
+    scvPageIdx = n;
+    document.querySelectorAll('.slide-page').forEach(function(p){ p.classList.toggle('active', p.dataset.idx === String(n)); });
+    document.querySelectorAll('.deck-nav-item').forEach(function(el){
+      var on = el.dataset.idx === String(n);
+      el.classList.toggle('active', on);
+      // The nav is one scrolling row now, so the active pill can sit past the
+      // right edge. Scroll the STRIP, not the page — scrollIntoView on the
+      // element would also scroll .scroll-main and lose the reader's place.
+      if (on && el.parentElement) {
+        var strip = el.parentElement;
+        var left = el.offsetLeft - (strip.clientWidth - el.offsetWidth) / 2;
+        strip.scrollTo({ left: Math.max(0, left), behavior: 'smooth' });
+      }
+    });
+    document.querySelectorAll('.deck-dot').forEach(function(el){ el.classList.toggle('active', el.dataset.idx === String(n)); });
+    if (typeof window.scvRunMermaid === 'function') { try { window.scvRunMermaid(); } catch (e) {} }
+    var prevBtn = document.getElementById('scvPrev'), nextBtn = document.getElementById('scvNext'), counter = document.getElementById('scvCounter');
+    if (prevBtn) prevBtn.disabled = (n === 0);
+    if (nextBtn) nextBtn.disabled = (n === total - 1);
+    if (counter) counter.textContent = (n + 1) + ' / ' + total;
+    scvHighlight(SCV_ANCHORS[n]);
+    var main = document.querySelector('.scroll-main');
+    if (main) main.scrollTop = 0;
+  }
+  function scvTogglePanel(){ var p=document.getElementById('scvSourcePanel'); if(p) p.classList.toggle('closed'); }
+  function scvSelectSource(i){
+    document.querySelectorAll('.panel-tab').forEach(function(el){ el.classList.toggle('active', String(i)===el.dataset.idx); });
+    document.querySelectorAll('.src-doc').forEach(function(el){ el.classList.toggle('active', String(i)===el.dataset.idx); });
+  }
+  (function(){
+    // 패널 좌측 경계 드래그 리사이즈 — 원본 SourcePanel 과 같은 산식(최소 320px,
+    // 본문에 최소 420px 남김).
+    var handle = document.getElementById('scvResizeHandle');
+    var panel = document.getElementById('scvSourcePanel');
+    if (!handle || !panel) return;
+    var MOBILE_BP = 640;
+    handle.addEventListener('mousedown', function(e){
+      e.preventDefault();
+      document.body.style.userSelect = 'none';
+      document.body.style.cursor = 'col-resize';
+      function onMove(ev){
+        // 버튼을 놓친 채(창 밖 등) mouseup 을 못 받은 경우 — 버튼이 눌려있지 않으면 즉시 정리.
+        if (ev.buttons === 0) { onUp(); return; }
+        var raw = window.innerWidth - ev.clientX;
+        var max = Math.max(320, window.innerWidth - 420);
+        panel.style.width = Math.min(max, Math.max(320, raw)) + 'px';
+      }
+      function onUp(){
+        document.body.style.userSelect = '';
+        document.body.style.cursor = '';
+        window.removeEventListener('mousemove', onMove);
+        window.removeEventListener('mouseup', onUp);
+        window.removeEventListener('blur', onUp);
+      }
+      window.addEventListener('mousemove', onMove);
+      window.addEventListener('mouseup', onUp);
+      window.addEventListener('blur', onUp);
+    });
+    // 인라인 width 는 스타일시트의 반응형 브레이크포인트(640px 모바일 전체폭·900px 좁은폭)
+    // 보다 항상 우선한다 — 창 크기가 바뀔 때마다 다시 맞춰줘야 브레이크포인트가 살아난다.
+    window.addEventListener('resize', function(){
+      if (!panel.style.width) return;
+      if (window.innerWidth <= MOBILE_BP) { panel.style.width = ''; return; }
+      var max = Math.max(320, window.innerWidth - 420);
+      if (parseFloat(panel.style.width) > max) panel.style.width = max + 'px';
+    });
+  })();
+  document.addEventListener('keydown', function(e){
+    var t = e.target;
+    if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable)) return;
+    if (e.key === 'ArrowRight' || e.key === 'PageDown') scvGoto(scvIdx() + 1);
+    else if (e.key === 'ArrowLeft' || e.key === 'PageUp') scvGoto(scvIdx() - 1);
+    else if (e.key === 'Home') scvGoto(0);
+    else if (e.key === 'End') scvGoto(6 - 1);
+    else if (e.key === 's' || e.key === 'S') scvTogglePanel();
+  });
+  scvGoto(0);
+</script>
+
+
+
+<div class="mermaidTooltip" style="opacity: 0; position: absolute; text-align: center; max-width: 200px; padding: 2px; font-size: 12px; background: rgb(255, 255, 222); border: 1px solid rgb(51, 51, 51); border-radius: 2px; pointer-events: none; z-index: 100;"></div></body></html>

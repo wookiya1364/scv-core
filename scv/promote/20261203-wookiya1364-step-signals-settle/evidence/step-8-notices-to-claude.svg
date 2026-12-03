@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 330" font-family="-apple-system, 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif" font-size="13">
+  <rect width="860" height="330" fill="#171922"/>
+  <text x="24" y="34" fill="#ffffff" font-size="18" font-weight="700">그림 2 — 창이 Claude 에게 붙여 보내는 두 줄</text>
+  <text x="24" y="56" fill="#9096a8">사람에게 묻지 않고, 열린 채 남은 단계만 정리하게 함</text>
+
+  <rect x="24" y="76" width="812" height="100" rx="8" fill="#1e2130" stroke="#3a3f55"/>
+  <text x="40" y="102" fill="#ffe082" font-weight="700">뒤에서 돌던 일이 끝났는데 단계는 아직 "진행 중"일 때</text>
+  <text x="40" y="128" fill="#e7e9f0" font-family="Menlo, monospace" font-size="12">[SCV] 뒤 일이 끝남: a 4단계 — 뒤 일이 끝났으면 결과를 읽고</text>
+  <text x="40" y="148" fill="#e7e9f0" font-family="Menlo, monospace" font-size="12">단계 도구로 done · blocked · review 중 하나로 정리할 것</text>
+
+  <rect x="24" y="192" width="812" height="100" rx="8" fill="#1e2130" stroke="#3a3f55"/>
+  <text x="40" y="218" fill="#58a6ff" font-weight="700">확인을 기다리는 단계가 있고, 계획에 할 단계가 남았을 때</text>
+  <text x="40" y="244" fill="#e7e9f0" font-family="Menlo, monospace" font-size="12">[SCV] 확인 기다림: a 3단계 — 묻지 말고 계속.</text>
+  <text x="40" y="264" fill="#e7e9f0" font-family="Menlo, monospace" font-size="12">이 메시지가 그 단계를 말할 때만 단계 도구로 done 또는 doing 을 보낼 것</text>
+
+  <text x="24" y="316" fill="#9096a8">남은 단계가 없으면 둘째 줄은 "끝 질문에서 한 번에 확인받고 done"으로 바뀜</text>
+</svg>
