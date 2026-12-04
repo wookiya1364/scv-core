@@ -1,6 +1,6 @@
 # 판정/gate — 훅이 막을지 · 넘길지 · 다시 물을지를 정한다
 
-> 생성물 — 원본은 각 함수 위 주석(역할 · 종류 · 예). 31개.
+> 생성물 — 원본은 각 함수 위 주석(역할 · 종류 · 예). 32개.
 
 ### scv_choice_gate
 - 역할: 묻는지 · 도구 이름 · 이미 전달 여부로 ok | block | warn 중 하나를 정한다 (도구가 없으면 늘 ok)
@@ -219,6 +219,18 @@
 - 예: `2 1 1 1 no 1 0 yes 0 "" → "block step"`
 - 예: `2 1 1 1 no 1 0 yes 1 "" → "pass"`
 - 예: `2 1 1 1 no 1 0 no 0 "b" → "block return"`
+
+### scv_tc_write_gate
+- 역할: 쓰기 도구 앞 판정 — 대시보드가 켜졌고 진행 중 계획이 있는데 이번 턴에 단계 신호가 아직 없으면, scv 밖 파일을 쓰는 첫 호출을 한 번 막는다
+- 위치: scripts/lib/turn-check.sh · @pure · sh
+- 예: `yes 1 0 0 "src/a.ts" → "deny"`
+- 예: `yes 1 1 0 "src/a.ts" → "allow"`
+- 예: `yes 1 0 1 "src/a.ts" → "allow"`
+- 예: `no 1 0 0 "src/a.ts" → "allow"`
+- 예: `yes 0 0 0 "src/a.ts" → "allow"`
+- 예: `yes 1 0 0 "scv/promote/x/PLAN.md" → "allow"`
+- 예: `yes 1 0 0 "/tmp/x" → "allow"`
+- 예: `yes 1 0 0 "" → "allow"`
 
 ### scv_template_decide
 - 역할: 도장 · 꾸러미의 지문과 버전을 보고 템플릿을 어떻게 할지 한 단어(skip:backward 등)로 판정한다

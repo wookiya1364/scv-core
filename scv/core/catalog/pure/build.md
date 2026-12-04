@@ -335,6 +335,7 @@
 - 예: `"small" "파일 5개 · 12줄, 한도 파일 3개 · 40줄" 5 "/p/plan-link.sh" → $'[SCV 작은 일] 작은 일로 적었는데 한도를 넘었다(바뀐 것: 파일 5개 · 12줄, 한도 파일 3개 · 40줄) — 작은 일이 아니다. 계획을 만들어라(promote), 진행 중 계획의 일이면: bash /p/plan-link.sh progress 계획이름 --step 번호 --state doing --note "한 일"'`
 - 예: `"step" "tool_x" 2 "/p/plan-link.sh" → "[SCV 단계 보고] 대시보드가 켜져 있다 — 이번 턴에 한 단계를 tool_x 로 알려라(시작 · 끝 · 막힘)."`
 - 예: `"return" "b" 2 "/p/plan-link.sh" → "[SCV 되돌아가기] 계획 b 가 끝났는데 그것 때문에 보류한 계획이 아직 보류다 — bash /p/plan-link.sh resume b"`
+- 예: `"detour" "b a" 1 "/p/plan-link.sh" → "[SCV 나온 계획] 이번 턴에 만든 계획 b 가 열린 계획 a 를 적었는데 멈춤 기록이 없다 — a 를 하다가 나온 일이면: bash /p/plan-link.sh pause a --by b --resume-at 돌아갈단계번호 --why \"한 줄\" (창이 \"끝나면 돌아감\"을 그린다). 따로인 일이면 그렇다고 한 줄 적고 턴을 끝내라."`
 
 ### scv_tc_choice_entry
 - 역할: 선택 답 한 개를 계획 변경 이력 항목으로 만든다 — 답이 머리, 질문이 아래(각 120자, 글자 경계에서 자름)
