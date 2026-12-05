@@ -9,7 +9,7 @@
 | 다듬기/install | 글자를 정리한다 — 공백 · 대소문자 · 이스케이프 · 자르기 | 1 | [tidy-install.md](tidy-install.md) |
 | 다듬기/turn | 글자를 정리한다 — 공백 · 대소문자 · 이스케이프 · 자르기 | 3 | [tidy-turn.md](tidy-turn.md) |
 | 다듬기/words | 글자를 정리한다 — 공백 · 대소문자 · 이스케이프 · 자르기 | 2 | [tidy-words.md](tidy-words.md) |
-| 다듬기 | 글자를 정리한다 — 공백 · 대소문자 · 이스케이프 · 자르기 | 20 | [tidy.md](tidy.md) |
+| 다듬기 | 글자를 정리한다 — 공백 · 대소문자 · 이스케이프 · 자르기 | 21 | [tidy.md](tidy.md) |
 | 꺼내기/arrange | 글 · JSON · 표에서 값이나 필드를 뽑는다 | 1 | [extract-arrange.md](extract-arrange.md) |
 | 꺼내기/catalog | 글 · JSON · 표에서 값이나 필드를 뽑는다 | 2 | [extract-catalog.md](extract-catalog.md) |
 | 꺼내기/dead | 글 · JSON · 표에서 값이나 필드를 뽑는다 | 1 | [extract-dead.md](extract-dead.md) |
@@ -33,7 +33,7 @@
 | 판정/gear | 입력을 보고 예/아니오나 판정 이름 하나를 낸다 | 19 | [judge-gear.md](judge-gear.md) |
 | 판정/plan | 입력을 보고 예/아니오나 판정 이름 하나를 낸다 | 1 | [judge-plan.md](judge-plan.md) |
 | 판정/release | 입력을 보고 예/아니오나 판정 이름 하나를 낸다 | 2 | [judge-release.md](judge-release.md) |
-| 판정/turn | 입력을 보고 예/아니오나 판정 이름 하나를 낸다 | 3 | [judge-turn.md](judge-turn.md) |
+| 판정/turn | 입력을 보고 예/아니오나 판정 이름 하나를 낸다 | 4 | [judge-turn.md](judge-turn.md) |
 | 판정/variants | 입력을 보고 예/아니오나 판정 이름 하나를 낸다 | 2 | [judge-variants.md](judge-variants.md) |
 | 판정/words | 입력을 보고 예/아니오나 판정 이름 하나를 낸다 | 3 | [judge-words.md](judge-words.md) |
 | 판정/wrapup | 입력을 보고 예/아니오나 판정 이름 하나를 낸다 | 2 | [judge-wrapup.md](judge-wrapup.md) |
@@ -72,4 +72,4 @@
 | 변환 | 한 표기를 다른 표기로 바꾼다 — 경로 · 날짜 · 단위 · 인코딩 | 38 | [convert.md](convert.md) |
 | 지문 | 내용에서 짧은 식별값을 만든다 — 해시 · 키 · 이름 | 6 | [fingerprint.md](fingerprint.md) |
 
-전체 530개
+전체 532개
