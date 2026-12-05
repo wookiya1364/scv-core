@@ -736,4 +736,3 @@ scv_tc_shell_write_target() {
   done
   return 0
 }
-
