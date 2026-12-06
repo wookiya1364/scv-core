@@ -509,7 +509,7 @@ bash "${SCV_CORE_ROOT}/scripts/flow.sh" run "<SCV_DIR>/promote/<slug>" --mark '<
 `--node` records the whole run as one step that passed those boxes, in order. `--mark` makes one step of every
 output line that holds the text (a test file that prints one line per case) — repeat it per case. The recorder
 runs the command unchanged (same output, same exit code) and appends the real output to the plan's
-`TRACE.jsonl`; that file is never written by hand (the guard refuses it). Name the boxes of the path the run
+`TRACE.jsonl`; only the recorder writes that file (the guard refuses any other write). Name the boxes of the path the run
 really took — the page shows the command beside its output, so a reader sees what was run. Cover every branch
 of the picture you can: a box no run passed stays uncoloured on the page, and that is what the person will ask
 about. When the built behaviour no longer matches the picture, fix `FLOW.json` and run `flow.sh page` again —

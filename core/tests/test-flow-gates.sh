@@ -114,7 +114,7 @@ o="$(bash "$CORE/scripts/work.sh" p-old --archive --reason=t 2>&1)"
 
 echo "── G8 규칙 글과 설정 목록"
 PM="$CORE/protocols/promote.md"; WM="$CORE/protocols/work.md"
-grep -q 'flow.sh" page --flow' "$PM" && grep -q 'review_visual: replay' "$PM" && grep -q 'SCV_REVIEW_VISUAL' "$PM" && grep -q 'never draw the picture by hand' "$PM" \
+grep -q 'flow.sh" page --flow' "$PM" && grep -q 'review_visual: replay' "$PM" && grep -q 'SCV_REVIEW_VISUAL' "$PM" && grep -q 'always let the script draw the picture' "$PM" \
   && ok "G8a 계획 쓰기: 윤곽 질문 전에 흐름 그림 · 승인 뒤 자료와 표시를 씀 · 끔이면 하지 않음" || bad "G8a"
 grep -q 'flow.sh" run ' "$WM" && grep -q 'flow.sh" replay ' "$WM" && grep -q 'UNVISITED' "$WM" && grep -q '`SCV_REVIEW_VISUAL` is `off`' "$WM" \
   && ok "G8b 구현: 시험과 실행을 기록기로 · 끝 질문 전에 재생 화면 · 지나지 않은 칸을 보고" || bad "G8b"

@@ -338,7 +338,7 @@ because a branch nobody draws is a branch nobody checks. Then draw it and show i
 bash "${SCV_CORE_ROOT}/scripts/flow.sh" page --flow <temporary FLOW.json> --out <temporary flow.html>
 ```
 
-The script draws the same data the same way every time; never draw the picture by hand. After the approval,
+The script draws the same data the same way every time; always let the script draw the picture. After the approval,
 Step 5 writes the data into the plan folder as `FLOW.json`, runs `flow.sh page "scv/promote/<folder>"` (it
 writes `evidence/flow.html`), and writes the setting's value into PLAN.md frontmatter as `review_visual: flow`
 or `review_visual: replay`. A plan that carries that mark and has no flow picture cannot write code: the guard
