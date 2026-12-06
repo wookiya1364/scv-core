@@ -1,6 +1,6 @@
 # 고르기/turn — 여럿 중 일부를 골라내거나 순서를 매긴다
 
-> 생성물 — 원본은 각 함수 위 주석(역할 · 종류 · 예). 3개.
+> 생성물 — 원본은 각 함수 위 주석(역할 · 종류 · 예). 4개.
 
 ### scv_rec_file_pick
 - 역할: 이 세션이 쓸 기록 파일을 정한다 — 짝이 있으면 그 파일, 이어받은 앞 세션의 파일, 비운 뒤 앞 세션을 모르면 가장 최근 파일(6시간 안), 없으면 새 이름
@@ -22,6 +22,20 @@
 - 예: `"환불 버튼을 주문 화면에 추가해 달라" → "talk-record-session"`
 - 예: `"SCV 창의 PR 609 를 고친다" "main" → "scv-pr-main"`
 - 예: `"Fix the fix of the Fix" "" → "fix-talk-record"`
+
+### scv_tc_shell_cwd_at
+- 역할: 셸 명령이 폴더를 옮긴 뒤(cd) 쓰는 파일이면 쓰는 자리에서의 폴더를 낸다 — 옮기지 않았으면 ".", 알 수 없으면 빈 글
+- 위치: scripts/lib/turn-check.sh · @pure · sh
+- 예: `'cd /tmp/w && echo 1 > out.json' 'out.json' '/p' → "/tmp/w"`
+- 예: `'echo 1 > src/a.ts' 'src/a.ts' '/p' → "."`
+- 예: `'cd build && echo 1 > gen.json' 'gen.json' '/p' → "./build"`
+- 예: `'cd /tmp/w && cd sub && echo 1 > a.py' 'a.py' '/p' → "/tmp/w/sub"`
+- 예: `'cd /tmp/w && echo 1 > /p/src/a.ts' 'src/a.ts' '/p' → ""`
+- 예: `'cd "$D" && echo 1 > a.py' 'a.py' '/p' → ""`
+- 예: `'(cd /tmp/w && echo 1 > a.py)' 'a.py' '/p' → ""`
+- 예: `'cd /tmp/w && echo 1 > a.py && cd /q && ls' 'a.py' '/p' → "/tmp/w"`
+- 예: `'cd /tmp/w && echo 1 > a.py && cd /q && cat a.py' 'a.py' '/p' → ""`
+- 예: `'F=a.py; cd /tmp/w; echo 1 > "$F"' 'a.py' '/p' → ""`
 
 ### scv_tc_shell_plan_target
 - 역할: 셸 명령이 쓰는 자리(내보내기 · tee 의 대상) 가운데 계획 글(PLAN.md) 경로 하나를 낸다 — 없으면 빈 글

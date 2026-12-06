@@ -1,6 +1,6 @@
 # 판정/turn — 입력을 보고 예/아니오나 판정 이름 하나를 낸다
 
-> 생성물 — 원본은 각 함수 위 주석(역할 · 종류 · 예). 5개.
+> 생성물 — 원본은 각 함수 위 주석(역할 · 종류 · 예). 8개.
 
 ### scv_light_turn
 - 역할: 사람 메시지가 일을 시키는 글이 아니라 질문 · 진행 확인으로 보이는지 1 또는 0 으로 낸다 — 한 줄이고 짧고(200바이트 안), 고쳐 달라는 단서와 시키는 끝말이 없고, 물음표로 끝나거나 진행을 묻는 말이 있을 때만 1
@@ -45,6 +45,39 @@
 - 예: `'notes.txt' 'echo 1 > notes.txt' "/p" → ""`
 - 예: `'scv/x.json' 'echo 1 > scv/x.json' "/p" → ""`
 
+### scv_tc_shell_path_use
+- 역할: 글 안에서 파일 이름이 어떤 꼴로 적혔는지 가린다 — 그대로 적혔으면 bare, 따옴표 바로 안이면 quoted, 대입 값이면 assign, 프로젝트의 절대 경로나 변수 뒤면 unsure, 그런 곳이 없으면 빈 글. 여러 곳이면 unsure · assign · quoted · bare 순으로 앞의 것을 낸다
+- 위치: scripts/lib/turn-check.sh · @pure · sh
+- 예: `'echo 1 > out.json' 'out.json' '/p' → "bare"`
+- 예: `'echo 1 > ./out.json' 'out.json' '/p' → "bare"`
+- 예: `"open('out.json','w')" 'out.json' '/p' → "quoted"`
+- 예: `'F=out.json; cat x' 'out.json' '/p' → "assign"`
+- 예: `'F="out.json"; echo 1 > out.json' 'out.json' '/p' → "assign"`
+- 예: `'echo 1 > /p/out.json' 'out.json' '/p' → "unsure"`
+- 예: `'echo 1 > "$D/out.json"' 'out.json' '/p' → "unsure"`
+- 예: `'cat /tmp/w/out.json' 'out.json' '/p' → ""`
+- 예: `'cat sub/out.json' 'out.json' '/p' → ""`
+- 예: `'cat out.jsonl' 'out.json' '/p' → ""`
+
+### scv_tc_shell_scratch_pass
+- 역할: 폴더를 옮긴 뒤 쓰는 파일을 막지 않을지 정한다 — 파일이 놓일 폴더가 프로젝트 밖이고 깃 저장소 밖일 때만 pass
+- 위치: scripts/lib/turn-check.sh · @pure · sh
+- 예: `"/tmp/w" "/p" no → "pass"`
+- 예: `"/tmp/w" "/p" yes → "keep"`
+- 예: `"/p/build" "/p" no → "keep"`
+- 예: `"/p" "/p" no → "keep"`
+- 예: `"" "/p" no → "keep"`
+- 예: `"tmp/w" "/p" no → "keep"`
+
+### scv_tc_shell_script_risky
+- 역할: 스크립트 글(파이썬 · node 줄)이 파일 이름에 다른 폴더를 붙여 쓸 수 있는지 본다 — 폴더를 옮기거나(chdir) 경로를 잇거나(join) 바깥 값(환경 · 인자 · 변수)을 쓰거나 프로젝트 경로가 보이면 yes
+- 위치: scripts/lib/turn-check.sh · @pure · sh
+- 예: `"open('a.py','w').write('x')" "/p" → ""`
+- 예: `"open(os.path.join(d,'a.py'),'w').write('x')" "/p" → "yes"`
+- 예: `"os.chdir('/q'); open('a.py','w')" "/p" → "yes"`
+- 예: `"open('/p/src/a.py','w')" "/p" → "yes"`
+- 예: `'open(f"$D/a.py","w")' "/p" → "yes"`
+
 ### scv_tc_shell_write_target
 - 역할: 셸 명령이 고치려는 프로젝트의 코드 파일 하나를 낸다 — 그런 파일이 없으면 빈 글. 코드 파일은 쓰기 도구로 고친다
 - 위치: scripts/lib/turn-check.sh · @pure · sh
@@ -59,3 +92,4 @@
 - 예: `"cat src/a.ts; sed -i '' 's/a/b/' notes.txt" "/p" → ""`
 - 예: `'P=/tmp/w; echo 1 > "$P/out.json"' "/p" → ""`
 - 예: `'bash tools/teeth/build.sh | bash tools/teeth/up.sh' "/p" → ""`
+- 예: `"echo 1 > a.json; sed -i '' 's/a/b/' src/b.ts; echo 2 > a.json" "/p" all → $'a.json\nsrc/b.ts'`
