@@ -30,7 +30,7 @@
 | 판정/ask | 입력을 보고 예/아니오나 판정 이름 하나를 낸다 | 4 | [judge-ask.md](judge-ask.md) |
 | 판정/dead | 입력을 보고 예/아니오나 판정 이름 하나를 낸다 | 1 | [judge-dead.md](judge-dead.md) |
 | 판정/fanout | 입력을 보고 예/아니오나 판정 이름 하나를 낸다 | 1 | [judge-fanout.md](judge-fanout.md) |
-| 판정/flow | 입력을 보고 예/아니오나 판정 이름 하나를 낸다 | 3 | [judge-flow.md](judge-flow.md) |
+| 판정/flow | 입력을 보고 예/아니오나 판정 이름 하나를 낸다 | 5 | [judge-flow.md](judge-flow.md) |
 | 판정/gate | 훅이 막을지 · 넘길지 · 다시 물을지를 정한다 | 32 | [judge-gate.md](judge-gate.md) |
 | 판정/gear | 입력을 보고 예/아니오나 판정 이름 하나를 낸다 | 19 | [judge-gear.md](judge-gear.md) |
 | 판정/plan | 입력을 보고 예/아니오나 판정 이름 하나를 낸다 | 1 | [judge-plan.md](judge-plan.md) |
@@ -43,12 +43,12 @@
 | 고르기/arrange | 여럿 중 일부를 골라내거나 순서를 매긴다 | 2 | [select-arrange.md](select-arrange.md) |
 | 고르기/dead | 여럿 중 일부를 골라내거나 순서를 매긴다 | 1 | [select-dead.md](select-dead.md) |
 | 고르기/fanout | 여럿 중 일부를 골라내거나 순서를 매긴다 | 1 | [select-fanout.md](select-fanout.md) |
-| 고르기/flow | 여럿 중 일부를 골라내거나 순서를 매긴다 | 1 | [select-flow.md](select-flow.md) |
+| 고르기/flow | 여럿 중 일부를 골라내거나 순서를 매긴다 | 2 | [select-flow.md](select-flow.md) |
 | 고르기/gear | 여럿 중 일부를 골라내거나 순서를 매긴다 | 2 | [select-gear.md](select-gear.md) |
 | 고르기/install | 여럿 중 일부를 골라내거나 순서를 매긴다 | 1 | [select-install.md](select-install.md) |
 | 고르기/release | 여럿 중 일부를 골라내거나 순서를 매긴다 | 1 | [select-release.md](select-release.md) |
 | 고르기/settings | 여럿 중 일부를 골라내거나 순서를 매긴다 | 1 | [select-settings.md](select-settings.md) |
-| 고르기/turn | 여럿 중 일부를 골라내거나 순서를 매긴다 | 2 | [select-turn.md](select-turn.md) |
+| 고르기/turn | 여럿 중 일부를 골라내거나 순서를 매긴다 | 3 | [select-turn.md](select-turn.md) |
 | 고르기/words | 여럿 중 일부를 골라내거나 순서를 매긴다 | 2 | [select-words.md](select-words.md) |
 | 고르기/wrapup | 여럿 중 일부를 골라내거나 순서를 매긴다 | 3 | [select-wrapup.md](select-wrapup.md) |
 | 고르기 | 여럿 중 일부를 골라내거나 순서를 매긴다 | 46 | [select.md](select.md) |
@@ -78,4 +78,4 @@
 | 변환 | 한 표기를 다른 표기로 바꾼다 — 경로 · 날짜 · 단위 · 인코딩 | 39 | [convert.md](convert.md) |
 | 지문 | 내용에서 짧은 식별값을 만든다 — 해시 · 키 · 이름 | 6 | [fingerprint.md](fingerprint.md) |
 
-전체 550개
+전체 554개
