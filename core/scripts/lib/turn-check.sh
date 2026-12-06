@@ -877,7 +877,7 @@ scv_tc_shell_write_target() {
         got="$(scv_tc_shell_code_target "$cand" "$cmd" "$proj")"; if [[ -n "$got" ]]; then printf '%s' "$got"; return 0; fi
         rest="${rest#*"$cand"}"
       done
-    done < <(scv_tc_shell_segments "$cmd")
+    done <<< "$(scv_tc_shell_segments "$cmd")"
   fi
   case "$cmd" in *'.write('*|*'write_text('*|*'writeFileSync('*|*'writeFile('*|*'write_bytes('*) ;; *) return 0 ;; esac
   rest="$cmd"
