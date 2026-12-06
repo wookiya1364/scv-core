@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><title>4단계 — 기어의 명령 목록에 PR 전 검사가 들어가고, 관문이 실패의 마지막 줄을 보인다</title>
+<style>body{font:14px/1.5 -apple-system,sans-serif;margin:24px;color:#1a1a1a;background:#fafafa}h1{font-size:18px}pre{background:#111;color:#e6e6e6;padding:14px;border-radius:8px;overflow:auto;font:12.5px/1.5 ui-monospace,Menlo,monospace}</style></head><body>
+<h1>4단계 — 기어의 명령 목록에 PR 전 검사가 들어가고, 관문이 실패의 마지막 줄을 보인다</h1>
+<pre>$ cat scv/gears/release-ci/core.cmds   # 마지막 줄이 PR 전 검사
+dir .
+find core/scripts core/tests tests tools -type f -name '*.sh' -exec bash -n {} +
+bash core/scripts/check-frontmatter.sh --project-dir .
+bash tools/check-readme.sh --profile core .
+BASE_REF=main bash core/scripts/check-privacy.sh
+t="$(bash scv/gears/release-ci/related.sh origin/main)"; if [ -z "$t" ]; then echo "관련 시험 없음"; else d="$(mktemp -d)"; bash core/tests/run-focused.sh --jobs "$JOBS" --dir "$d" $(printf ' --also %s' $t); fi
+bash core/scripts/pr-precheck.sh
+
+$ 실패한 명령 한 줄을 관문 톱니에 넣는다 (5번째 칸 = 그 명령 기록의 마지막 줄)
+  local 실패: bash core/scripts/pr-precheck.sh (기록 /tmp/7.log) — PR 전 검사 실패 — 실패한 시험: tests/test-b.sh · 첫 실패 줄: ✖ FAIL: 시간표에 줄이 없다
+RELEASE_BLOCKED: 실패한 명령이 있다
+종료 코드 1
+
+$ 통과한 명령 한 줄을 관문 톱니에 넣는다
+RELEASE_OK: 1개 통과
+종료 코드 0
+
+$ bash core/scripts/gear.sh check
+GEAR_CHECK: 통과 — 기어 1개 · 톱니 2개 · 알림 0건
+</pre>
+</body></html>

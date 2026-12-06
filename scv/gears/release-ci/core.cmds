@@ -4,3 +4,4 @@ bash core/scripts/check-frontmatter.sh --project-dir .
 bash tools/check-readme.sh --profile core .
 BASE_REF=main bash core/scripts/check-privacy.sh
 t="$(bash scv/gears/release-ci/related.sh origin/main)"; if [ -z "$t" ]; then echo "관련 시험 없음"; else d="$(mktemp -d)"; bash core/tests/run-focused.sh --jobs "$JOBS" --dir "$d" $(printf ' --also %s' $t); fi
+bash core/scripts/pr-precheck.sh

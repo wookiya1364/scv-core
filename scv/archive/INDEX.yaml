@@ -1,6 +1,6 @@
-# scv/archive/INDEX.yaml — auto-managed by action:work --archive and scripts/archive-index.sh (v0.11.0+).
+# scv/archive/INDEX.yaml — auto-managed by /scv:work --archive and scripts/archive-index.sh (v0.11.0+).
 # Do not edit manually. Regenerated on every archive and on every obsolete marking.
-generated_at: 2026-12-02T02:11:28Z
+generated_at: 2026-12-06T05:49:14Z
 archives:
   - slug: 20260804-wookiya1364-team-journal
     title: "전면 기록화 — 작성자 귀속 journal + DECISIONS + TODO + 호스트 훅"
@@ -730,3 +730,7 @@ archives:
     title: "대화를 비운 뒤에도 편집 허가가 이어진다 — 앞 세션의 허가 기록을 이어받는다"
     kind: feature
     status: planned
+  - slug: 20261206-wookiya1364-pr-precheck-outer-tests
+    title: "PR 을 만들기 전에 저장소가 정한 검사가 스스로 돈다 — 본체는 바깥층 시험"
+    kind: feature
+    status: testing

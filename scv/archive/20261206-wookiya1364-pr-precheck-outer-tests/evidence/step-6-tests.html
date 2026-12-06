@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><title>6단계 — 가짜 저장소 시험: 멈춤 · 지나감 · 건너뜀 · 다시 돌지 않음</title>
+<style>body{font:14px/1.5 -apple-system,sans-serif;margin:24px;color:#1a1a1a;background:#fafafa}h1{font-size:18px}pre{background:#111;color:#e6e6e6;padding:14px;border-radius:8px;overflow:auto;font:12.5px/1.5 ui-monospace,Menlo,monospace}</style></head><body>
+<h1>6단계 — 가짜 저장소 시험: 멈춤 · 지나감 · 건너뜀 · 다시 돌지 않음</h1>
+<pre>$ bash core/tests/test-pr-precheck.sh     # 새 bash
+GNU bash, version 5.3.9(1)-release (aarch64-apple-darwin25.1.0)
+T1. 판단 · 글 만들기 — 순수 함수
+  ✓ 순수 함수 넷 — 견준 23개가 모두 같다
+T2. 설정이 없으면 건너뛴다
+  ✓ 출력 없음 · 종료 코드 0 · 검사 명령은 돌지 않았다
+  ✓ 통과 기록을 만들지 않는다
+T3. 바깥층 시험이 실패하면 멈춘다
+  ✓ 종료 코드 1
+  ✓ 시작 줄 한 줄 — 걸린 시간을 측정한 적 없다고 알린다
+  ✓ 실패한 시험 이름과 실패 줄이 보인다
+  ✓ 마지막 줄은 한 줄 요약이다
+  ✓ 전체 기록 파일이 남아 있다
+  ✓ 실패는 통과 기록에 적지 않는다
+T4. 통과하면 한 줄만 내고 지나간다
+  ✓ 종료 코드 0 · 시작 줄 1 + 통과 줄 1 · 명령의 출력은 보이지 않는다
+  ✓ 검사 명령이 한 번 돌았다
+T5. 같은 내용이면 다시 돌지 않는다
+  ✓ 두 번째에는 한 줄만 내고 명령을 돌리지 않는다
+  ✓ 지문을 떠도 저장소의 색인은 그대로다
+  ✓ 파일을 바꾸면 다시 돌고, 시작 줄에 지난번 초가 있다
+  ✓ 명령이 바뀌어도 다시 돈다
+T6. PR 도구 — 검사가 실패하면 PR 을 만들지 않는다
+  ✓ 종료 코드 1
+  ✓ 실패한 시험 이름과, 아무것도 하지 않았다는 말이 보인다
+  ✓ 커밋이 늘지 않았고 PR 을 만들지 않았다
+  ✓ 보관 폴더는 커밋 전 그대로다
+T7. PR 도구 — 검사가 통과하면 PR 을 만든다
+  ✓ 종료 코드 0 · PR 을 한 번 만들었다
+  ✓ 통과 줄이 보인다
+  ✓ 보관 폴더를 커밋했다
+T8. PR 도구 — 설정이 없으면 지금과 같다. 미리 보기는 검사를 돌리지 않는다
+  ✓ 설정 없음 — PR 을 만들고, 실패하는 tests/run.sh 는 돌지 않았다
+  ✓ 출력에 검사 줄이 없다
+  ✓ 설정 파일이 아예 없어도 PR 을 만든다(걷어 낼 설정 키가 0개인 경우)
+  ✓ 미리 보기 — 본문이 나오고 검사 명령은 돌지 않았다
+T9. 기어의 관문 — 실패한 명령의 마지막 줄이 보인다
+  ✓ 실패 — 종료 코드 1, 명령 · 기록 경로 · 마지막 줄이 있다
+  ✓ 통과 — RELEASE_OK: 1개 통과
+  ✓ 마지막 줄 칸이 없는 옛 결과 줄도 읽는다
+T10. test-turn-cost.sh — 낡은 jq 에서는 건너뛴다
+  ✓ jq 1.6 — 한 줄 알리고 종료 코드 0, 시험은 돌지 않았다
+
+test-pr-precheck: PASS=30 FAIL=0
+
+$ /bin/bash core/tests/test-pr-precheck.sh     # 맥 기본 bash 3.2
+GNU bash, version 3.2.57(1)-release (arm64-apple-darwin26)
+
+test-pr-precheck: PASS=30 FAIL=0
+
+$ grep test-pr-precheck core/tests/timings.tsv core/tests/timings-macos.tsv
+core/tests/timings.tsv:core/tests/test-pr-precheck.sh	3
+core/tests/timings-macos.tsv:core/tests/test-pr-precheck.sh	5
+</pre>
+</body></html>

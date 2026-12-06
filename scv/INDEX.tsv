@@ -315,3 +315,5 @@ decision	기어-하나만-확인-없이-끝까지-돈다-기어-글의-confirm-n
 decision	기어-하나만-확인-없이-끝까지-돈다-기어-글의-confirm-none-한-줄-archi	scv/DECISIONS.md	389068	1275	2026-12-01 23:06	[archived] 기어 하나만 확인 없이 끝까지 돈다 — 기어 글의 confirm: none 한 줄 archived
 decision	대화를-비운-뒤에도-편집-허가가-이어진다-앞-세션의-허가-기록을-이어받는다	scv/DECISIONS.md	390343	845	2026-12-02 11:10	[adopted] 대화를 비운 뒤에도 편집 허가가 이어진다 — 앞 세션의 허가 기록을 이어받는다
 decision	대화를-비운-뒤에도-편집-허가가-이어진다-앞-세션의-허가-기록을-이어받는다-archiv	scv/DECISIONS.md	391188	464	2026-12-02 11:11	[archived] 대화를 비운 뒤에도 편집 허가가 이어진다 — 앞 세션의 허가 기록을 이어받는다 archived
+decision	pr-을-만들기-전에-저장소가-정한-검사가-스스로-돈다-본체는-바깥층-시험	scv/DECISIONS.md	391652	846	2026-12-06 14:19	[adopted] PR 을 만들기 전에 저장소가 정한 검사가 스스로 돈다 — 본체는 바깥층 시험
+decision	pr-을-만들기-전에-저장소가-정한-검사가-스스로-돈다-본체는-바깥층-시험-archiv	scv/DECISIONS.md	392498	1123	2026-12-06 14:49	[archived] PR 을 만들기 전에 저장소가 정한 검사가 스스로 돈다 — 본체는 바깥층 시험 archived

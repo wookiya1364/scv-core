@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><title>5단계 — test-turn-cost.sh 는 jq 가 1.7 보다 낮으면 스스로 건너뛴다</title>
+<style>body{font:14px/1.5 -apple-system,sans-serif;margin:24px;color:#1a1a1a;background:#fafafa}h1{font-size:18px}pre{background:#111;color:#e6e6e6;padding:14px;border-radius:8px;overflow:auto;font:12.5px/1.5 ui-monospace,Menlo,monospace}</style></head><body>
+<h1>5단계 — test-turn-cost.sh 는 jq 가 1.7 보다 낮으면 스스로 건너뛴다</h1>
+<pre>$ jq --version   # 새 jq
+jq-1.7.1-apple
+$ bash tests/test-turn-cost.sh | tail -n 1
+test-turn-cost: PASS=20 FAIL=0
+종료 코드 0
+
+$ jq --version   # 낡은 jq 가 PATH 앞에 있을 때
+jq-1.6
+$ bash tests/test-turn-cost.sh
+test-turn-cost: jq 1.6 — 1.7 이상이 필요함, 건너뜀
+종료 코드 0
+</pre>
+</body></html>

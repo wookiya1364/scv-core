@@ -1,6 +1,6 @@
 # 판정/release — 입력을 보고 예/아니오나 판정 이름 하나를 낸다
 
-> 생성물 — 원본은 각 함수 위 주석(역할 · 종류 · 예). 2개.
+> 생성물 — 원본은 각 함수 위 주석(역할 · 종류 · 예). 3개.
 
 ### branch_flow_verdict
 - 역할: PR 의 출발 가지가 대상 가지로 들어와도 되는지 정한다 — main 만 보호하고 작업 가지 여섯 종류만 받는다
@@ -20,3 +20,14 @@
 - 예: `'' v1.2.3 → "refuse version-unreadable" [1]`
 - 예: `1.2 '' → "refuse version-unreadable" [1]`
 - 예: `1.2.3-host.2 v1.2.3-host.1 → "tag v1.2.3-host.2"`
+
+### scv_precheck_decide
+- 역할: PR 전 검사를 건너뛸지 · 지난 통과를 다시 쓸지 · 돌릴지 정한다 — 명령이 비면 skip, 명령과 지문이 지난 통과 기록과 같으면 reuse
+- 위치: scripts/lib/pr-precheck.sh · @pure · sh
+- 예: `'' k1 '' → "skip"`
+- 예: `'  ' k1 $'k1\t54\tbash t.sh' → "skip"`
+- 예: `'bash t.sh' k1 $'k1\t54\tbash t.sh' → "reuse"`
+- 예: `'bash t.sh' k2 $'k1\t54\tbash t.sh' → "run"`
+- 예: `'bash u.sh' k1 $'k1\t54\tbash t.sh' → "run"`
+- 예: `'bash t.sh' '' $'\t54\tbash t.sh' → "run"`
+- 예: `'bash t.sh' k1 '' → "run"`

@@ -12,6 +12,12 @@ ok()   { echo "  ✓ $1"; PASS=$((PASS + 1)); }
 fail() { echo "  ✖ FAIL: $1"; FAIL=$((FAIL + 1)); }
 
 command -v jq >/dev/null 2>&1 || { echo "test-turn-cost: jq 없음 — 건너뜀"; exit 0; }
+# 도구는 jq 1.7 이상에서 맞게 센다 — 1.6 에서는 이 시험의 8개가 어긋난다(2026-12-06, 실행 경로에 낡은 jq 가 먼저 잡히는 맥에서 확인).
+# 낡은 jq 면 한 줄 알리고 건너뛴다. 판을 읽지 못하면 그대로 돈다.
+JQV="$(jq --version 2>/dev/null)"; JQV="${JQV#jq-}"; JQ_MAJOR="${JQV%%.*}"; JQ_REST="${JQV#*.}"; JQ_MINOR="${JQ_REST%%[!0-9]*}"
+if [[ "$JQ_MAJOR" =~ ^[0-9]+$ && "$JQ_MINOR" =~ ^[0-9]+$ ]] && (( JQ_MAJOR < 1 || (JQ_MAJOR == 1 && JQ_MINOR < 7) )); then
+  echo "test-turn-cost: jq $JQV — 1.7 이상이 필요함, 건너뜀"; exit 0
+fi
 
 TMP="$(mktemp -d "${TMPDIR:-/tmp}/scv-turn-cost.XXXXXX")" || exit 1
 trap 'rm -rf "$TMP"' EXIT
