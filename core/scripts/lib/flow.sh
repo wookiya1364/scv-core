@@ -159,7 +159,7 @@ def tail($n): if length <= $n then {out: ., cut: false} else {out: .[(length - $
 | [ $lines[] | . as $line
     | first($m[] | select(.text as $t | $line | contains($t))) // empty
     | { at: $at, "label": .text, cmd: $cmd, exit: ($code|tonumber), nodes: .nodes,
-        ok: ($line | test("^\\s*(not ok|bad|fail|FAIL|error|ERROR|✖|✗)") | not) }
+        ok: ($line | test("^\\s*(not ok|bad|fail|FAIL|error|ERROR|✖|✗|\\(fail\\))") | not) }
       + ($line | tail(500)) ] as $ev
 | if ($ev|length) != 0 then $ev[]
   else { at: $at, "label": (if $name != "" then $name else $cmd[:40] end), cmd: $cmd, exit: ($code|tonumber),

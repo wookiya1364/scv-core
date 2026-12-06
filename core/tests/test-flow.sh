@@ -102,6 +102,10 @@ Q="$WORK/p3"; mkdir -p "$Q"; cp "$P/FLOW.json" "$P/PLAN.md" "$Q/"
 bash "$FLOW" run "$Q" --mark 'W1=in,d1,pass' --mark 'W2=in,d1,d2,pass' --mark 'W3=in,d1,d2,d3,stop' -- printf 'ok W1 첫째\nok W2 둘째\nbad W3 셋째\n끝\n' >/dev/null 2>&1
 o="$(jq -r '[.label,(.ok|tostring),.out,(.nodes|length|tostring)]|join("|")' "$Q/TRACE.jsonl" | tr '\n' ' ')"
 [[ "$o" == "W1|true|ok W1 첫째|3 W2|true|ok W2 둘째|4 W3|false|bad W3 셋째|5 " ]] && ok "F8a 글이 든 줄마다 한 단계 · bad 로 시작한 줄은 실패" || bad "F8a [$o]"
+Q2="$WORK/p3b"; mkdir -p "$Q2"; cp "$P/FLOW.json" "$P/PLAN.md" "$Q2/"
+bash "$FLOW" run "$Q2" --mark 'K1=in,d1,pass' --mark 'K2=in,d1,d2,pass' -- printf '(pass) K1 첫째 [1ms]\n(fail) K2 둘째 [2ms]\n' >/dev/null 2>&1
+o="$(jq -r '[.label,(.ok|tostring)]|join("|")' "$Q2/TRACE.jsonl" | tr '\n' ' ')"
+[[ "$o" == "K1|true K2|false " ]] && ok "F8c 괄호 꼴 시험 줄: (pass) 는 통과 · (fail) 은 실패" || bad "F8c [$o]"
 rm -f "$Q/TRACE.jsonl"
 bash "$FLOW" run "$Q" --node in,d1,pass --mark 'ZZ=in,d1,pass' -- printf '아무 표시도 없음\n' >/dev/null 2>&1
 [[ "$(grep -c . "$Q/TRACE.jsonl")" == 1 && "$(jq -r '.out' "$Q/TRACE.jsonl")" == "아무 표시도 없음" ]] && ok "F8b 표시가 하나도 안 맞으면 실행 전체가 한 단계" || bad "F8b"
