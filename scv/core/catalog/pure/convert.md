@@ -1,6 +1,6 @@
 # 변환 — 한 표기를 다른 표기로 바꾼다 — 경로 · 날짜 · 단위 · 인코딩
 
-> 생성물 — 원본은 각 함수 위 주석(역할 · 종류 · 예). 38개.
+> 생성물 — 원본은 각 함수 위 주석(역할 · 종류 · 예). 39개.
 
 ### below_raw_root
 - 역할: 경로에서 원자료 폴더 뿌리까지를 떼어 낸다 — 뿌리 아래 마디만 연결 검사를 하려고
@@ -243,6 +243,16 @@
 - 예: `"ab12cd34" "전사 체력 87로 수정해" → "요청: 전사 체력 87로 수정해 (요청 ab12cd34)"`
 - 예: `"ab12cd34" $'두 줄\n요청' → "요청: 두 줄 요청 (요청 ab12cd34)"`
 - 예: `"" "x" → ""`
+
+### scv_tc_shell_resolve
+- 역할: 경로 앞의 변수를 같은 명령 글의 대입 값으로 바꾼다 — 대입이 없거나 값이 명령 치환이면 그대로 낸다
+- 위치: scripts/lib/turn-check.sh · @pure · sh
+- 예: `'$F' "F=src/a.ts; sed -i '' 's/a/b/' \"\$F\"" → "src/a.ts"`
+- 예: `'$D/out.json' 'D=/tmp/w; echo 1 > "$D/out.json"' → "/tmp/w/out.json"`
+- 예: `'${D}/out.json' 'D="src"; echo 1 > "${D}/out.json"' → "src/out.json"`
+- 예: `'$D/out.json' 'D="$(mktemp -d)"; echo 1 > "$D/out.json"' → '$D/out.json'`
+- 예: `'$U/out.json' 'echo 1 > "$U/out.json"' → '$U/out.json'`
+- 예: `'src/a.ts' 'cat src/a.ts' → "src/a.ts"`
 
 ### settings_merge_defaults
 - 역할: 사용자 JSON 에 기본값 JSON 을 깔아 병합한다 — 사용자 값이 이긴다

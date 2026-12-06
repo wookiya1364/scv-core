@@ -1,6 +1,6 @@
 # 고르기 — 여럿 중 일부를 골라내거나 순서를 매긴다
 
-> 생성물 — 원본은 각 함수 위 주석(역할 · 종류 · 예). 45개.
+> 생성물 — 원본은 각 함수 위 주석(역할 · 종류 · 예). 46개.
 
 ### attachment_scope_filter
 - 역할: 표준입력 줄들에서 슬러그가 든 줄만 남긴다 — 슬러그가 비면 전부 통과
@@ -273,6 +273,14 @@
 - 위치: scripts/lib/turn-check.sh · @deterministic · sh
 - 예: `$'/r/a\n/r/b' $'/r/b\n/x/c' → "/r/b"`
 - 예: `"/r/a" "" → ""`
+
+### scv_tc_shell_for_list
+- 역할: 반복문(for 이름 in 목록)의 목록을 한 줄에 하나씩 낸다 — 그런 반복문이 없으면 빈 글
+- 위치: scripts/lib/turn-check.sh · @pure · sh
+- 예: `f "for f in src/a.ts src/b.ts; do sed -i '' 's/a/b/' \"\$f\"; done" → $'src/a.ts\nsrc/b.ts'`
+- 예: `f 'for f in "a b.txt"; do cat "$f"; done' → $'a\nb.txt'`
+- 예: `f 'for g in x y; do echo $g; done' → ""`
+- 예: `f 'cat a.ts' → ""`
 
 ### scv_writing_over_limit
 - 역할: 줄들 중 글자 수가 한도를 넘는 줄을 "글자수<탭>줄" 로 고른다
