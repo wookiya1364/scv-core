@@ -13,6 +13,7 @@
 | 꺼내기/arrange | 글 · JSON · 표에서 값이나 필드를 뽑는다 | 1 | [extract-arrange.md](extract-arrange.md) |
 | 꺼내기/catalog | 글 · JSON · 표에서 값이나 필드를 뽑는다 | 2 | [extract-catalog.md](extract-catalog.md) |
 | 꺼내기/dead | 글 · JSON · 표에서 값이나 필드를 뽑는다 | 1 | [extract-dead.md](extract-dead.md) |
+| 꺼내기/flow | 글 · JSON · 표에서 값이나 필드를 뽑는다 | 1 | [extract-flow.md](extract-flow.md) |
 | 꺼내기/gear | 글 · JSON · 표에서 값이나 필드를 뽑는다 | 14 | [extract-gear.md](extract-gear.md) |
 | 꺼내기/measure | 글 · JSON · 표에서 값이나 필드를 뽑는다 | 6 | [extract-measure.md](extract-measure.md) |
 | 꺼내기/register | 글 · JSON · 표에서 값이나 필드를 뽑는다 | 1 | [extract-register.md](extract-register.md) |
@@ -29,6 +30,7 @@
 | 판정/ask | 입력을 보고 예/아니오나 판정 이름 하나를 낸다 | 4 | [judge-ask.md](judge-ask.md) |
 | 판정/dead | 입력을 보고 예/아니오나 판정 이름 하나를 낸다 | 1 | [judge-dead.md](judge-dead.md) |
 | 판정/fanout | 입력을 보고 예/아니오나 판정 이름 하나를 낸다 | 1 | [judge-fanout.md](judge-fanout.md) |
+| 판정/flow | 입력을 보고 예/아니오나 판정 이름 하나를 낸다 | 3 | [judge-flow.md](judge-flow.md) |
 | 판정/gate | 훅이 막을지 · 넘길지 · 다시 물을지를 정한다 | 32 | [judge-gate.md](judge-gate.md) |
 | 판정/gear | 입력을 보고 예/아니오나 판정 이름 하나를 낸다 | 19 | [judge-gear.md](judge-gear.md) |
 | 판정/plan | 입력을 보고 예/아니오나 판정 이름 하나를 낸다 | 1 | [judge-plan.md](judge-plan.md) |
@@ -41,6 +43,7 @@
 | 고르기/arrange | 여럿 중 일부를 골라내거나 순서를 매긴다 | 2 | [select-arrange.md](select-arrange.md) |
 | 고르기/dead | 여럿 중 일부를 골라내거나 순서를 매긴다 | 1 | [select-dead.md](select-dead.md) |
 | 고르기/fanout | 여럿 중 일부를 골라내거나 순서를 매긴다 | 1 | [select-fanout.md](select-fanout.md) |
+| 고르기/flow | 여럿 중 일부를 골라내거나 순서를 매긴다 | 1 | [select-flow.md](select-flow.md) |
 | 고르기/gear | 여럿 중 일부를 골라내거나 순서를 매긴다 | 2 | [select-gear.md](select-gear.md) |
 | 고르기/install | 여럿 중 일부를 골라내거나 순서를 매긴다 | 1 | [select-install.md](select-install.md) |
 | 고르기/settings | 여럿 중 일부를 골라내거나 순서를 매긴다 | 1 | [select-settings.md](select-settings.md) |
@@ -52,6 +55,7 @@
 | 조립/ask | 조각을 받아 정해진 모양의 글을 만든다 — 줄 · 표 · 메시지 | 1 | [build-ask.md](build-ask.md) |
 | 조립/choice | 조각을 받아 정해진 모양의 글을 만든다 — 줄 · 표 · 메시지 | 1 | [build-choice.md](build-choice.md) |
 | 조립/fanout | 조각을 받아 정해진 모양의 글을 만든다 — 줄 · 표 · 메시지 | 6 | [build-fanout.md](build-fanout.md) |
+| 조립/flow | 조각을 받아 정해진 모양의 글을 만든다 — 줄 · 표 · 메시지 | 3 | [build-flow.md](build-flow.md) |
 | 조립/gate | 조각을 받아 정해진 모양의 글을 만든다 — 줄 · 표 · 메시지 | 2 | [build-gate.md](build-gate.md) |
 | 조립/gear | 조각을 받아 정해진 모양의 글을 만든다 — 줄 · 표 · 메시지 | 14 | [build-gear.md](build-gear.md) |
 | 조립/help | 조각을 받아 정해진 모양의 글을 만든다 — 줄 · 표 · 메시지 | 1 | [build-help.md](build-help.md) |
@@ -67,9 +71,10 @@
 | 조립/wrapup | 조각을 받아 정해진 모양의 글을 만든다 — 줄 · 표 · 메시지 | 3 | [build-wrapup.md](build-wrapup.md) |
 | 조립 | 조각을 받아 정해진 모양의 글을 만든다 — 줄 · 표 · 메시지 | 59 | [build.md](build.md) |
 | 변환/ask | 한 표기를 다른 표기로 바꾼다 — 경로 · 날짜 · 단위 · 인코딩 | 1 | [convert-ask.md](convert-ask.md) |
+| 변환/flow | 한 표기를 다른 표기로 바꾼다 — 경로 · 날짜 · 단위 · 인코딩 | 2 | [convert-flow.md](convert-flow.md) |
 | 변환/gear | 한 표기를 다른 표기로 바꾼다 — 경로 · 날짜 · 단위 · 인코딩 | 3 | [convert-gear.md](convert-gear.md) |
 | 변환/release | 한 표기를 다른 표기로 바꾼다 — 경로 · 날짜 · 단위 · 인코딩 | 1 | [convert-release.md](convert-release.md) |
 | 변환 | 한 표기를 다른 표기로 바꾼다 — 경로 · 날짜 · 단위 · 인코딩 | 38 | [convert.md](convert.md) |
 | 지문 | 내용에서 짧은 식별값을 만든다 — 해시 · 키 · 이름 | 6 | [fingerprint.md](fingerprint.md) |
 
-전체 532개
+전체 542개
