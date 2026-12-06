@@ -9,7 +9,7 @@
 | 다듬기/install | 글자를 정리한다 — 공백 · 대소문자 · 이스케이프 · 자르기 | 1 | [tidy-install.md](tidy-install.md) |
 | 다듬기/turn | 글자를 정리한다 — 공백 · 대소문자 · 이스케이프 · 자르기 | 3 | [tidy-turn.md](tidy-turn.md) |
 | 다듬기/words | 글자를 정리한다 — 공백 · 대소문자 · 이스케이프 · 자르기 | 2 | [tidy-words.md](tidy-words.md) |
-| 다듬기 | 글자를 정리한다 — 공백 · 대소문자 · 이스케이프 · 자르기 | 21 | [tidy.md](tidy.md) |
+| 다듬기 | 글자를 정리한다 — 공백 · 대소문자 · 이스케이프 · 자르기 | 22 | [tidy.md](tidy.md) |
 | 꺼내기/arrange | 글 · JSON · 표에서 값이나 필드를 뽑는다 | 1 | [extract-arrange.md](extract-arrange.md) |
 | 꺼내기/catalog | 글 · JSON · 표에서 값이나 필드를 뽑는다 | 2 | [extract-catalog.md](extract-catalog.md) |
 | 꺼내기/dead | 글 · JSON · 표에서 값이나 필드를 뽑는다 | 1 | [extract-dead.md](extract-dead.md) |
@@ -35,7 +35,7 @@
 | 판정/gear | 입력을 보고 예/아니오나 판정 이름 하나를 낸다 | 19 | [judge-gear.md](judge-gear.md) |
 | 판정/plan | 입력을 보고 예/아니오나 판정 이름 하나를 낸다 | 1 | [judge-plan.md](judge-plan.md) |
 | 판정/release | 입력을 보고 예/아니오나 판정 이름 하나를 낸다 | 3 | [judge-release.md](judge-release.md) |
-| 판정/turn | 입력을 보고 예/아니오나 판정 이름 하나를 낸다 | 4 | [judge-turn.md](judge-turn.md) |
+| 판정/turn | 입력을 보고 예/아니오나 판정 이름 하나를 낸다 | 5 | [judge-turn.md](judge-turn.md) |
 | 판정/variants | 입력을 보고 예/아니오나 판정 이름 하나를 낸다 | 2 | [judge-variants.md](judge-variants.md) |
 | 판정/words | 입력을 보고 예/아니오나 판정 이름 하나를 낸다 | 3 | [judge-words.md](judge-words.md) |
 | 판정/wrapup | 입력을 보고 예/아니오나 판정 이름 하나를 낸다 | 2 | [judge-wrapup.md](judge-wrapup.md) |
@@ -51,7 +51,7 @@
 | 고르기/turn | 여럿 중 일부를 골라내거나 순서를 매긴다 | 2 | [select-turn.md](select-turn.md) |
 | 고르기/words | 여럿 중 일부를 골라내거나 순서를 매긴다 | 2 | [select-words.md](select-words.md) |
 | 고르기/wrapup | 여럿 중 일부를 골라내거나 순서를 매긴다 | 3 | [select-wrapup.md](select-wrapup.md) |
-| 고르기 | 여럿 중 일부를 골라내거나 순서를 매긴다 | 45 | [select.md](select.md) |
+| 고르기 | 여럿 중 일부를 골라내거나 순서를 매긴다 | 46 | [select.md](select.md) |
 | 조립/arrange | 조각을 받아 정해진 모양의 글을 만든다 — 줄 · 표 · 메시지 | 4 | [build-arrange.md](build-arrange.md) |
 | 조립/ask | 조각을 받아 정해진 모양의 글을 만든다 — 줄 · 표 · 메시지 | 1 | [build-ask.md](build-ask.md) |
 | 조립/choice | 조각을 받아 정해진 모양의 글을 만든다 — 줄 · 표 · 메시지 | 1 | [build-choice.md](build-choice.md) |
@@ -75,7 +75,7 @@
 | 변환/flow | 한 표기를 다른 표기로 바꾼다 — 경로 · 날짜 · 단위 · 인코딩 | 2 | [convert-flow.md](convert-flow.md) |
 | 변환/gear | 한 표기를 다른 표기로 바꾼다 — 경로 · 날짜 · 단위 · 인코딩 | 3 | [convert-gear.md](convert-gear.md) |
 | 변환/release | 한 표기를 다른 표기로 바꾼다 — 경로 · 날짜 · 단위 · 인코딩 | 1 | [convert-release.md](convert-release.md) |
-| 변환 | 한 표기를 다른 표기로 바꾼다 — 경로 · 날짜 · 단위 · 인코딩 | 38 | [convert.md](convert.md) |
+| 변환 | 한 표기를 다른 표기로 바꾼다 — 경로 · 날짜 · 단위 · 인코딩 | 39 | [convert.md](convert.md) |
 | 지문 | 내용에서 짧은 식별값을 만든다 — 해시 · 키 · 이름 | 6 | [fingerprint.md](fingerprint.md) |
 
-전체 546개
+전체 550개
