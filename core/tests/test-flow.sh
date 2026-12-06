@@ -136,6 +136,8 @@ D="$(printf '%s' "$T" | sed -n 's/.*<script type="application\/json" id="flow-da
   && ok "F10e 기록이 페이지 안에 자료로 들어 있음(단계 6 · 이름 · 명령 · 출력 · 결과 · 칸의 글)" || bad "F10e"
 grep -qE 'https?://|src="//' "$H" && bad "F10f 밖의 주소를 부르는 줄이 있음" || ok "F10f 밖의 주소를 부르지 않음"
 grep -qF "$WORK" "$H" && bad "F10g 절대 경로가 있음" || ok "F10g 절대 경로가 없음"
+pg="$(scv_flow_replay_page "t" "$GATE" '{"label":"x","cmd":"c","out":"o","ok":true,"nodes":["in"]}')"
+[[ "$pg" != *scrollIntoView* && "$pg" != *".focus("* && "$pg" != *"scrollTo("* ]] && ok "F10i 재생이 페이지를 옮기지 않음 — 화면을 끌어가는 호출이 없음" || bad "F10i"
 [[ "$(scv_flow_replay_page "t" "$GATE" '{"label":"x","cmd":"echo </script>","out":"o","ok":true,"nodes":["in"]}')" != *'echo </script>'* ]] && ok "F10h 기록의 글이 스크립트 칸을 닫지 못함" || bad "F10h"
 
 echo "── F11 지나지 않은 칸"

@@ -229,6 +229,8 @@ figcaption{font-size:13px;color:var(--muted)}.sum{font-weight:500;color:var(--in
 @media (max-width:720px){.split{grid-template-columns:minmax(0,1fr)}.pane.flow{order:-1;border-bottom:1px solid var(--line)}.pane + .pane{border-left:0}.log{max-height:none}}
 @media (prefers-reduced-motion:no-preference){.node .shape,.edge .ln,.log li{transition:fill .25s,stroke .25s,opacity .25s,border-color .25s}}'
 
+# 재생하는 동안 움직이는 것은 흐름 그림의 색뿐이다 — 페이지를 로그 쪽으로 옮기지 않는다(사용자, 2026-12-06: "재생을 할 때,
+# 차트에서만 움직여야지"). 로그 칸이 제 안에서 넘겨 볼 수 있을 때만 그 칸 안에서 지금 단계로 맞춘다.
 _SCV_FLOW_JS='(function(){
 var D=JSON.parse(document.getElementById("flow-data").textContent),S=D.steps,L=D.labels,at=0,timer=null;
 var log=document.getElementById("log"),nodes=[].slice.call(document.querySelectorAll(".node")),edges=[].slice.call(document.querySelectorAll(".edge"));
@@ -243,7 +245,7 @@ function show(i){at=Math.max(0,Math.min(S.length-1,i));var seen={},now=S.length?
 S.slice(0,at).forEach(function(s){var p=path(s);for(var k in p)seen[k]=1});
 nodes.concat(edges).forEach(function(el){el.classList.toggle("now",!!now[el.id]);el.classList.toggle("seen",!now[el.id]&&!!seen[el.id])});
 [].forEach.call(log.children,function(li,k){li.classList.toggle("now",k===at);li.classList.toggle("later",k>at)});
-if(log.children[at]&&log.children[at].scrollIntoView&&timer)log.children[at].scrollIntoView({block:"nearest"});
+var cur=log.children[at];if(cur&&timer&&log.scrollHeight-log.clientHeight>1)log.scrollTop=cur.offsetTop-log.offsetTop;
 document.getElementById("count").textContent=(S.length?at+1:0)+" / "+S.length;
 var reached=nodes.filter(function(n){return now[n.id]||seen[n.id]}).length,left=nodes.length-reached;
 document.getElementById("sum").textContent="칸 "+nodes.length+"개 중 "+reached+"개를 지남"+(at>=S.length-1?(left?" · 돌려 보지 않은 갈래 "+left+"개(색 없는 칸)":" · 돌려 보지 않은 갈래 없음"):"")}
