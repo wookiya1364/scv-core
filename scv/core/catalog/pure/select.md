@@ -1,6 +1,6 @@
 # 고르기 — 여럿 중 일부를 골라내거나 순서를 매긴다
 
-> 생성물 — 원본은 각 함수 위 주석(역할 · 종류 · 예). 46개.
+> 생성물 — 원본은 각 함수 위 주석(역할 · 종류 · 예). 47개.
 
 ### attachment_scope_filter
 - 역할: 표준입력 줄들에서 슬러그가 든 줄만 남긴다 — 슬러그가 비면 전부 통과
@@ -267,6 +267,16 @@
 - 예: `$'scv/promote/a/PLAN.md\nsrc/a.ts\nhost/settings.json\nREADME.md' "host/settings.json" → $'src/a.ts\nREADME.md'`
 - 예: `$'graft/x.md\n.scv-pr-artifacts/a.png\nconf/a.toml' "conf/*" → ""`
 - 예: `"" "" → ""`
+
+### scv_tc_foreign_drop
+- 역할: 내 파일 목록에서 다른 세션의 파일을 뺀다 — 내가 쓰기 도구로 쓴 파일은 언제나 남기고, 남이 쓰기 도구로 쓴 파일과 남의 프로젝트 안에서 남이 제 것으로 적은 파일(내 프로젝트 밖)을 뺀다
+- 위치: scripts/lib/turn-check.sh · @deterministic · sh
+- 예: `$'/p/a\n/p/b' "/p/a" "/p/a" "" "/p" → $'/p/a\n/p/b'`
+- 예: `$'/p/a\n/p/b' "" "/p/b" "" "/p" → "/p/a"`
+- 예: `$'/q/x.ts\n/p/y.ts' "" "" $'/q/x.ts\n/p/y.ts' "/p" → "/p/y.ts"`
+- 예: `$'/q/x.ts\n/q/z.ts' "" "" "/q/x.ts" "/p" → "/q/z.ts"`
+- 예: `"/p/a" "" "" "" "/p" → "/p/a"`
+- 예: `"" "" "/p/a" "" "/p" → ""`
 
 ### scv_tc_mine_only
 - 역할: 경로 줄들 중 '이 세션이 쓴 파일' 목록에 있는 것만 남긴다 — 다른 세션이 같은 폴더에서 고친 파일을 뺀다
