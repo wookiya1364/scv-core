@@ -1,6 +1,6 @@
 # 고르기/turn — 여럿 중 일부를 골라내거나 순서를 매긴다
 
-> 생성물 — 원본은 각 함수 위 주석(역할 · 종류 · 예). 2개.
+> 생성물 — 원본은 각 함수 위 주석(역할 · 종류 · 예). 3개.
 
 ### scv_rec_file_pick
 - 역할: 이 세션이 쓸 기록 파일을 정한다 — 짝이 있으면 그 파일, 이어받은 앞 세션의 파일, 비운 뒤 앞 세션을 모르면 가장 최근 파일(6시간 안), 없으면 새 이름
@@ -22,3 +22,13 @@
 - 예: `"환불 버튼을 주문 화면에 추가해 달라" → "talk-record-session"`
 - 예: `"SCV 창의 PR 609 를 고친다" "main" → "scv-pr-main"`
 - 예: `"Fix the fix of the Fix" "" → "fix-talk-record"`
+
+### scv_tc_shell_plan_target
+- 역할: 셸 명령이 쓰는 자리(내보내기 · tee 의 대상) 가운데 계획 글(PLAN.md) 경로 하나를 낸다 — 없으면 빈 글
+- 위치: scripts/lib/turn-check.sh · @pure · sh
+- 예: `"cat > scv/promote/p-a/PLAN.md <<'EOF'" → "scv/promote/p-a/PLAN.md"`
+- 예: `'D=scv/promote/p-a; mkdir -p "$D" && cat > "$D/PLAN.md" <<EOF' → "scv/promote/p-a/PLAN.md"`
+- 예: `"printf x | tee -a /p/scv/promote/p-a/PLAN.md" → "/p/scv/promote/p-a/PLAN.md"`
+- 예: `"cat scv/promote/p-a/PLAN.md" → ""`
+- 예: `"echo 'scv/promote/p-a/PLAN.md 를 고쳤음' > notes.txt" → ""`
+- 예: `"cat > scv/promote/p-a/TESTS.md <<EOF" → ""`
