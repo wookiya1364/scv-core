@@ -3149,3 +3149,17 @@ merge_policy: preserve
 - verdict: archived
 - why: 세 단계를 끝냈다. 새 시험 7개(고치기 전 실패 4개 → 통과 7개)와 편집 검사를 쓰는 시험 27개가 통과했다. 실제 앱에서 비운 뒤의 편집은 아직 보지 않았다.
 - refs: scv/archive/20261202-wookiya1364-clear-keeps-edit-permit/PLAN.md
+
+## [2026-12-06 14:19] wookiya1364 — PR 을 만들기 전에 저장소가 정한 검사가 스스로 돈다 — 본체는 바깥층 시험
+
+- verdict: adopted
+- why: 바깥층 시험이 PR 을 올린 뒤에야 실패한 일이 여섯 번 되풀이됐다. 기억에 맡기지 않고 PR 도구와 release-ci 기어가 같은 검사 스크립트를 부르게 한다. 설정에 명령을 적은 저장소에서만 돈다.
+- discarded alternatives: tests/run.sh 가 있으면 어디서나 돌기 — 같은 이름의 파일을 가진 다른 프로젝트에서 뜻밖에 돈다 / tests/run.sh 를 차례로 그대로 부르기 — 이 맥에서 177~193초(겹쳐서 54초) / test-turn-cost.sh 를 그대로 두기 — 낡은 jq 가 있는 이 맥에서 모든 PR 이 막힌다
+- refs: scv/promote/20261206-wookiya1364-pr-precheck-outer-tests/PLAN.md
+
+## [2026-12-06 14:49] wookiya1364 — PR 을 만들기 전에 저장소가 정한 검사가 스스로 돈다 — 본체는 바깥층 시험 archived
+
+- verdict: archived
+- why: PR 도구와 릴리스 전 빠른 검사가 같은 검사 스크립트를 부른다. 설정 SCV_PR_PRECHECK 에 명령을 적은 저장소에서만 돌고, 실패하면 실패한 시험 이름과 실패 줄을 보이고 PR 을 만들지 않는다. 같은 내용으로 통과한 검사는 다시 돌지 않는다. 앞으로 깨지면 안 되는 것: 설정이 없는 저장소에서는 아무 글도 내지 않고 지나간다. 템플릿 파일을 바꾸면 템플릿 지문을 다시 뜬다(기어가 실제로 잡았다).
+- path delta: 명령의 빈칸을 다듬는 단계를 따로 만들지 않았다 — 같은 일을 하는 함수가 이미 있어 중복 검사에 걸리므로 판단 함수가 빈칸뿐인 명령을 빈 것으로 본다. 계획에 없던 것 둘: 통과 기록 자리를 내는 도우미, 템플릿 지문 다시 뜨기. 나머지는 계획대로.
+- refs: scv/archive/20261206-wookiya1364-pr-precheck-outer-tests/PLAN.md
