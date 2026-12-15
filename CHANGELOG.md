@@ -2,7 +2,7 @@
 
 All notable changes to SCV Core are documented here.
 
-## [Unreleased]
+## [0.124.0] - 2026-12-16
 
 ### Added
 - **지휘 세션 — 이 세션은 말을 받아 보내고, 계획의 단계는 뒤에서 도는 에이전트가 한다.** 일하는 중에 보낸 말이 하던 일을 끊던 것을 없앤다. 호스트에 뒤에서 도는 에이전트 도구가 있고(호스트 프로필 `SCV_LEAD_AGENT_TOOL`) 남은 단계가 둘 이상이면 `action:work` 머리말에 `LEAD:` 한 줄이 실린다(`protocols/work.md` Step 5d-3). 기본은 켜짐이고 `SCV_LEAD=off` 로 끈다. 꺼졌거나 호스트 열쇠가 없으면 아무것도 달라지지 않는다.
@@ -22,7 +22,9 @@ All notable changes to SCV Core are documented here.
     - 같은 범위를 에이전트 둘이 끝 보고 없이 끝냈다.
     뒤의 둘은 매 턴 글이 그 범위와 까닭을 싣고, 세션을 여는 도구(`SCV_LEAD_SESSION_TOOL`)로 전용 세션을 열어 맡기라고 말한다(띄움 줄의 메모 `session`). 그 도구가 없는 호스트에서는 이 세션이 직접 한다.
   - 에이전트가 끝나면 그 마지막 말의 첫 줄이 끝남 줄의 메모가 된다(120자까지) — 왜 끝났는지가 장부에 남는다. 마지막 말이 없으면 지금처럼 `auto`.
-- 순수 함수(새로): `scv_lead_should_delegate`, `scv_lead_bundles`, `scv_lead_brief`, `scv_lead_ledger_row`, `scv_lead_ledger_state`, `scv_lead_turn_text`, `scv_lead_report_check`, `scv_lead_ask_route`, `scv_lead_irreversible_kind`, `scv_lead_permit_gate`, `scv_lead_permit_line`, `scv_lead_agent_field`, `scv_lead_recap`, `scv_lead_session_notice`, `scv_lead_change_kind`, `scv_lead_related`, `scv_lead_step_state`, `scv_lead_route`, `scv_lead_forward_text`, `scv_lead_grant_path`, `scv_lead_delete_covered`, `scv_lead_writes_grant`, `scv_lead_step_dedicated`, `scv_lead_minus`, `scv_lead_dedicated_header`, `scv_lead_dedicated`, `scv_lead_dedicated_text`, `scv_lead_screen_tool`, `scv_lead_screen_text`, `scv_lead_end_note` 와 이를 받치는 작은 함수들(`core/scripts/lib/lead.sh`). 그대로 쓴 것: `scv_switch`, `scv_ask_mode`, `scv_plan_steps`, `scv_tc_shell_segments`. 시험: `core/tests/test-lead.sh`(220줄).
+  - **같은 에이전트는 하나로 읽는다.** 뒤에서 도는 에이전트의 띄움 줄은 훅이 에이전트 도구가 돌려준 이름으로 적는다. 호스트가 스스로 지은 이름으로 한 줄을 더 적으면 장부에 같은 범위(계획 · 단계)의 띄움 줄이 둘이 되어 에이전트가 둘로 읽혔고, 끝 훅의 끝남 줄이 지은 이름에 붙지 못해 끝난 에이전트가 도는 것으로 남았다(실제 세션에서 봄). 이제 먼저 적힌 이름이 남고, 어느 이름으로 적은 전달 · 끝남 · 닫음 줄이든 그 에이전트에 붙는다. 단계가 다르거나 계획이 다르거나 한쪽이 전용 세션이면 묶지 않는다. 지휘 규칙에 "에이전트 하나에 이름 하나"를 적었다. 새 순수 함수 `scv_lead_one_name`.
+- **하던 계획에서 나온 계획을 멈추지 않고 적는다.** `plan-link.sh origin <새 계획> --from <하던 계획> --why "<한 줄>"` — 새 계획의 머리에 `came_from` 한 줄, 두 계획의 변경 이력에 한 줄씩이 생긴다. 하던 계획의 상태와 머리 칸은 그대로다(멈춤 `pause` 는 하던 계획을 세우고, 나눔 `split` 은 분기 폴더를 만든다 — 둘 다 아닌 "하던 일은 계속, 새 일은 따로"가 이것이다). 턴 끝 검사는 `came_from` 을 관계 기록으로 본다. 지휘 규칙(`protocols/work.md` Step 6b) · 계획 세우기 글 · 머리 칸 표에 적는 때를 넣었다. 새 순수 함수 `scv_plan_link_origin`, `scv_plan_note_offshoot`.
+- 순수 함수(새로): `scv_lead_should_delegate`, `scv_lead_bundles`, `scv_lead_brief`, `scv_lead_ledger_row`, `scv_lead_ledger_state`, `scv_lead_turn_text`, `scv_lead_report_check`, `scv_lead_ask_route`, `scv_lead_irreversible_kind`, `scv_lead_permit_gate`, `scv_lead_permit_line`, `scv_lead_agent_field`, `scv_lead_recap`, `scv_lead_session_notice`, `scv_lead_change_kind`, `scv_lead_related`, `scv_lead_step_state`, `scv_lead_route`, `scv_lead_forward_text`, `scv_lead_grant_path`, `scv_lead_delete_covered`, `scv_lead_writes_grant`, `scv_lead_step_dedicated`, `scv_lead_minus`, `scv_lead_dedicated_header`, `scv_lead_dedicated`, `scv_lead_dedicated_text`, `scv_lead_screen_tool`, `scv_lead_screen_text`, `scv_lead_end_note`, `scv_lead_one_name` 와 이를 받치는 작은 함수들(`core/scripts/lib/lead.sh`). 그대로 쓴 것: `scv_switch`, `scv_ask_mode`, `scv_plan_steps`, `scv_tc_shell_segments`. 시험: `core/tests/test-lead.sh`(321줄) · `core/tests/test-plan-link.sh`(나온 곳).
 
 ### 알아 둘 것
 - 새 호스트 열쇠 `SCV_LEAD_AGENT_TOOL`(읽기 · 검사 · 만들기 세 곳). 래퍼가 이 열쇠를 프로필에 적어야 지휘 방식이 켜진다 — 적지 않은 호스트는 지금과 같다.
