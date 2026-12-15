@@ -452,20 +452,19 @@ scv_lead_one_name() {
 # 예: $'worker\tA\tP\t4-6\t범위\t100\tshown\nwait\tA\tlook\tP\t4-6\nwait\tA\tpr\tP\t4-6' → $'도는 에이전트: A · 계획 P · 4-6단계(결과를 보여 줌)\n허가를 기다리는 일: A · 결과 확인(계획 P 4-6단계)\n허가를 기다리는 일: A · pr(계획 P 4-6단계)'
 # 예: $'closed\tP\t6' → ""
 scv_lead_who() {
-  local state="${1:-}" T=$'\t' tag a b c d e f out="" what
+  local state="${1:-}" T=$'\t' tag a b c d e f sep="" what
+  # 줄을 모아 두지 않고 나오는 대로 낸다 — 긴 글에 이어 붙이는 반복은 입력이 4배가 될 때 시간이 4배보다 훨씬 더 는다.
   while IFS="$T" read -r tag a b c d e f; do
     case "$tag" in
       worker)
-        [[ -n "$out" ]] && out="$out"$'\n'
-        out="${out}도는 에이전트: $a · 계획 $b · ${c}단계"
-        [[ "$f" == "shown" ]] && out="$out(결과를 보여 줌)" ;;
+        printf '%s%s' "$sep" "도는 에이전트: $a · 계획 $b · ${c}단계"; sep=$'\n'
+        [[ "$f" == "shown" ]] && printf '%s' "(결과를 보여 줌)" ;;
       wait)
         what="$b"; [[ "$b" == "look" ]] && what="결과 확인"
-        [[ -n "$out" ]] && out="$out"$'\n'
-        out="${out}허가를 기다리는 일: $a · $what(계획 $c ${d}단계)" ;;
+        printf '%s%s' "$sep" "허가를 기다리는 일: $a · $what(계획 $c ${d}단계)"; sep=$'\n' ;;
     esac
   done <<< "$state"
-  printf '%s' "$out"
+  return 0
 }
 
 # @pure
@@ -981,12 +980,11 @@ scv_lead_stop_time() {
 # 예: $'closed\tP\t6' "/x/lead.sh" → ""
 # 예: "" "" → ""
 scv_lead_recap() {
-  local state="${1:-}" tool="${2:-}" T=$'\t' who tag a b rest
-  [[ -n "$state" ]] || return 0
-  who="$(scv_lead_who "$state")"
-  [[ -n "$who" ]] || return 0
-  printf '%s' "[SCV 지휘] 비우기 전의 지휘 상태다(지휘 장부에서 읽음). 에이전트는 뒤에서 그대로 돈다 — 같은 단계를 다시 띄우지 않는다."
-  printf '\n%s' "$who"
+  local state="${1:-}" tool="${2:-}" T=$'\t' NL=$'\n' tag a b rest
+  # 도는 에이전트도 기다리는 일도 없으면 실을 것이 없다. 있으면 그 줄들을 바로 낸다(받아 두려고 셸을 하나 더 띄우지 않는다).
+  [[ "$NL$state" == *"${NL}worker$T"* || "$NL$state" == *"${NL}wait$T"* ]] || return 0
+  printf '%s\n' "[SCV 지휘] 비우기 전의 지휘 상태다(지휘 장부에서 읽음). 에이전트는 뒤에서 그대로 돈다 — 같은 단계를 다시 띄우지 않는다."
+  scv_lead_who "$state"
   while IFS="$T" read -r tag a b rest; do
     [[ "$tag" == "closed" ]] && printf '\n%s' "마지막 닫힌 단계: 계획 $a · ${b}단계"
   done <<< "$state"
@@ -1104,7 +1102,8 @@ scv_lead_dedicated() {
 # 예: $'P\t4\tmark' "" "/x/lead.sh" "s1" → $'[SCV 지휘 · 전용 세션] 아래 단계는 뒤에서 도는 에이전트에게 다시 맡기지 않는다 — 에이전트로는 끝나지 않는 일이다.\n- 계획 P · 4단계 — 단계 줄에 전용 세션 표시가 있다\n맡기는 길: 이 호스트에는 세션을 여는 도구가 없다 — 그 단계는 이 세션이 직접 한다.'
 # 예: "" "StartTool" "/x/lead.sh" "s1" → ""
 scv_lead_dedicated_text() {
-  local needs="${1:-}" stool="${2:-}" tool="${3:-}" session="${4:-}" T=$'\t' plan steps why line lines=""
+  local needs="${1:-}" stool="${2:-}" tool="${3:-}" session="${4:-}" T=$'\t' plan steps why line any=0
+  # 줄을 모아 두지 않고 나오는 대로 낸다(머리말은 첫 줄 앞에 한 번) — 긴 글에 이어 붙이는 반복을 피한다.
   while IFS="$T" read -r plan steps why; do
     [[ -n "$plan" && -n "$steps" ]] || continue
     case "$why" in
@@ -1113,12 +1112,15 @@ scv_lead_dedicated_text() {
       mark) line="단계 줄에 전용 세션 표시가 있다" ;;
       *) continue ;;
     esac
-    lines="$lines"$'\n'"- 계획 $plan · ${steps}단계 — $line"
+    if [[ "$any" == 0 ]]; then
+      any=1
+      printf '%s' "[SCV 지휘 · 전용 세션] 아래 단계는 뒤에서 도는 에이전트에게 다시 맡기지 않는다 — 에이전트로는 끝나지 않는 일이다."
+    fi
+    printf '\n%s' "- 계획 $plan · ${steps}단계 — $line"
   done <<< "$needs"
-  [[ -n "$lines" ]] || return 0
+  [[ "$any" == 1 ]] || return 0
   [[ -n "$session" ]] || session="세션번호"
-  printf '%s' "[SCV 지휘 · 전용 세션] 아래 단계는 뒤에서 도는 에이전트에게 다시 맡기지 않는다 — 에이전트로는 끝나지 않는 일이다."
-  printf '%s\n' "$lines"
+  printf '\n'
   if [[ -n "$stool" ]]; then
     printf '%s' "맡기는 길: $stool 도구로 전용 세션을 하나 열어 그 단계를 맡긴다(사람이 세션을 열라고 말한 적이 없으면 제안으로 띄운다). 연 뒤 bash \"$tool\" row launch --session \"$session\" --agent 세션이름 --plan 계획 --steps 단계 --note session 을 실행한다 — SCV 창에 전용 세션 상자가 보인다. 그 세션의 끝 알림이 오면 에이전트의 끝 보고와 같이 다루고, 끝내지 못했으면 row end --agent 세션이름 --note \"까닭\" 을 적는다."
   else
