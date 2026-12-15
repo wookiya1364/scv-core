@@ -10,6 +10,8 @@
 #   lead.sh route <계획 폴더> --session <S> --kind <add|change|delete> [--step <번호>] [--files "<지울 파일들>"] --note "<받은 말>"
 #                                                      일하는 중에 온 추가 · 변경 · 삭제를 연관 일꾼 하나에게 넘긴다 — 전달 줄(삭제면 지울 허가도)을
 #                                                      적고 ROUTE: · SAY: · NEXT: 줄을 낸 뒤 바로 끝난다(일꾼을 기다리지 않는다)
+#   lead.sh forward-done --session <S> --agent <A> [--kind <add|change|delete>]
+#                                                      일꾼이 넘겨받은 일을 마쳤다 — 그 일꾼의 열린 전달이 있으면 끝 줄(finish)을 한 번 적는다(없으면 종료 코드 3)
 #   lead.sh gate-cmd --session <S> --agent <A> [--transcript <T>] [--cwd <일꾼의 폴더>] --command <명령>
 #                                                      일꾼의 되돌릴 수 없는 명령 — 허가가 없으면 막는 까닭을 낸다(지우기는 받은 지울 허가로도 지나간다)
 #   lead.sh scope --session <S> --agent <A>            도는 일꾼의 범위(쓰기 판정이 읽는다)
@@ -30,7 +32,7 @@ CMD="${1:-}"
 [[ $# -gt 0 ]] && shift
 # 장부가 없으면 읽을 것이 없다 — 매 턴 도는 길이므로 아무것도 불러오기 전에 끝낸다.
 case "$CMD" in
-  turn|gate-cmd|scope|recap|state) [[ -s "$LEDGER" && ! -L "$LEDGER" ]] || exit 0 ;;
+  turn|gate-cmd|scope|recap|state|forward-done) [[ -s "$LEDGER" && ! -L "$LEDGER" ]] || exit 0 ;;
 esac
 
 # shellcheck source=lib/settings.sh
@@ -252,7 +254,8 @@ case "$CMD" in
           done
         fi
         printf 'ROUTE: %s | agent: %s | plan: %s | steps: %s\n' "$way" "$agent" "$slug" "${steps:--}"
-        printf 'SAY: %s\n' "$(scv_lead_forward_text "$kind" "$NOTE" "$granted" "$STEP")"
+        jabs="$JOURNAL"; [[ "$jabs" == /* ]] || jabs="$(pwd -P)/$JOURNAL"
+        printf 'SAY: %s\n' "$(scv_lead_forward_text "$kind" "$NOTE" "$granted" "$STEP" "$SCRIPT_DIR/lead.sh" "$jabs" "$SESSION" "$agent")"
         [[ -z "$skipped" ]] || printf 'SKIPPED: %s\n' "지울 허가로 적지 않은 경로: $skipped — 별표 같은 무늬 · 변수 · 프로젝트 밖 경로는 허가가 되지 않는다."
         printf 'NEXT: %s\n' "SAY 글을 일꾼 $agent 에게만 그대로 전달하고 바로 돌아온다 — 다른 일꾼에게는 보내지 않고, 끝나기를 기다리지 않는다."
         ;;
@@ -265,6 +268,29 @@ case "$CMD" in
         printf 'NEXT: %s\n' "이 계획에 도는 일꾼이 없다 — 새 일꾼을 뒤에서 띄우고 row launch 로 적은 뒤, 같은 route 명령을 한 번 더 실행해 나온 SAY 글을 전달한다. 끝나기를 기다리지 않는다."
         ;;
     esac
+    ;;
+  forward-done)
+    # 끝 줄은 열린 전달이 있을 때만 적힌다. 전달은 지휘 방식이 켜져 있을 때만 생기므로 스위치를 다시 읽지 않는다 —
+    # 일꾼의 셸에는 호스트 프로필이 없을 수 있고, 그때 조용히 끝나면 창의 그 줄이 끝나지 않는다. 끝 줄은 허가가 아니다(표시만 한다).
+    [[ -n "$SESSION" && -n "$AGENT" ]] || exit 0
+    want=""
+    if [[ -n "$KIND" ]]; then
+      want="$(scv_lead_change_kind "$KIND")"
+      if [[ -z "$want" ]]; then
+        printf '%s\n' "끝 줄을 적지 않음 — 갈래(--kind)는 add(추가) · change(변경) · delete(삭제) 중 하나여야 한다."
+        exit 3
+      fi
+    fi
+    rows="$(lead_my_rows)"
+    kind="$(scv_lead_forward_done "$rows" "$AGENT" "$want")"
+    if [[ -z "$kind" ]]; then
+      printf '%s\n' "끝 줄을 적지 않음 — 일꾼 $AGENT 에게 넘긴 일 가운데 아직 열린 것이 없다(이미 적혔거나 갈래가 다르다)."
+      exit 3
+    fi
+    state="$(scv_lead_ledger_state "$rows")"
+    lead_append "$(scv_lead_ledger_row finish "$(lead_now)" "$SESSION" "$AGENT" \
+      "$(scv_lead_agent_field "$state" "$AGENT" plan)" "$(scv_lead_agent_field "$state" "$AGENT" steps)" "$kind" "" "")"
+    printf 'DONE: %s | agent: %s\n' "$kind" "$AGENT"
     ;;
   report-check)
     lead_on || exit 0

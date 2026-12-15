@@ -1,6 +1,16 @@
 # 판정/lead — 입력을 보고 예/아니오나 판정 이름 하나를 낸다
 
-> 생성물 — 원본은 각 함수 위 주석(역할 · 종류 · 예). 5개.
+> 생성물 — 원본은 각 함수 위 주석(역할 · 종류 · 예). 6개.
+
+### scv_lead_forward_done
+- 역할: 일꾼이 넘겨받은 일 가운데 아직 끝 줄이 없는 것을 고른다 — 갈래를 주면 그 갈래의 열린 전달이 있을 때만 그 갈래를, 주지 않으면 가장 먼저 넘겨받은 열린 전달의 갈래를 낸다. 없으면 아무것도 내지 않는다(끝 줄을 두 번 적지 않게 한다)
+- 위치: scripts/lib/lead.sh · @pure · sh
+- 예: `$'forward\t1\ts1\tA\tP\t1-3\tdelete\t-\t지워' A delete → "delete"`
+- 예: `$'forward\t1\ts1\tA\tP\t1-3\tdelete\t-\t지워\nfinish\t2\ts1\tA\tP\t1-3\tdelete\t-\t-' A delete → ""`
+- 예: `$'forward\t1\ts1\tA\tP\t1-3\tadd\t-\tx\nforward\t2\ts1\tA\tP\t1-3\tchange\t-\ty' A "" → "add"`
+- 예: `$'forward\t1\ts1\tA\tP\t1-3\tadd\t-\tx' A delete → ""`
+- 예: `$'forward\t1\ts1\tA\tP\t1-3\tadd\t-\tx' B add → ""`
+- 예: `"" A add → ""`
 
 ### scv_lead_irreversible_kind
 - 역할: 셸 명령이 되돌릴 수 없는 일인지 본다 — 릴리스(release) · PR(pr) · 푸시(push) · 지우기(delete) 중 가장 무거운 것 하나, 아니면 빈 글. 따옴표 안의 글과 임시 폴더만 지우는 명령은 세지 않는다

@@ -44,4 +44,5 @@
 - 예: `"띄움" → "launch"`
 - 예: `"끝 보고" → "report"`
 - 예: `forward → "forward"`
+- 예: `"넘긴 일 끝" → "finish"`
 - 예: `whatever → ""`

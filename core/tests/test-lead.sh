@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # test-lead.sh — 지휘 세션: 이 세션은 말을 받아 보내고, 계획의 단계는 뒤에서 도는 일꾼(서브에이전트)이 한다.
-# 계획 20261215-wookiya1364-lead-session-routes-work 의 T1–T16 과 T21–T25(일하는 중에 온 추가 · 변경 · 삭제).
+# 계획 20261215-wookiya1364-lead-session-routes-work 의 T1–T16 과 T21–T25(일하는 중에 온 추가 · 변경 · 삭제), T28–T29(넘긴 일의 끝 줄).
 #   순수부 core/scripts/lib/lead.sh · 입구 core/scripts/lead.sh · 매 턴 훅 · 쓰기 판정 · 셸 판정 · 세션 시작 훅 · work 도우미.
 # 실제 앱에서 보는 T17–T20 은 여기서 돌리지 않는다.
 set -uo pipefail
@@ -592,6 +592,65 @@ grep -qF "그 파일만 rm 으로" <<<"$BA" && c=$((c + 1)) || echo "      (6) �
 eq "T25 여섯 낱말이 모두 있다" 6 "$c"
 eq "T25 매 턴 글의 갈래는 3줄" 3 "$(grep -c '^- ' <<<"$TX")"
 eq "T25 일꾼의 글은 두 묻기 모드에 모두 새 규칙이 있다" 2 "$(printf '%s\n%s\n' "$BA" "$BE" | grep -c "SCV 지휘 · 추가")"
+
+# ---------- T28. 넘긴 일의 끝 줄 — 열린 전달이 있을 때 한 번만 ----------
+FR="forward${T}1${T}s1${T}A${T}P${T}1-3${T}delete${T}-${T}지워"
+eq "T28 열린 삭제 전달 → delete" delete "$(scv_lead_forward_done "$FR" A delete 2>/dev/null)"
+eq "T28 끝 줄이 있으면 열린 것이 없다" "" "$(scv_lead_forward_done "$FR"$'\n'"finish${T}2${T}s1${T}A${T}P${T}1-3${T}delete${T}-${T}-" A delete 2>/dev/null)"
+eq "T28 갈래를 주지 않으면 가장 먼저 넘긴 것" add "$(scv_lead_forward_done "forward${T}1${T}s1${T}A${T}P${T}1-3${T}add${T}-${T}x"$'\n'"forward${T}2${T}s1${T}A${T}P${T}1-3${T}change${T}-${T}y" A "" 2>/dev/null)"
+eq "T28 갈래가 다르면 열린 것이 없다" "" "$(scv_lead_forward_done "$FR" A add 2>/dev/null)"
+eq "T28 다른 일꾼의 전달은 세지 않는다" "" "$(scv_lead_forward_done "$FR" B delete 2>/dev/null)"
+eq "T28 같은 갈래 둘 가운데 하나만 끝나면 하나가 남는다" change "$(scv_lead_forward_done "forward${T}1${T}s1${T}A${T}P${T}1-3${T}change${T}-${T}x"$'\n'"forward${T}2${T}s1${T}A${T}P${T}1-3${T}change${T}-${T}y"$'\n'"finish${T}3${T}s1${T}A${T}P${T}1-3${T}change${T}-${T}-" A change 2>/dev/null)"
+eq "T28 끝 줄의 종류 이름" finish "$(scv_lead_kind "넘긴 일 끝" 2>/dev/null)"
+R="$(new_repo t28)"
+mkdir -p "$R/notes"; printf 'c\n' > "$R/notes/c.txt"
+lead "$R" row launch --session s1 --agent A --plan 20261215-demo-lead --steps 1-3 --scope "계획 하나의 1-3단계" >/dev/null
+lead "$R" row launch --session s1 --agent B --plan 20261215-demo-two --steps 1-3 --scope "계획 둘의 1-3단계" >/dev/null
+fins() { ledger "$R" | grep -c "^finish${T}"; }
+O="$(lead "$R" forward-done --session s1 --agent A --kind delete)"; rc=$?
+eq "T28 넘긴 일이 없으면 종료 코드 3" 3 "$rc"
+has "T28 넘긴 일이 없으면 까닭을 말한다" "끝 줄을 적지 않음" "$O"
+eq "T28 넘긴 일이 없으면 끝 줄 0개" 0 "$(fins)"
+SAYD="$(lead "$R" route "$PD1" --session s1 --kind delete --step 2 --files notes/c.txt --note "메모 c 를 지워" | sed -n 's/^SAY: //p')"
+O="$(lead "$R" forward-done --session s1 --agent B --kind delete)"; rc=$?
+eq "T28 다른 일꾼 B 는 끝 줄을 적지 못한다(종료 코드 3)" 3 "$rc"
+O="$(lead "$R" forward-done --session s1 --agent A --kind delete)"; rc=$?
+eq "T28 열린 삭제 전달 → 종료 코드 0" 0 "$rc"
+has "T28 적었다는 줄" "DONE: delete | agent: A" "$O"
+eq "T28 끝 줄 1개 — 일꾼 · 계획 · 묶음 · 갈래가 적힌다" 1 "$(ledger "$R" | grep -c "^finish${T}[0-9]*${T}s1${T}A${T}20261215-demo-lead${T}1-3${T}delete${T}-${T}-$")"
+O="$(lead "$R" forward-done --session s1 --agent A --kind delete)"; rc=$?
+eq "T28 같은 일을 한 번 더 → 종료 코드 3" 3 "$rc"
+eq "T28 한 번 더 해도 끝 줄은 1개" 1 "$(fins)"
+lead "$R" route "$PD1" --session s1 --kind add --step 2 --note "메모 d 도 만들어" >/dev/null
+O="$(lead "$R" forward-done --session s1 --agent A --kind change)"; rc=$?
+eq "T28 갈래가 다르면 종료 코드 3" 3 "$rc"
+O="$(lead "$R" forward-done --session s1 --agent A --kind rename)"; rc=$?
+eq "T28 모르는 갈래는 종료 코드 3" 3 "$rc"
+eq "T28 거절된 뒤에도 끝 줄은 1개" 1 "$(fins)"
+O="$(cd "$R" && SCV_HOST_PROFILE="$WORK/nokey.env" bash "$LEAD" forward-done --session s1 --agent A 2>/dev/null)"; rc=$?
+eq "T28 갈래 없이 · 호스트 글에 열쇠가 없는 셸에서도 열린 추가를 끝낸다" "0 2" "$rc $(fins)"
+eq "T28 끝 줄 뒤에도 일꾼 둘은 도는 중이다" 2 "$(lead "$R" state --session s1 | grep -c "^worker${T}.*${T}running$")"
+
+# ---------- T29. 넘기는 글의 끝 명령 · 일꾼 글의 규칙 · 끝 명령은 막히지 않는다 ----------
+has "T29 넘기는 글에 끝 명령이 있다" "forward-done --session s1 --agent A --kind delete" "$SAYD"
+has "T29 끝 명령은 기록 폴더를 절대 경로로 싣는다" "/t28/scv/journal\" bash \"$LEAD\" forward-done" "$SAYD"
+eq "T29 끝 명령은 넘기는 글의 맨 끝에 한 번" 1 "$(grep -o "forward-done" <<<"$SAYD" | grep -c .)"
+hasnt "T29 경로 · 세션 · 일꾼을 주지 않으면 끝 명령을 붙이지 않는다" "forward-done" "$(scv_lead_forward_text add "$W" "" 2 2>/dev/null)"
+eq "T29 일꾼의 글은 두 묻기 모드에 모두 끝 명령 규칙이 있다" 2 "$(printf '%s\n%s\n' "$BA" "$BE" | grep -c "끝 명령을 그대로 한 번 실행한다")"
+R="$(new_repo t29)"
+mkdir -p "$R/notes" "$WORK/elsewhere"; printf 'c\n' > "$R/notes/c.txt"
+lead "$R" row launch --session s1 --agent A --plan 20261215-demo-lead --steps 1-3 --scope "계획 하나의 1-3단계" >/dev/null
+SAYD="$(lead "$R" route "$PD1" --session s1 --kind delete --step 2 --files notes/c.txt --note "메모 c 를 지워" | sed -n 's/^SAY: //p')"
+ENDCMD="${SAYD##*끝 명령을 한 번 실행한다: }"
+O="$(lead "$R" gate-cmd --session s1 --agent A --cwd "$R" --command "$ENDCMD")"
+eq "T29 끝 명령은 일꾼의 명령 판정에 막히지 않는다" "" "$O"
+O="$(gate_bash "$R" s1 "$ENDCMD" A)"
+! denied "$O" && ok "T29 셸 판정 훅 — 끝 명령은 통과" || bad "T29 셸 판정 훅 — 끝 명령이 거절됨: [$O]"
+eq "T29 판정만으로는 끝 줄이 적히지 않는다" 0 "$(ledger "$R" | grep -c "^finish${T}")"
+O="$(cd "$WORK/elsewhere" && bash -c "$ENDCMD" 2>/dev/null)"; rc=$?
+eq "T29 넘기는 글의 끝 명령을 다른 폴더에서 그대로 실행 → 종료 코드 0" 0 "$rc"
+eq "T29 그 실행으로 이 저장소의 기록에 끝 줄 1개" 1 "$(ledger "$R" | grep -c "^finish${T}[0-9]*${T}s1${T}A${T}.*${T}delete${T}")"
+eq "T29 지울 허가는 끝 줄과 따로다(남은 허가 1개)" 1 "$(lead "$R" state --session s1 | grep -c "^grant${T}")"
 
 echo
 echo "PASS $pass · FAIL $failc"

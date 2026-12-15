@@ -157,7 +157,7 @@ scv_lead_plan_section() {
 # @pure
 # 역할: 일꾼에게 줄 글을 만든다 — 계획의 지킬 것 · 끝 조건 · 맡은 묶음의 단계 줄에, 단계 신호는 review 까지 · 단계마다 증거 · 사람에게 묻지 않기 · 되돌릴 수 없는 일 앞에서 멈추기 · 물음이 생겼을 때 할 일(묻기 모드대로)을 붙인다
 # 종류: 조립/lead
-# 예: "- g" "- x" $'1\t\ta\n2\t\tb' "2" ends "p" "" → $'계획 p 의 2단계를 맡는다. 아래가 계약이다.\n\n[지킬 것]\n- g\n\n[끝 조건]\n- x\n\n[맡은 단계]\n2. b\n\n[일하는 규칙]\n- 맡은 단계만 한다. 다른 단계와 범위 밖 파일은 건드리지 않는다.\n- 단계마다 사람이 볼 수 있는 증거(그림 · 영상 · 페이지)를 계획 폴더의 evidence/ 에 남긴다. 소스 파일은 증거가 아니다.\n- 단계 신호는 review 까지만 보낸다. done 은 지휘 세션이 증거를 연 뒤에 보낸다.\n- 사람에게 묻지 않는다. 선택 창도 띄우지 않는다.\n- 되돌릴 수 없는 일(PR · 푸시 · 릴리스 · 지우기) 앞에서는 하지 말고 멈추고 보고한다 — 허가는 지휘 세션이 사람에게 받는다.\n- [SCV 지휘 · 추가] 로 시작하는 말을 받으면: 하던 단계를 마친 뒤 이어서 한다.\n- [SCV 지휘 · 변경] · [SCV 지휘 · 삭제] 로 시작하는 말을 받으면: 하던 일을 내려놓고 그것부터 한 뒤 하던 일로 돌아간다. 삭제의 말에 적힌 파일은 지울 허가를 받은 것이다 — 그 파일만 rm 으로 하나씩 지운다(다른 파일 · 다른 지우기는 멈추고 보고한다).\n- 결정할 물음이 생기면 추천 보기로 계속하고 끝 보고에 적는다(무엇을 왜 골랐는지).\n- 끝 보고에는 한 일 · 단계별 증거 파일 · 확인 못 한 것을 적는다.'
+# 예: "- g" "- x" $'1\t\ta\n2\t\tb' "2" ends "p" "" → $'계획 p 의 2단계를 맡는다. 아래가 계약이다.\n\n[지킬 것]\n- g\n\n[끝 조건]\n- x\n\n[맡은 단계]\n2. b\n\n[일하는 규칙]\n- 맡은 단계만 한다. 다른 단계와 범위 밖 파일은 건드리지 않는다.\n- 단계마다 사람이 볼 수 있는 증거(그림 · 영상 · 페이지)를 계획 폴더의 evidence/ 에 남긴다. 소스 파일은 증거가 아니다.\n- 단계 신호는 review 까지만 보낸다. done 은 지휘 세션이 증거를 연 뒤에 보낸다.\n- 사람에게 묻지 않는다. 선택 창도 띄우지 않는다.\n- 되돌릴 수 없는 일(PR · 푸시 · 릴리스 · 지우기) 앞에서는 하지 말고 멈추고 보고한다 — 허가는 지휘 세션이 사람에게 받는다.\n- [SCV 지휘 · 추가] 로 시작하는 말을 받으면: 하던 단계를 마친 뒤 이어서 한다.\n- [SCV 지휘 · 변경] · [SCV 지휘 · 삭제] 로 시작하는 말을 받으면: 하던 일을 내려놓고 그것부터 한 뒤 하던 일로 돌아간다. 삭제의 말에 적힌 파일은 지울 허가를 받은 것이다 — 그 파일만 rm 으로 하나씩 지운다(다른 파일 · 다른 지우기는 멈추고 보고한다).\n- [SCV 지휘 · …] 로 받은 일을 마치면 받은 글의 끝에 적힌 끝 명령을 그대로 한 번 실행한다 — 그 일이 끝났음을 지휘 기록에 적는 명령이다.\n- 결정할 물음이 생기면 추천 보기로 계속하고 끝 보고에 적는다(무엇을 왜 골랐는지).\n- 끝 보고에는 한 일 · 단계별 증거 파일 · 확인 못 한 것을 적는다.'
 # 예: "" "" "" "" all "p" "" → ""
 scv_lead_brief() {
   local guard="${1:-}" exitc="${2:-}" rows="${3:-}" bundle="${4:-}" mode="${5:-}" slug="${6:-}" tool="${7:-}"
@@ -190,6 +190,7 @@ scv_lead_brief() {
   printf '%s\n' "- 되돌릴 수 없는 일(PR · 푸시 · 릴리스 · 지우기) 앞에서는 하지 말고 멈추고 보고한다 — 허가는 지휘 세션이 사람에게 받는다."
   printf '%s\n' "- [SCV 지휘 · 추가] 로 시작하는 말을 받으면: 하던 단계를 마친 뒤 이어서 한다."
   printf '%s\n' "- [SCV 지휘 · 변경] · [SCV 지휘 · 삭제] 로 시작하는 말을 받으면: 하던 일을 내려놓고 그것부터 한 뒤 하던 일로 돌아간다. 삭제의 말에 적힌 파일은 지울 허가를 받은 것이다 — 그 파일만 rm 으로 하나씩 지운다(다른 파일 · 다른 지우기는 멈추고 보고한다)."
+  printf '%s\n' "- [SCV 지휘 · …] 로 받은 일을 마치면 받은 글의 끝에 적힌 끝 명령을 그대로 한 번 실행한다 — 그 일이 끝났음을 지휘 기록에 적는 명령이다."
   printf '%s\n' "$ask"
   printf '%s' "- 끝 보고에는 한 일 · 단계별 증거 파일 · 확인 못 한 것을 적는다."
 }
@@ -200,6 +201,7 @@ scv_lead_brief() {
 # 예: "띄움" → "launch"
 # 예: "끝 보고" → "report"
 # 예: forward → "forward"
+# 예: "넘긴 일 끝" → "finish"
 # 예: whatever → ""
 scv_lead_kind() {
   case "${1:-}" in
@@ -212,6 +214,7 @@ scv_lead_kind() {
     refuse|"거절") printf 'refuse' ;;
     close|"닫음") printf 'close' ;;
     grant|"지울 허가") printf 'grant' ;;
+    finish|"넘긴 일 끝") printf 'finish' ;;
     use|adopt) printf '%s' "$1" ;;
   esac
   return 0
@@ -634,20 +637,58 @@ scv_lead_route() {
 # 예: change "색을 파랑으로" "" "" → "[SCV 지휘 · 변경] 하던 일을 내려놓고 이것부터 한다. 끝나면 하던 일로 돌아간다: 색을 파랑으로"
 # 예: delete "메모 기능 삭제" "notes/c.txt" 3 → "[SCV 지휘 · 삭제] 하던 일을 내려놓고 이것부터 지운다(계획의 3단계). 이 요청이 곧 허가다 — 지울 파일: notes/c.txt (이 파일만, rm 으로 하나씩 지운다). 끝나면 하던 일로 돌아간다: 메모 기능 삭제"
 # 예: delete "메모 기능 삭제" "" "" → "[SCV 지휘 · 삭제] 하던 일을 내려놓고 이것부터 한다. 지울 파일이 정해지지 않았다 — 지우기 앞에서 멈추고 보고한다. 끝나면 하던 일로 돌아간다: 메모 기능 삭제"
+# 예: add "색을 파랑으로" "" "" /p/lead.sh /r/scv/journal s1 A → '[SCV 지휘 · 추가] 하던 단계를 마친 뒤 이어서 한다: 색을 파랑으로 — 이 일을 마치면 이 끝 명령을 한 번 실행한다: SCV_JOURNAL_DIR="/r/scv/journal" bash "/p/lead.sh" forward-done --session s1 --agent A --kind add'
 # 예: rename "x" "" "" → ""
 scv_lead_forward_text() {
-  local kind="${1:-}" words="${2:-}" files="${3:-}" step="${4:-}" at=""
+  local kind="${1:-}" words="${2:-}" files="${3:-}" step="${4:-}" at="" out=""
+  local script="${5:-}" journal="${6:-}" session="${7:-}" agent="${8:-}"
   [[ "$step" =~ ^[0-9]+$ ]] && at="(계획의 ${step}단계)"
   case "$kind" in
-    add) printf '%s' "[SCV 지휘 · 추가] 하던 단계를 마친 뒤 이어서 한다$at: $words" ;;
-    change) printf '%s' "[SCV 지휘 · 변경] 하던 일을 내려놓고 이것부터 한다$at. 끝나면 하던 일로 돌아간다: $words" ;;
+    add) out="[SCV 지휘 · 추가] 하던 단계를 마친 뒤 이어서 한다$at: $words" ;;
+    change) out="[SCV 지휘 · 변경] 하던 일을 내려놓고 이것부터 한다$at. 끝나면 하던 일로 돌아간다: $words" ;;
     delete)
       if [[ -n "$files" ]]; then
-        printf '%s' "[SCV 지휘 · 삭제] 하던 일을 내려놓고 이것부터 지운다$at. 이 요청이 곧 허가다 — 지울 파일: $files (이 파일만, rm 으로 하나씩 지운다). 끝나면 하던 일로 돌아간다: $words"
+        out="[SCV 지휘 · 삭제] 하던 일을 내려놓고 이것부터 지운다$at. 이 요청이 곧 허가다 — 지울 파일: $files (이 파일만, rm 으로 하나씩 지운다). 끝나면 하던 일로 돌아간다: $words"
       else
-        printf '%s' "[SCV 지휘 · 삭제] 하던 일을 내려놓고 이것부터 한다$at. 지울 파일이 정해지지 않았다 — 지우기 앞에서 멈추고 보고한다. 끝나면 하던 일로 돌아간다: $words"
+        out="[SCV 지휘 · 삭제] 하던 일을 내려놓고 이것부터 한다$at. 지울 파일이 정해지지 않았다 — 지우기 앞에서 멈추고 보고한다. 끝나면 하던 일로 돌아간다: $words"
       fi ;;
+    *) return 0 ;;
   esac
+  if [[ -n "$script" && -n "$journal" && -n "$session" && -n "$agent" ]]; then
+    out="$out — 이 일을 마치면 이 끝 명령을 한 번 실행한다: SCV_JOURNAL_DIR=\"$journal\" bash \"$script\" forward-done --session $session --agent $agent --kind $kind"
+  fi
+  printf '%s' "$out"
+  return 0
+}
+
+# @pure
+# 역할: 일꾼이 넘겨받은 일 가운데 아직 끝 줄이 없는 것을 고른다 — 갈래를 주면 그 갈래의 열린 전달이 있을 때만 그 갈래를, 주지 않으면 가장 먼저 넘겨받은 열린 전달의 갈래를 낸다. 없으면 아무것도 내지 않는다(끝 줄을 두 번 적지 않게 한다)
+# 종류: 판정/lead
+# 예: $'forward\t1\ts1\tA\tP\t1-3\tdelete\t-\t지워' A delete → "delete"
+# 예: $'forward\t1\ts1\tA\tP\t1-3\tdelete\t-\t지워\nfinish\t2\ts1\tA\tP\t1-3\tdelete\t-\t-' A delete → ""
+# 예: $'forward\t1\ts1\tA\tP\t1-3\tadd\t-\tx\nforward\t2\ts1\tA\tP\t1-3\tchange\t-\ty' A "" → "add"
+# 예: $'forward\t1\ts1\tA\tP\t1-3\tadd\t-\tx' A delete → ""
+# 예: $'forward\t1\ts1\tA\tP\t1-3\tadd\t-\tx' B add → ""
+# 예: "" A add → ""
+scv_lead_forward_done() {
+  local rows="${1:-}" agent="${2:-}" want="${3:-}" T=$'\t'
+  local kind time session who plan steps what rest i k n=0 hit
+  local -a open=()
+  [[ -n "$agent" ]] || return 0
+  while IFS="$T" read -r kind time session who plan steps what rest; do
+    [[ "$who" == "$agent" ]] || continue
+    case "$kind" in
+      forward) open[n]="$what"; n=$((n + 1)) ;;
+      finish)
+        hit=-1
+        for ((i = 0; i < n; i++)); do [[ "${open[i]}" == "$what" ]] && { hit=$i; break; }; done
+        [[ "$hit" -ge 0 ]] || continue
+        k=0; for ((i = 0; i < n; i++)); do [[ "$i" -eq "$hit" ]] || { open[k]="${open[i]}"; k=$((k + 1)); }; done; n=$k ;;
+    esac
+  done <<< "$rows"
+  for ((i = 0; i < n; i++)); do
+    if [[ -z "$want" || "${open[i]}" == "$want" ]]; then printf '%s' "${open[i]}"; return 0; fi
+  done
   return 0
 }
 
