@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # test-lead.sh — 지휘 세션: 이 세션은 말을 받아 보내고, 계획의 단계는 뒤에서 도는 일꾼(서브에이전트)이 한다.
-# 계획 20261215-wookiya1364-lead-session-routes-work 의 T1–T16.
+# 계획 20261215-wookiya1364-lead-session-routes-work 의 T1–T16 과 T21–T25(일하는 중에 온 추가 · 변경 · 삭제).
 #   순수부 core/scripts/lib/lead.sh · 입구 core/scripts/lead.sh · 매 턴 훅 · 쓰기 판정 · 셸 판정 · 세션 시작 훅 · work 도우미.
 # 실제 앱에서 보는 T17–T20 은 여기서 돌리지 않는다.
 set -uo pipefail
@@ -450,6 +450,148 @@ if [[ -f "$VH" && -f "$MZ" && -f "$FXE" ]]; then
 else
   echo "  · (래퍼 도구가 이 나무에 없음 — 검사 · 만들기 생략)"
 fi
+
+# ---------- T21. 일하는 중에 온 추가 · 변경 · 삭제를 어디로 보내는가 ----------
+miss=0; n=0
+for k in add change delete; do for m in own plan ""; do for s in done todo ""; do
+  if [[ "$m" == own ]]; then want=first; [[ "$k" == add ]] && want=after
+  elif [[ "$s" == todo ]]; then want=plan
+  elif [[ "$m" == plan ]]; then want=first; [[ "$k" == add ]] && want=after
+  else want=launch; fi
+  got="$(scv_lead_route "$k" "$m" "$s" 2>/dev/null)"; n=$((n + 1))
+  [[ "$got" == "$want" ]] || { miss=$((miss + 1)); echo "      갈래[$k] 연관[$m] 단계[$s] → [$got] (기대 $want)"; }
+done; done; done
+eq "T21 27개 조합이 표와 같다 (${n}개)" 0 "$miss"
+c=0
+for pair in "추가=add" "add=add" "변경=change" "change=change" "삭제=delete" "delete=delete"; do
+  [[ "$(scv_lead_change_kind "${pair%%=*}" 2>/dev/null)" == "${pair#*=}" ]] && c=$((c + 1)) || echo "      낱말 ${pair%%=*}"
+done
+eq "T21 여섯 낱말이 갈래 이름이 된다" 6 "$c"
+eq "T21 모르는 낱말은 빈 글" "" "$(scv_lead_change_kind rename 2>/dev/null)"
+eq "T21 모르는 갈래는 보내지 않는다" "" "$(scv_lead_route rename own todo 2>/dev/null)"
+ST2="worker${T}A${T}P${T}1-3${T}범위${T}1${T}running"$'\n'"worker${T}B${T}Q${T}1-3${T}범위${T}2${T}running"
+eq "T21 그 단계를 맡은 일꾼을 고른다" "A${T}own" "$(scv_lead_related "$ST2" P 2 2>/dev/null)"
+eq "T21 맡은 일꾼이 없으면 같은 계획의 일꾼" "A${T}plan" "$(scv_lead_related "$ST2" P 5 2>/dev/null)"
+eq "T21 다른 계획의 일꾼은 고르지 않는다" "" "$(scv_lead_related "$ST2" R 2 2>/dev/null)"
+eq "T21 끝 표시가 있는 단계는 끝남" done "$(scv_lead_step_state $'1\tdone\tA\n2\t\tB' "" P 1 2>/dev/null)"
+eq "T21 닫힌 묶음 안의 단계는 끝남" done "$(scv_lead_step_state $'1\t\tA\n2\t\tB' "closed${T}P${T}3" P 2 2>/dev/null)"
+eq "T21 표시가 없는 단계는 아직" todo "$(scv_lead_step_state $'1\t\tA\n2\t\tB' "" P 2 2>/dev/null)"
+eq "T21 계획에 없는 단계는 모름" "" "$(scv_lead_step_state $'1\t\tA' "" P 9 2>/dev/null)"
+
+# ---------- T22. 연관 일꾼 하나만 받고, 이 세션은 바로 돌아온다 ----------
+R="$(new_repo t22)"
+mkdir -p "$R/scv/promote/20261215-demo-two"; printf '%s\n' "$PLAN_TEXT" > "$R/scv/promote/20261215-demo-two/PLAN.md"
+PD1=scv/promote/20261215-demo-lead; PD2=scv/promote/20261215-demo-two
+lead "$R" row launch --session s1 --agent A --plan 20261215-demo-lead --steps 1-3 --scope "계획 하나의 1-3단계" >/dev/null
+lead "$R" row launch --session s1 --agent B --plan 20261215-demo-two --steps 1-3 --scope "계획 둘의 1-3단계" >/dev/null
+codes=0
+O1="$(lead "$R" route "$PD1" --session s1 --kind change --step 2 --note "색을 파랑으로")"; codes=$((codes + $?))
+eq "T22 첫 말 뒤 — 다른 일꾼 B 는 아무 말도 받지 않았다" 0 "$(ledger "$R" | grep -c "^forward${T}[0-9]*${T}s1${T}B${T}")"
+O2="$(lead "$R" route "$PD1" --session s1 --kind 추가 --step 2 --note "제목도 굵게")"; codes=$((codes + $?))
+O3="$(lead "$R" route "$PD2" --session s1 --kind delete --step 1 --files notes/c.txt --note "메모 c 를 지워")"; codes=$((codes + $?))
+eq "T22 넘기는 명령 세 번의 종료 코드 합" 0 "$codes"
+eq "T22 일꾼 A 의 전달 줄 2개" 2 "$(ledger "$R" | grep -c "^forward${T}[0-9]*${T}s1${T}A${T}")"
+eq "T22 일꾼 B 의 전달 줄 1개" 1 "$(ledger "$R" | grep -c "^forward${T}[0-9]*${T}s1${T}B${T}")"
+has "T22 변경은 맡은 일꾼 A 에게, 먼저" "ROUTE: first | agent: A" "$O1"
+has "T22 추가는 맡은 일꾼 A 에게, 하던 뒤" "ROUTE: after | agent: A" "$O2"
+has "T22 다른 계획의 삭제는 일꾼 B 에게, 먼저" "ROUTE: first | agent: B" "$O3"
+c=0
+for o in "$O1" "$O2" "$O3"; do grep -q '^SAY: ' <<<"$o" && grep -q '^NEXT: ' <<<"$o" && c=$((c + 1)); done
+eq "T22 세 번 모두 전달할 글과 다음 할 일이 나온다" 3 "$c"
+has "T22 전달 줄에 갈래가 적힌다" "${T}change${T}-${T}색을 파랑으로" "$(ledger "$R")"
+eq "T22 지울 허가 줄은 일꾼 B 에게 1개" 1 "$(ledger "$R" | grep -c "^grant${T}[0-9]*${T}s1${T}B${T}.*${T}notes/c.txt${T}")"
+eq "T22 넘긴 뒤에도 도는 일꾼 2" 2 "$(lead "$R" state --session s1 | grep -c "^worker${T}.*${T}running$")"
+O="$(lead "$R" route "$PD1" --session s1 --kind change --step 5 --note "다섯째 단계의 이름을 바꿔")"
+has "T22 아직 시작 전 단계는 계획 글만" "ROUTE: plan" "$O"
+hasnt "T22 계획 글만일 때는 전달할 글이 없다" "SAY:" "$O"
+eq "T22 계획 글만일 때는 전달 줄이 늘지 않는다" 3 "$(ledger "$R" | grep -c "^forward${T}")"
+R2="$(new_repo t22b)"
+mkdir -p "$R2/scv/promote/20261215-demo-two"; printf '%s\n' "$PLAN_TEXT" > "$R2/scv/promote/20261215-demo-two/PLAN.md"
+lead "$R2" row launch --session s1 --agent A --plan 20261215-demo-lead --steps 1-3 --scope "계획 하나의 1-3단계" >/dev/null
+O="$(lead "$R2" route "$PD2" --session s1 --kind change --note "끝난 기능의 색을 바꿔")"
+has "T22 그 계획에 도는 일꾼이 없으면 새 일꾼" "ROUTE: launch" "$O"
+eq "T22 새 일꾼일 때는 일꾼 A 에게 보내지 않는다" 0 "$(ledger "$R2" | grep -c "^forward${T}")"
+O="$(lead "$R2" route "$PD1" --session s1 --kind rename --step 2 --note "x")"; rc=$?
+eq "T22 모르는 갈래는 종료 코드 3" 3 "$rc"
+has "T22 모르는 갈래는 까닭을 말한다" "넘기지 않음" "$O"
+
+# ---------- T23. 연관 일꾼에게 전달할 글 ----------
+W="색을 파랑으로"
+FA="$(scv_lead_forward_text add "$W" "" 2 2>/dev/null)"
+FC="$(scv_lead_forward_text change "$W" "" 2 2>/dev/null)"
+FD="$(scv_lead_forward_text delete "$W" "notes/c.txt" 2 2>/dev/null)"
+FN="$(scv_lead_forward_text delete "$W" "" 2 2>/dev/null)"
+c=0
+grep -qF "하던 단계를 마친 뒤" <<<"$FA" && c=$((c + 1)) || echo "      (1) 추가 — 하던 단계를 마친 뒤"
+grep -qF "하던 일을 내려놓고" <<<"$FC" && grep -qF "돌아간다" <<<"$FC" && c=$((c + 1)) || echo "      (2) 변경 — 내려놓고 · 돌아간다"
+grep -qF "이 요청이 곧 허가" <<<"$FD" && c=$((c + 1)) || echo "      (3) 삭제 — 이 요청이 곧 허가"
+grep -qF "notes/c.txt" <<<"$FD" && c=$((c + 1)) || echo "      (4) 삭제 — 지울 파일"
+grep -qF "$W" <<<"$FA" && grep -qF "$W" <<<"$FC" && grep -qF "$W" <<<"$FD" && c=$((c + 1)) || echo "      (5) 받은 말이 글자 그대로"
+grep -qF "지우기 앞에서 멈추고 보고" <<<"$FN" && c=$((c + 1)) || echo "      (6) 파일 없는 삭제 — 멈추고 보고"
+hasd=0; grep -qF "이 요청이 곧 허가" <<<"$FN" && hasd=1
+[[ "$hasd" -eq 0 ]] && c=$((c + 1)) || echo "      (7) 파일 없는 삭제에는 허가 글이 없다"
+eq "T23 전달할 글의 일곱 가지" 7 "$c"
+eq "T23 모르는 갈래는 글을 만들지 않는다" "" "$(scv_lead_forward_text rename "$W" "" "" 2>/dev/null)"
+
+# ---------- T24. 삭제 요청이 곧 허가 — 적힌 파일만, 한 번만 ----------
+R="$(new_repo t24)"
+mkdir -p "$R/notes"; printf 'a\n' > "$R/notes/a.txt"; printf 'c\n' > "$R/notes/c.txt"
+lead "$R" row launch --session s1 --agent A --plan 20261215-demo-lead --steps 1-3 --scope "계획 하나의 1-3단계" >/dev/null
+lead "$R" row launch --session s1 --agent B --plan 20261215-demo-two --steps 1-3 --scope "계획 둘의 1-3단계" >/dev/null
+lead "$R" route "$PD1" --session s1 --kind delete --step 2 --files "notes/c.txt notes/*.bak ../x" --note "메모 c 를 지워" >/dev/null
+gc() { lead "$R" gate-cmd --session s1 --agent "$1" --cwd "$R" --command "$2"; }
+grants() { lead "$R" state --session s1 | grep -c "^grant${T}"; }
+eq "T24 선택 창의 답 기록은 없다" 0 "$(find "$R/scv/journal" -name '.help-answered' 2>/dev/null | grep -c .)"
+eq "T24 무늬 · 윗 폴더 경로는 지울 허가가 되지 않는다(허가 1개)" 1 "$(grants)"
+tp=0; tr=0
+O="$(gc B 'rm notes/c.txt')"; [[ -n "$O" ]] && grep -qF "멈추고 보고하라" <<<"$O" && tr=$((tr + 1)) || echo "      (아) 다른 일꾼 B 의 지우기 → [$O]"
+O="$(gc A 'rm notes/c.txt')"; [[ -z "$O" ]] && tp=$((tp + 1)) || echo "      (가) 허가받은 파일 → [$O]"
+eq "T24 (가) 뒤 — 허가를 썼다는 줄 1개" 1 "$(ledger "$R" | grep -c "^use${T}[0-9]*${T}s1${T}A${T}.*${T}grant${T}-${T}notes/c.txt$")"
+eq "T24 (가) 뒤 — 남은 지울 허가 0개" 0 "$(grants)"
+O="$(gc A 'rm notes/c.txt')"; [[ -n "$O" ]] && grep -qF "멈추고 보고하라" <<<"$O" && tr=$((tr + 1)) || echo "      (나) 같은 파일을 한 번 더 → [$O]"
+# 허가가 살아 있을 때에도 허가 밖의 지우기는 거절된다 — 같은 삭제 요청을 한 번 더 넘겨 허가를 다시 둔다.
+lead "$R" route "$PD1" --session s1 --kind delete --step 2 --files notes/c.txt --note "메모 c 를 지워" >/dev/null
+for pair in "(다)=rm notes/a.txt" "(라)=rm notes/*.txt" "(마)=cd notes && rm c.txt" "(바)=git clean -fd" "(사)=git push origin main"; do
+  O="$(gc A "${pair#*=}")"
+  [[ -n "$O" ]] && grep -qF "멈추고 보고하라" <<<"$O" && tr=$((tr + 1)) || echo "      ${pair%%=*} ${pair#*=} → [$O]"
+done
+eq "T24 통과 1" 1 "$tp"
+eq "T24 거절 7" 7 "$tr"
+eq "T24 거절된 명령은 허가를 쓰지 않는다(남은 허가 1개)" 1 "$(grants)"
+O="$(gc A 'bash /x/scripts/lead.sh route scv/promote/20261215-demo-lead --session s1 --kind delete --files notes/a.txt --note x')"
+has "T24 일꾼은 넘기는 명령을 스스로 실행하지 못한다" "지휘 세션만 실행한다" "$O"
+O="$(lead "$R" row grant --session s1 --agent A --scope notes/a.txt)"; rc=$?
+eq "T24 줄 하나로는 지울 허가를 적지 못한다(종료 코드 3)" 3 "$rc"
+eq "T24 그 뒤에도 남은 허가 1개" 1 "$(grants)"
+O="$(gate_bash "$R" s1 'rm notes/a.txt' A)"
+denied "$O" && ok "T24 셸 판정 훅 — 허가에 없는 파일은 거절" || bad "T24 셸 판정 훅 — 허가에 없는 파일이 통과함: [$O]"
+O="$(gate_bash "$R" s1 'rm notes/c.txt' A)"
+! denied "$O" && ok "T24 셸 판정 훅 — 허가받은 파일은 통과" || bad "T24 셸 판정 훅 — 허가받은 파일이 거절됨: [$O]"
+eq "T24 셸 판정 훅으로 지나간 뒤 남은 허가 0개" 0 "$(grants)"
+GS="grant${T}A${T}notes/c.txt"$'\n'"grant${T}A${T}old/"
+eq "T24 아래 폴더에서 지워도 같은 파일로 본다" "notes/c.txt" "$(scv_lead_delete_covered 'rm -f ./c.txt' "$GS" A /r /r/notes 2>/dev/null)"
+eq "T24 폴더 허가는 그 폴더와 그 아래를 덮는다" "old/" "$(scv_lead_delete_covered 'rm -rf old old/x.txt' "$GS" A /r /r 2>/dev/null)"
+eq "T24 허가에 없는 파일이 섞이면 전부 거절" "" "$(scv_lead_delete_covered 'rm notes/c.txt notes/a.txt' "$GS" A /r /r 2>/dev/null)"
+eq "T24 프로젝트 밖 경로는 덮지 않는다" "" "$(scv_lead_delete_covered 'rm notes/c.txt /etc/hosts' "$GS" A /r /r 2>/dev/null)"
+eq "T24 윗 폴더로 나가는 경로는 덮지 않는다" "" "$(scv_lead_delete_covered 'rm notes/../notes/c.txt' "$GS" A /r /r 2>/dev/null)"
+eq "T24 변수가 든 경로는 덮지 않는다" "" "$(scv_lead_delete_covered 'F=notes/c.txt; rm "$F"' "$GS" A /r /r 2>/dev/null)"
+eq "T24 허가 경로 — 폴더는 끝의 / 를 지킨다" "notes/" "$(scv_lead_grant_path ./notes/ /r 2>/dev/null)"
+eq "T24 허가 경로 — 프로젝트 안의 절대 경로는 줄인다" "notes/c.txt" "$(scv_lead_grant_path /r/notes/c.txt /r 2>/dev/null)"
+eq "T24 허가 경로 — 프로젝트 전체는 허가가 되지 않는다" "" "$(scv_lead_grant_path ./ /r 2>/dev/null)"
+eq "T24 허가 경로 — 프로젝트 밖은 허가가 되지 않는다" "" "$(scv_lead_grant_path /etc/hosts /r 2>/dev/null)"
+
+# ---------- T25. 매 턴 글과 일꾼의 글에 새 규칙이 실린다 ----------
+TX="$(scv_lead_turn_text "$S1" "/x/lead.sh" s1 2>/dev/null)"
+c=0
+grep -qF '"/x/lead.sh" route ' <<<"$TX" && c=$((c + 1)) || echo "      (1) 매 턴 글 — 넘기는 명령"
+grep -qF "추가 · 변경 · 삭제" <<<"$TX" && c=$((c + 1)) || echo "      (2) 매 턴 글 — 세 갈래의 이름"
+grep -qF "연관 일꾼 하나" <<<"$TX" && c=$((c + 1)) || echo "      (3) 매 턴 글 — 연관 일꾼 하나"
+grep -qF "[SCV 지휘 · 추가] 로 시작하는 말을 받으면: 하던 단계를 마친 뒤" <<<"$BA" && c=$((c + 1)) || echo "      (4) 일꾼의 글 — 추가는 하던 뒤"
+grep -qF "[SCV 지휘 · 변경] · [SCV 지휘 · 삭제] 로 시작하는 말을 받으면: 하던 일을 내려놓고" <<<"$BA" && c=$((c + 1)) || echo "      (5) 일꾼의 글 — 변경 · 삭제는 먼저"
+grep -qF "그 파일만 rm 으로" <<<"$BA" && c=$((c + 1)) || echo "      (6) 일꾼의 글 — 적힌 파일만"
+eq "T25 여섯 낱말이 모두 있다" 6 "$c"
+eq "T25 매 턴 글의 갈래는 3줄" 3 "$(grep -c '^- ' <<<"$TX")"
+eq "T25 일꾼의 글은 두 묻기 모드에 모두 새 규칙이 있다" 2 "$(printf '%s\n%s\n' "$BA" "$BE" | grep -c "SCV 지휘 · 추가")"
 
 echo
 echo "PASS $pass · FAIL $failc"

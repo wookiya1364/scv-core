@@ -1,6 +1,6 @@
 # 판정/gate — 훅이 막을지 · 넘길지 · 다시 물을지를 정한다
 
-> 생성물 — 원본은 각 함수 위 주석(역할 · 종류 · 예). 33개.
+> 생성물 — 원본은 각 함수 위 주석(역할 · 종류 · 예). 35개.
 
 ### scv_choice_gate
 - 역할: 묻는지 · 도구 이름 · 이미 전달 여부로 ok | block | warn 중 하나를 정한다 (도구가 없으면 늘 ok)
@@ -76,6 +76,18 @@
 - 예: `"로그인 버그 고쳐 줘" → "0"`
 - 예: `"" → "0"`
 
+### scv_lead_delete_covered
+- 역할: 일꾼의 지우기 명령이 받은 지울 허가로 모두 덮이는지 본다 — rm 으로 지우는 프로젝트 안의 파일 하나하나가 그 일꾼이 받은 허가(같은 파일, 또는 / 로 끝나는 허가의 그 폴더와 그 아래)에 들 때만, 쓰인 허가를 한 줄에 하나씩 낸다. 폴더를 옮기는 토막 · 무늬 · 변수 · 프로젝트 밖 경로 · 다른 되돌릴 수 없는 일이 섞였거나 허가에 없는 파일이 하나라도 있으면 아무것도 내지 않는다
+- 위치: scripts/lib/lead.sh · @pure · sh
+- 예: `'rm notes/c.txt' $'grant\tA\tnotes/c.txt' A /r /r → "notes/c.txt"`
+- 예: `'rm -f ./c.txt' $'grant\tA\tnotes/c.txt' A /r /r/notes → "notes/c.txt"`
+- 예: `'rm -rf notes/old' $'grant\tA\tnotes/old/' A /r /r → "notes/old/"`
+- 예: `'rm notes/c.txt notes/a.txt' $'grant\tA\tnotes/c.txt' A /r /r → ""`
+- 예: `'rm notes/*.txt' $'grant\tA\tnotes/c.txt' A /r /r → ""`
+- 예: `'cd notes && rm c.txt' $'grant\tA\tnotes/c.txt' A /r /r → ""`
+- 예: `'rm notes/c.txt && git clean -fd' $'grant\tA\tnotes/c.txt' A /r /r → ""`
+- 예: `'rm notes/c.txt' $'grant\tA\tnotes/c.txt' B /r /r → ""`
+
 ### scv_lead_permit_gate
 - 역할: 일꾼의 되돌릴 수 없는 일을 넘길지 정한다 — 그 일꾼의 그 일에 아직 쓰지 않은 허가가 있으면 빈 글(넘김), 없으면 막는 까닭(멈추고 보고하라)
 - 위치: scripts/lib/lead.sh · @pure · sh
@@ -83,6 +95,15 @@
 - 예: `pr $'worker\tA\tP\t4-6\t범위\t1\trunning' A → "SCV 지휘: 되돌릴 수 없는 일(pr)은 사람의 허가 뒤에만 한다 — 이 명령은 하지 말고, 멈추고 보고하라: 무엇을 하려 했는지와 그 명령을 끝 보고에 적는다. 허가는 지휘 세션이 사람에게 선택 창으로 받아 장부에 적는다(허가 하나에 일 하나)."`
 - 예: `release $'permit\tA\tpr' A → "SCV 지휘: 되돌릴 수 없는 일(release)은 사람의 허가 뒤에만 한다 — 이 명령은 하지 말고, 멈추고 보고하라: 무엇을 하려 했는지와 그 명령을 끝 보고에 적는다. 허가는 지휘 세션이 사람에게 선택 창으로 받아 장부에 적는다(허가 하나에 일 하나)."`
 - 예: `"" "" A → ""`
+
+### scv_lead_writes_grant
+- 역할: 셸 명령이 지휘 장부에 지울 허가를 적는 명령(지휘 입구의 route)인지 본다 — 그렇다면 "route", 아니면 빈 글. 일꾼이 스스로 지울 허가를 적지 못하게 막는 데 쓴다. 글 안의 낱말은 명령이 아니다
+- 위치: scripts/lib/lead.sh · @pure · sh
+- 예: `'bash /p/scripts/lead.sh route scv/promote/p --kind delete --files a' → "route"`
+- 예: `'cd /x && /p/scripts/lead.sh route scv/promote/p --kind add' → "route"`
+- 예: `'bash /p/scripts/lead.sh brief scv/promote/p --bundle 1-3' → ""`
+- 예: `'echo "lead.sh route"' → ""`
+- 예: `"" → ""`
 
 ### scv_mp_decision
 - 역할: 색인 행 유무 · 읽음 기록 · 지금 지문 · 모델 id 로 원문을 읽어야 하는지(load · loaded · none) 정한다

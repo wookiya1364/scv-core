@@ -284,6 +284,7 @@ Everything below goes through one script; it does the judging and keeps the lead
 ```bash
 bash "${SCV_CORE_ROOT}/scripts/lead.sh" brief "<SCV_DIR>/promote/<slug>" --bundle <4-6>
 bash "${SCV_CORE_ROOT}/scripts/lead.sh" row launch --session <this session> --agent <worker id> --plan <slug> --steps <4-6> --scope "<what the worker may change>"
+bash "${SCV_CORE_ROOT}/scripts/lead.sh" route "<SCV_DIR>/promote/<slug>" --session <this session> --kind <add|change|delete> [--step <N>] [--files "<files to delete>"] --note "<the person's words>"
 bash "${SCV_CORE_ROOT}/scripts/lead.sh" row forward --session <this session> --agent <worker id> --note "<the forwarded words>"
 bash "${SCV_CORE_ROOT}/scripts/lead.sh" report-check --session <this session> --agent <worker id> <evidence file…>
 bash "${SCV_CORE_ROOT}/scripts/lead.sh" row shown|close --session <this session> --agent <worker id>
@@ -296,9 +297,20 @@ bash "${SCV_CORE_ROOT}/scripts/lead.sh" ask-route <first|end|bundle|question|irr
    `launch` row with the id the agent tool returned and the scope the worker may change. That scope is what the
    write gate holds the worker to while it runs — this session's own registration no longer stops it, so the person
    can talk about something else meanwhile. This session's own write gate is unchanged.
-2. **A message while a worker runs** — the per-turn text names the running workers and the three ways:
-   a change to the work in progress is forwarded to that worker in the person's words and recorded (`row forward`);
-   other work is added to its plan or gets its own worker; a question is answered at once, the worker is not stopped.
+2. **A message while a worker runs** — the per-turn text names the running workers and the three ways. This
+   session only routes: it never does the work itself and never waits for a worker, so the next message is taken at once.
+   - **A feature is added, changed or deleted** → `route`, with the kind, the plan step the feature belongs to
+     (`--step`) and the person's words. It picks the **one related worker** — the worker whose bundle holds that
+     step, else the last worker started for that plan — writes the ledger row and prints `ROUTE:` and `SAY:`.
+     Forward the `SAY:` text to that worker only, unchanged, and return. **No other worker is told anything and
+     none is stopped.** An addition (`after`): the worker finishes the step in hand, then builds it. A change or a
+     deletion (`first`): that worker puts its work down, does it first, then goes back. Nothing is killed — the
+     worker reads the forwarded words after the tool call it is in.
+     `ROUTE: plan` (no worker holds the step and it has not started): change the plan text only — the worker that
+     takes the step later reads it. `ROUTE: launch` (no worker of that plan is running): start a new background
+     worker, write its `launch` row, and run the same `route` again. For an addition also add the step to the plan.
+   - **Other work** is added to its plan or gets its own worker (`row forward` records a plain forward).
+   - **A question** is answered at once; no worker is stopped.
 3. **A worker says it is finished — never take its word.** Run `report-check` with the evidence files it named.
    `back:<reason>` (no file, a file that is not a picture · video · page, a file older than the bundle): send the
    reason back to the worker and do not ask the person. `ok`: show the evidence in this conversation, write
@@ -316,6 +328,12 @@ bash "${SCV_CORE_ROOT}/scripts/lead.sh" ask-route <first|end|bundle|question|irr
    choice answer newer than the stop exists — and forward the line it prints. When it wrote nothing it says why in
    one line and exits 3: there is no permit, so forward nothing as one. One permit lets one such command through.
    A no is `row refuse --act <act>`.
+   **A delete request is its own permit, for the files it names.** `route --kind delete --files "<paths>"` writes one
+   delete grant per file (a folder is named with a trailing `/`) for the related worker, and the guard lets that
+   worker's plain remove command through for exactly those paths, once each — no second question. A pattern, a
+   variable, a path outside the project, a folder change before the remove, or a file the request did not name is
+   not covered: the worker stops and reports as above. Only `route` writes a grant, and a worker cannot run `route`.
+   A PR, a push and a release are asked as before.
 6. **Close** a bundle with `row close` once the person has confirmed it (ask mode "every") or it was shown
    (ask mode "ends"). After a compaction, a clear or a reopened session the hook loads the lead state again from the
    ledger — running workers, acts awaiting a permit, the last closed step — so nothing has to be remembered.

@@ -11,9 +11,11 @@ All notable changes to SCV Core are documented here.
   - 일꾼의 끝 보고는 믿지 않는다. `lead.sh report-check` 가 증거 파일을 판정해(없음 · 볼 수 없는 종류 · 묶음 전의 파일이면 돌려보냄) 통과한 것만 사람에게 보인다.
   - 되돌릴 수 없는 일(PR · 푸시 · 릴리스 · 지우기)은 일꾼이 해도 되지만 사람의 허가 뒤에만 돈다. 허가는 선택 창의 답이 있을 때만 장부에 적히고, 허가 하나에 명령 하나가 지나간다. 허가를 적지 못하면 까닭을 한 줄로 말하고 실패로 끝난다(종료 코드 3).
   - 묻는 때는 묻기 모드를 따른다(`lead.sh ask-route`). 사람에게 묻는 것은 늘 이 세션의 선택 창이고 일꾼은 묻지 않는다.
+  - 일꾼이 일하는 중에 온 기능의 추가 · 변경 · 삭제는 연관 일꾼 하나에게만 간다(`lead.sh route`). 추가는 그 일꾼이 하던 단계를 마친 뒤 이어서 하고, 변경 · 삭제는 그 일꾼만 하던 일을 내려놓고 그것부터 한 뒤 돌아간다. 다른 일꾼은 아무 말도 받지 않고, 이 세션은 넘긴 뒤 바로 다음 말을 받는다. 맡은 일꾼이 없고 아직 시작 전인 단계면 계획 글만 고치고, 그 계획에 도는 일꾼이 없으면 새 일꾼을 뒤에서 띄운다.
+  - 삭제 요청이 곧 허가다 — 요청에 적힌 파일(폴더는 끝에 `/`)에 한해 그 일꾼의 지우기가 한 번 묻지 않고 지나간다. 별표 같은 무늬 · 변수 · 프로젝트 밖 경로 · 폴더를 옮긴 뒤 지우기 · 적히지 않은 파일은 지금처럼 멈추고 보고한다. 지울 허가는 `route` 만 적고, 일꾼은 `route` 를 실행하지 못한다. PR · 푸시 · 릴리스는 그대로 묻는다.
   - 지휘 장부(저널 폴더, 덧붙이기만 함)에서 줄인 뒤 · 비운 뒤 · 다시 연 뒤 도는 일꾼 · 허가를 기다리는 일 · 마지막 닫힌 단계를 다시 싣는다.
   - 도는 일꾼의 쓰기는 띄울 때 적은 범위를 따른다 — 이 세션이 다른 이야기를 하는 동안에도 일꾼이 막히지 않는다. 이 세션 자신의 쓰기 판정은 그대로다.
-- 순수 함수(새로): `scv_lead_should_delegate`, `scv_lead_bundles`, `scv_lead_brief`, `scv_lead_ledger_row`, `scv_lead_ledger_state`, `scv_lead_turn_text`, `scv_lead_report_check`, `scv_lead_ask_route`, `scv_lead_irreversible_kind`, `scv_lead_permit_gate`, `scv_lead_permit_line`, `scv_lead_agent_field`, `scv_lead_recap`, `scv_lead_session_notice` 와 이를 받치는 작은 함수들(`core/scripts/lib/lead.sh`). 그대로 쓴 것: `scv_switch`, `scv_ask_mode`, `scv_plan_steps`, `scv_tc_shell_segments`. 시험: `core/tests/test-lead.sh`(131줄).
+- 순수 함수(새로): `scv_lead_should_delegate`, `scv_lead_bundles`, `scv_lead_brief`, `scv_lead_ledger_row`, `scv_lead_ledger_state`, `scv_lead_turn_text`, `scv_lead_report_check`, `scv_lead_ask_route`, `scv_lead_irreversible_kind`, `scv_lead_permit_gate`, `scv_lead_permit_line`, `scv_lead_agent_field`, `scv_lead_recap`, `scv_lead_session_notice`, `scv_lead_change_kind`, `scv_lead_related`, `scv_lead_step_state`, `scv_lead_route`, `scv_lead_forward_text`, `scv_lead_grant_path`, `scv_lead_delete_covered`, `scv_lead_writes_grant` 와 이를 받치는 작은 함수들(`core/scripts/lib/lead.sh`). 그대로 쓴 것: `scv_switch`, `scv_ask_mode`, `scv_plan_steps`, `scv_tc_shell_segments`. 시험: `core/tests/test-lead.sh`(188줄).
 
 ### 알아 둘 것
 - 새 호스트 열쇠 `SCV_LEAD_AGENT_TOOL`(읽기 · 검사 · 만들기 세 곳). 래퍼가 이 열쇠를 프로필에 적어야 지휘 방식이 켜진다 — 적지 않은 호스트는 지금과 같다.

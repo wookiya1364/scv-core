@@ -1,6 +1,6 @@
 # 판정/lead — 입력을 보고 예/아니오나 판정 이름 하나를 낸다
 
-> 생성물 — 원본은 각 함수 위 주석(역할 · 종류 · 예). 3개.
+> 생성물 — 원본은 각 함수 위 주석(역할 · 종류 · 예). 5개.
 
 ### scv_lead_irreversible_kind
 - 역할: 셸 명령이 되돌릴 수 없는 일인지 본다 — 릴리스(release) · PR(pr) · 푸시(push) · 지우기(delete) 중 가장 무거운 것 하나, 아니면 빈 글. 따옴표 안의 글과 임시 폴더만 지우는 명령은 세지 않는다
@@ -23,6 +23,17 @@
 - 예: `100 $'evidence/old.png\t1\tpng\t50' → "back:묶음 전의 파일 — evidence/old.png. 이 묶음에서 만든 증거여야 함"`
 - 예: `100 "" → "back:증거 파일이 없음 — 끝 보고에 증거가 하나도 없음"`
 
+### scv_lead_route
+- 역할: 일하는 중에 온 추가 · 변경 · 삭제를 어디로 보낼지 정한다 — 그 단계를 맡은 일꾼이 있으면 그 일꾼에게(추가는 after: 하던 뒤 이어서, 변경 · 삭제는 first: 내려놓고 먼저). 맡은 일꾼이 없고 아직 시작 전 단계면 plan(계획 글만 고침). 같은 계획의 일꾼만 있으면 그 일꾼에게, 아무도 없으면 launch(새 일꾼을 뒤에서 띄움)
+- 위치: scripts/lib/lead.sh · @pure · sh
+- 예: `add own todo → "after"`
+- 예: `delete own done → "first"`
+- 예: `change plan todo → "plan"`
+- 예: `change plan done → "first"`
+- 예: `add "" "" → "launch"`
+- 예: `delete "" todo → "plan"`
+- 예: `rename own todo → ""`
+
 ### scv_lead_should_delegate
 - 역할: 계획의 단계를 일꾼에게 맡길지 정한다 — 스위치가 켜져 있고 호스트에 뒤에서 도는 에이전트 도구가 있고 남은 단계가 2개 이상일 때만 맡긴다
 - 위치: scripts/lib/lead.sh · @pure · sh
@@ -30,3 +41,12 @@
 - 예: `off Agent 3 → "direct"`
 - 예: `on "" 3 → "direct"`
 - 예: `on Agent 1 → "direct"`
+
+### scv_lead_step_state
+- 역할: 계획의 그 단계가 끝났는지 본다 — 그 계획의 닫힌 단계 번호가 그 단계 이상이거나 단계 줄에 끝 표시가 있으면 done, 단계 줄이 있고 끝나지 않았으면 todo, 단계를 모르면 아무것도 내지 않는다
+- 위치: scripts/lib/lead.sh · @pure · sh
+- 예: `$'1\tdone\tA\n2\t\tB' "" P 1 → "done"`
+- 예: `$'1\t\tA\n2\t\tB' $'closed\tP\t3' P 2 → "done"`
+- 예: `$'1\t\tA\n2\tdoing\tB' "" P 2 → "todo"`
+- 예: `$'1\t\tA' "" P 9 → ""`
+- 예: `"" "" P "" → ""`

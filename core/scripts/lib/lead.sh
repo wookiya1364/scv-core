@@ -6,13 +6,17 @@
 # 지휘 장부 한 줄(탭 9칸, 빈 칸은 "-"):
 #   종류  시각(초)  세션  일꾼  계획  단계 묶음  범위 또는 일  증거  메모
 # 종류: launch(띄움) · forward(전달) · report(끝 보고) · stop(멈춤 보고) · shown(보여 줌) · permit(허가) ·
-#       refuse(거절) · close(닫음) · use(허가를 씀) · adopt(비운 뒤의 새 세션이 앞 세션의 장부를 이어받음 — 메모 칸에 앞 세션)
+#       refuse(거절) · close(닫음) · use(허가를 씀) · adopt(비운 뒤의 새 세션이 앞 세션의 장부를 이어받음 — 메모 칸에 앞 세션) ·
+#       grant(지울 허가 — 사람의 삭제 요청이 곧 허가다. 파일 하나에 한 줄, 일 칸에 프로젝트 안의 파일 경로, 메모 칸에 받은 말)
+# forward 줄의 일 칸: add(추가) · change(변경) · delete(삭제) — 일하는 중에 온 말의 갈래. 메모 칸에 받은 말.
+# 지울 허가를 쓴 줄: use, 일 칸에 "grant", 메모 칸에 그 파일(다른 허가의 일 이름과 섞이지 않는다).
 #
 # 장부에서 읽어 낸 상태 줄:
 #   worker  일꾼  계획  묶음  범위  띄운 시각  running|shown      도는 일꾼
 #   wait    일꾼  일  계획  묶음                                  사람의 답을 기다리는 일(look = 결과 확인)
 #   permit  일꾼  일                                              받았고 아직 쓰지 않은 허가
 #   closed  계획  번호                                            마지막으로 닫힌 단계
+#   grant   일꾼  파일                                            받았고 아직 쓰지 않은 지울 허가(파일 하나에 한 번)
 #
 # 훅은 맥 기본 bash 3.2 로도 돈다 — 연관 배열 · mapfile · ${v,,} 을 쓰지 않는다.
 
@@ -153,7 +157,7 @@ scv_lead_plan_section() {
 # @pure
 # 역할: 일꾼에게 줄 글을 만든다 — 계획의 지킬 것 · 끝 조건 · 맡은 묶음의 단계 줄에, 단계 신호는 review 까지 · 단계마다 증거 · 사람에게 묻지 않기 · 되돌릴 수 없는 일 앞에서 멈추기 · 물음이 생겼을 때 할 일(묻기 모드대로)을 붙인다
 # 종류: 조립/lead
-# 예: "- g" "- x" $'1\t\ta\n2\t\tb' "2" ends "p" "" → $'계획 p 의 2단계를 맡는다. 아래가 계약이다.\n\n[지킬 것]\n- g\n\n[끝 조건]\n- x\n\n[맡은 단계]\n2. b\n\n[일하는 규칙]\n- 맡은 단계만 한다. 다른 단계와 범위 밖 파일은 건드리지 않는다.\n- 단계마다 사람이 볼 수 있는 증거(그림 · 영상 · 페이지)를 계획 폴더의 evidence/ 에 남긴다. 소스 파일은 증거가 아니다.\n- 단계 신호는 review 까지만 보낸다. done 은 지휘 세션이 증거를 연 뒤에 보낸다.\n- 사람에게 묻지 않는다. 선택 창도 띄우지 않는다.\n- 되돌릴 수 없는 일(PR · 푸시 · 릴리스 · 지우기) 앞에서는 하지 말고 멈추고 보고한다 — 허가는 지휘 세션이 사람에게 받는다.\n- 결정할 물음이 생기면 추천 보기로 계속하고 끝 보고에 적는다(무엇을 왜 골랐는지).\n- 끝 보고에는 한 일 · 단계별 증거 파일 · 확인 못 한 것을 적는다.'
+# 예: "- g" "- x" $'1\t\ta\n2\t\tb' "2" ends "p" "" → $'계획 p 의 2단계를 맡는다. 아래가 계약이다.\n\n[지킬 것]\n- g\n\n[끝 조건]\n- x\n\n[맡은 단계]\n2. b\n\n[일하는 규칙]\n- 맡은 단계만 한다. 다른 단계와 범위 밖 파일은 건드리지 않는다.\n- 단계마다 사람이 볼 수 있는 증거(그림 · 영상 · 페이지)를 계획 폴더의 evidence/ 에 남긴다. 소스 파일은 증거가 아니다.\n- 단계 신호는 review 까지만 보낸다. done 은 지휘 세션이 증거를 연 뒤에 보낸다.\n- 사람에게 묻지 않는다. 선택 창도 띄우지 않는다.\n- 되돌릴 수 없는 일(PR · 푸시 · 릴리스 · 지우기) 앞에서는 하지 말고 멈추고 보고한다 — 허가는 지휘 세션이 사람에게 받는다.\n- [SCV 지휘 · 추가] 로 시작하는 말을 받으면: 하던 단계를 마친 뒤 이어서 한다.\n- [SCV 지휘 · 변경] · [SCV 지휘 · 삭제] 로 시작하는 말을 받으면: 하던 일을 내려놓고 그것부터 한 뒤 하던 일로 돌아간다. 삭제의 말에 적힌 파일은 지울 허가를 받은 것이다 — 그 파일만 rm 으로 하나씩 지운다(다른 파일 · 다른 지우기는 멈추고 보고한다).\n- 결정할 물음이 생기면 추천 보기로 계속하고 끝 보고에 적는다(무엇을 왜 골랐는지).\n- 끝 보고에는 한 일 · 단계별 증거 파일 · 확인 못 한 것을 적는다.'
 # 예: "" "" "" "" all "p" "" → ""
 scv_lead_brief() {
   local guard="${1:-}" exitc="${2:-}" rows="${3:-}" bundle="${4:-}" mode="${5:-}" slug="${6:-}" tool="${7:-}"
@@ -184,6 +188,8 @@ scv_lead_brief() {
   printf '%s\n' "$signal"
   printf '%s\n' "- 사람에게 묻지 않는다. 선택 창도 띄우지 않는다."
   printf '%s\n' "- 되돌릴 수 없는 일(PR · 푸시 · 릴리스 · 지우기) 앞에서는 하지 말고 멈추고 보고한다 — 허가는 지휘 세션이 사람에게 받는다."
+  printf '%s\n' "- [SCV 지휘 · 추가] 로 시작하는 말을 받으면: 하던 단계를 마친 뒤 이어서 한다."
+  printf '%s\n' "- [SCV 지휘 · 변경] · [SCV 지휘 · 삭제] 로 시작하는 말을 받으면: 하던 일을 내려놓고 그것부터 한 뒤 하던 일로 돌아간다. 삭제의 말에 적힌 파일은 지울 허가를 받은 것이다 — 그 파일만 rm 으로 하나씩 지운다(다른 파일 · 다른 지우기는 멈추고 보고한다)."
   printf '%s\n' "$ask"
   printf '%s' "- 끝 보고에는 한 일 · 단계별 증거 파일 · 확인 못 한 것을 적는다."
 }
@@ -205,6 +211,7 @@ scv_lead_kind() {
     permit|"허가") printf 'permit' ;;
     refuse|"거절") printf 'refuse' ;;
     close|"닫음") printf 'close' ;;
+    grant|"지울 허가") printf 'grant' ;;
     use|adopt) printf '%s' "$1" ;;
   esac
   return 0
@@ -231,8 +238,10 @@ scv_lead_ledger_row() {
 }
 
 # @pure
-# 역할: 지휘 장부의 줄들에서 지금 상태를 읽어 낸다 — 도는 일꾼(worker) · 답을 기다리는 일(wait) · 아직 쓰지 않은 허가(permit) · 계획마다 마지막으로 닫힌 단계(closed)
+# 역할: 지휘 장부의 줄들에서 지금 상태를 읽어 낸다 — 도는 일꾼(worker) · 답을 기다리는 일(wait) · 아직 쓰지 않은 허가(permit) · 계획마다 마지막으로 닫힌 단계(closed) · 아직 쓰지 않은 지울 허가(grant)
 # 종류: 꺼내기/lead
+# 예: $'launch\t1\ts1\tA\tP\t1-3\t범위\t-\t-\ngrant\t2\ts1\tA\tP\t1-3\tnotes/c.txt\t-\t지워' → $'worker\tA\tP\t1-3\t범위\t1\trunning\ngrant\tA\tnotes/c.txt'
+# 예: $'launch\t1\ts1\tA\tP\t1-3\t범위\t-\t-\ngrant\t2\ts1\tA\tP\t1-3\tnotes/c.txt\t-\t지워\nuse\t3\ts1\tA\t-\t-\tgrant\t-\tnotes/c.txt' → $'worker\tA\tP\t1-3\t범위\t1\trunning'
 # 예: $'launch\t100\ts1\tA\tP\t4-6\t범위\t-\t-' → $'worker\tA\tP\t4-6\t범위\t100\trunning'
 # 예: $'launch\t100\ts1\tA\tP\t4-6\t범위\t-\t-\nreport\t120\ts1\tA\tP\t4-6\t-\te.png\t-' → $'worker\tA\tP\t4-6\t범위\t100\trunning\nwait\tA\tlook\tP\t4-6'
 # 예: $'launch\t100\ts1\tA\tP\t4-6\t범위\t-\t-\nclose\t140\ts1\tA\tP\t4-6\t-\t-\t-' → $'closed\tP\t6'
@@ -243,15 +252,20 @@ scv_lead_ledger_state() {
   local kind time session agent plan steps what evidence note
   # 네 목록(일꾼 · 기다림 · 허가 · 닫힌 단계)을 배열로 들고, 지울 때는 그 자리에서 앞으로 당긴다 — 줄마다 다른 프로그램을
   # 띄우지 않아야 장부가 길어도 매 턴의 시간이 늘지 않는다(n? 는 배열의 쓰는 길이, 그 뒤 칸은 버린 값).
-  local -a wk=() wt=() pm=() cl=()
-  local nw=0 nt=0 np=0 nc=0 i k last cur act out=""
+  local -a wk=() wt=() pm=() cl=() gr=()
+  local nw=0 nt=0 np=0 nc=0 ng=0 i k last cur act out=""
   while IFS="$T" read -r kind time session agent plan steps what evidence note; do
     [[ -n "$kind" && -n "$agent" ]] || continue
     case "$kind" in
       launch)
         k=0; for ((i = 0; i < nw; i++)); do [[ "${wk[i]}" == "$agent$T"* ]] || { wk[k]="${wk[i]}"; k=$((k + 1)); }; done; nw=$k
         k=0; for ((i = 0; i < nt; i++)); do [[ "${wt[i]}" == "$agent$T"* ]] || { wt[k]="${wt[i]}"; k=$((k + 1)); }; done; nt=$k
+        k=0; for ((i = 0; i < ng; i++)); do [[ "${gr[i]}" == "$agent$T"* ]] || { gr[k]="${gr[i]}"; k=$((k + 1)); }; done; ng=$k
         wk[nw]="$agent$T$plan$T$steps$T$what$T$time${T}running"; nw=$((nw + 1)) ;;
+      grant)
+        [[ -n "$what" && "$what" != "-" ]] || continue
+        k=0; for ((i = 0; i < ng; i++)); do [[ "${gr[i]}" == "$agent$T$what" ]] || { gr[k]="${gr[i]}"; k=$((k + 1)); }; done; ng=$k
+        gr[ng]="$agent$T$what"; ng=$((ng + 1)) ;;
       report|stop)
         act="$what"; [[ "$kind" == "report" || "$act" == "-" ]] && act="look"
         k=0; for ((i = 0; i < nt; i++)); do [[ "${wt[i]}" == "$agent$T$act$T"* ]] || { wt[k]="${wt[i]}"; k=$((k + 1)); }; done; nt=$k
@@ -268,11 +282,17 @@ scv_lead_ledger_state() {
       refuse)
         k=0; for ((i = 0; i < nt; i++)); do [[ "${wt[i]}" == "$agent$T$what$T"* ]] || { wt[k]="${wt[i]}"; k=$((k + 1)); }; done; nt=$k ;;
       use)
-        k=0; for ((i = 0; i < np; i++)); do [[ "${pm[i]}" == "$agent$T$what"* ]] || { pm[k]="${pm[i]}"; k=$((k + 1)); }; done; np=$k ;;
+        if [[ "$what" == "grant" ]]; then
+          # 지울 허가를 쓴 줄 — 메모 칸의 그 파일 하나만 지운다.
+          k=0; for ((i = 0; i < ng; i++)); do [[ "${gr[i]}" == "$agent$T$note" ]] || { gr[k]="${gr[i]}"; k=$((k + 1)); }; done; ng=$k
+        else
+          k=0; for ((i = 0; i < np; i++)); do [[ "${pm[i]}" == "$agent$T$what"* ]] || { pm[k]="${pm[i]}"; k=$((k + 1)); }; done; np=$k
+        fi ;;
       close)
         k=0; for ((i = 0; i < nw; i++)); do [[ "${wk[i]}" == "$agent$T"* ]] || { wk[k]="${wk[i]}"; k=$((k + 1)); }; done; nw=$k
         k=0; for ((i = 0; i < nt; i++)); do [[ "${wt[i]}" == "$agent$T"* ]] || { wt[k]="${wt[i]}"; k=$((k + 1)); }; done; nt=$k
         k=0; for ((i = 0; i < np; i++)); do [[ "${pm[i]}" == "$agent$T"* ]] || { pm[k]="${pm[i]}"; k=$((k + 1)); }; done; np=$k
+        k=0; for ((i = 0; i < ng; i++)); do [[ "${gr[i]}" == "$agent$T"* ]] || { gr[k]="${gr[i]}"; k=$((k + 1)); }; done; ng=$k
         last="${steps##*[!0-9]}"
         if [[ "$last" =~ ^[0-9]+$ ]]; then
           cur=""
@@ -288,6 +308,7 @@ scv_lead_ledger_state() {
   for ((i = 0; i < nt; i++)); do out+="${NL}wait$T${wt[i]}"; done
   for ((i = 0; i < np; i++)); do out+="${NL}permit$T${pm[i]}"; done
   for ((i = 0; i < nc; i++)); do out+="${NL}closed$T${cl[i]}"; done
+  for ((i = 0; i < ng; i++)); do out+="${NL}grant$T${gr[i]}"; done
   printf '%s' "${out#"$NL"}"
 }
 
@@ -358,9 +379,9 @@ scv_lead_who() {
 }
 
 # @pure
-# 역할: 일꾼이 도는 동안 매 턴에 실을 글을 만든다 — 도는 일꾼과, 새 말을 다루는 세 갈래(바꾸는 말은 전달 · 다른 일은 덧붙이거나 새 일꾼 · 질문은 바로 답). 도는 일꾼이 없으면 아무것도 내지 않는다
+# 역할: 일꾼이 도는 동안 매 턴에 실을 글을 만든다 — 도는 일꾼과, 새 말을 다루는 세 갈래(기능의 추가 · 변경 · 삭제는 연관 일꾼 하나에게만 넘김 · 다른 일은 덧붙이거나 새 일꾼 · 질문은 바로 답). 도는 일꾼이 없으면 아무것도 내지 않는다
 # 종류: 조립/lead
-# 예: $'worker\tA\tP\t4-6\t범위\t100\trunning' "/x/lead.sh" "s1" → $'[SCV 지휘] 일꾼이 뒤에서 돈다. 이 세션은 말을 받아 보낸다 — 계획의 단계를 직접 하지 않는다.\n도는 일꾼: A · 계획 P · 4-6단계\n- 하던 일을 바꾸는 말이면: 그 일꾼에게 그대로 전달하고 장부에 적는다 — bash "/x/lead.sh" row forward --session "s1" --agent 일꾼이름 --note "전달한 말"\n- 다른 일이면: 그 계획에 덧붙이거나 새 일꾼을 띄운다(띄운 뒤 row launch 로 장부에 적는다).\n- 질문이면: 일꾼을 세우지 않고 바로 답한다.'
+# 예: $'worker\tA\tP\t4-6\t범위\t100\trunning' "/x/lead.sh" "s1" → $'[SCV 지휘] 일꾼이 뒤에서 돈다. 이 세션은 말을 받아 보낸다 — 계획의 단계를 직접 하지 않는다.\n도는 일꾼: A · 계획 P · 4-6단계\n- 기능의 추가 · 변경 · 삭제면: 연관 일꾼 하나에게만 넘긴다 — bash "/x/lead.sh" route 계획폴더 --session "s1" --kind add|change|delete --step 단계번호 --files "지울 파일들(삭제일 때)" --note "받은 말" — 나온 SAY 글을 그 일꾼에게 그대로 전달하고 바로 돌아온다(다른 일꾼은 그대로 두고, 끝나기를 기다리지 않는다).\n- 다른 일이면: 그 계획에 덧붙이거나 새 일꾼을 띄운다(띄운 뒤 row launch 로 장부에 적는다).\n- 질문이면: 일꾼을 세우지 않고 바로 답한다.'
 # 예: $'closed\tP\t6' "/x/lead.sh" "s1" → ""
 # 예: "" "" "" → ""
 scv_lead_turn_text() {
@@ -370,7 +391,7 @@ scv_lead_turn_text() {
   [[ -n "$session" ]] || session="세션번호"
   printf '%s\n' "[SCV 지휘] 일꾼이 뒤에서 돈다. 이 세션은 말을 받아 보낸다 — 계획의 단계를 직접 하지 않는다."
   printf '%s\n' "$who"
-  printf '%s\n' "- 하던 일을 바꾸는 말이면: 그 일꾼에게 그대로 전달하고 장부에 적는다 — bash \"$tool\" row forward --session \"$session\" --agent 일꾼이름 --note \"전달한 말\""
+  printf '%s\n' "- 기능의 추가 · 변경 · 삭제면: 연관 일꾼 하나에게만 넘긴다 — bash \"$tool\" route 계획폴더 --session \"$session\" --kind add|change|delete --step 단계번호 --files \"지울 파일들(삭제일 때)\" --note \"받은 말\" — 나온 SAY 글을 그 일꾼에게 그대로 전달하고 바로 돌아온다(다른 일꾼은 그대로 두고, 끝나기를 기다리지 않는다)."
   printf '%s\n' "- 다른 일이면: 그 계획에 덧붙이거나 새 일꾼을 띄운다(띄운 뒤 row launch 로 장부에 적는다)."
   printf '%s' "- 질문이면: 일꾼을 세우지 않고 바로 답한다."
 }
@@ -517,6 +538,248 @@ scv_lead_permit_line() {
   local answer="${1:-}" act="${2:-}"
   [[ -n "$answer" ]] || return 0
   printf '%s' "허가됨($act) — 사람의 답: $answer — 이 허가는 이 일 한 번에만 쓰인다. 다른 되돌릴 수 없는 일은 다시 멈추고 보고한다."
+}
+
+# @pure
+# 역할: 일하는 중에 온 말의 갈래 이름을 장부에 쓰는 영문 이름으로 맞춘다 — 추가(add) · 변경(change) · 삭제(delete). 모르는 이름이면 아무것도 내지 않는다
+# 종류: 변환/lead
+# 예: "추가" → "add"
+# 예: change → "change"
+# 예: "삭제" → "delete"
+# 예: rename → ""
+scv_lead_change_kind() {
+  case "${1:-}" in
+    add|"추가") printf 'add' ;;
+    change|"변경") printf 'change' ;;
+    delete|"삭제") printf 'delete' ;;
+  esac
+  return 0
+}
+
+# @pure
+# 역할: 그 계획의 그 단계에 연관된 일꾼 하나를 고른다 — 묶음에 그 단계가 든 일꾼이면 own, 없으면 같은 계획에서 가장 나중에 띄운 일꾼을 plan 으로 낸다. 그 계획의 일꾼이 없으면 아무것도 내지 않는다(다른 계획의 일꾼은 고르지 않는다)
+# 종류: 고르기/lead
+# 예: $'worker\tA\tP\t1-3\t범위\t1\trunning\nworker\tB\tQ\t1-3\t범위\t2\trunning' P 2 → $'A\town'
+# 예: $'worker\tA\tP\t1-3\t범위\t1\trunning' P 5 → $'A\tplan'
+# 예: $'worker\tA\tP\t1-3\t범위\t1\trunning' Q 2 → ""
+# 예: "" P 2 → ""
+scv_lead_related() {
+  local state="${1:-}" plan="${2:-}" step="${3:-}" T=$'\t'
+  local tag agent p steps rest own="" same=""
+  [[ -n "$plan" ]] || return 0
+  while IFS="$T" read -r tag agent p steps rest; do
+    [[ "$tag" == "worker" && "$p" == "$plan" ]] || continue
+    same="$agent"
+    if [[ -z "$own" && "$step" =~ ^[0-9]+$ && " $(scv_lead_bundle_numbers "$steps") " == *" $step "* ]]; then own="$agent"; fi
+  done <<< "$state"
+  if [[ -n "$own" ]]; then printf '%s\t%s' "$own" own
+  elif [[ -n "$same" ]]; then printf '%s\t%s' "$same" plan
+  fi
+  return 0
+}
+
+# @pure
+# 역할: 계획의 그 단계가 끝났는지 본다 — 그 계획의 닫힌 단계 번호가 그 단계 이상이거나 단계 줄에 끝 표시가 있으면 done, 단계 줄이 있고 끝나지 않았으면 todo, 단계를 모르면 아무것도 내지 않는다
+# 종류: 판정/lead
+# 예: $'1\tdone\tA\n2\t\tB' "" P 1 → "done"
+# 예: $'1\t\tA\n2\t\tB' $'closed\tP\t3' P 2 → "done"
+# 예: $'1\t\tA\n2\tdoing\tB' "" P 2 → "todo"
+# 예: $'1\t\tA' "" P 9 → ""
+# 예: "" "" P "" → ""
+scv_lead_step_state() {
+  local rows="${1:-}" state="${2:-}" plan="${3:-}" step="${4:-}" T=$'\t'
+  local tag p n rest line num mark
+  [[ "$step" =~ ^[0-9]+$ ]] || return 0
+  while IFS="$T" read -r tag p n rest; do
+    [[ "$tag" == "closed" && "$p" == "$plan" && "$n" =~ ^[0-9]+$ ]] || continue
+    if (( 10#$n >= 10#$step )); then printf 'done'; return 0; fi
+  done <<< "$state"
+  # 단계 줄은 가운데 칸(표시)이 빌 수 있다 — 탭으로 나눠 읽으면 빈 칸이 사라지므로 글자 자르기로 읽는다.
+  while IFS= read -r line; do
+    [[ -n "$line" ]] || continue
+    num="${line%%"$T"*}"
+    [[ "$num" == "$step" ]] || continue
+    rest="${line#*"$T"}"; mark="${rest%%"$T"*}"
+    if [[ "$mark" == "done" ]]; then printf 'done'; else printf 'todo'; fi
+    return 0
+  done <<< "$rows"
+  return 0
+}
+
+# @pure
+# 역할: 일하는 중에 온 추가 · 변경 · 삭제를 어디로 보낼지 정한다 — 그 단계를 맡은 일꾼이 있으면 그 일꾼에게(추가는 after: 하던 뒤 이어서, 변경 · 삭제는 first: 내려놓고 먼저). 맡은 일꾼이 없고 아직 시작 전 단계면 plan(계획 글만 고침). 같은 계획의 일꾼만 있으면 그 일꾼에게, 아무도 없으면 launch(새 일꾼을 뒤에서 띄움)
+# 종류: 판정/lead
+# 예: add own todo → "after"
+# 예: delete own done → "first"
+# 예: change plan todo → "plan"
+# 예: change plan done → "first"
+# 예: add "" "" → "launch"
+# 예: delete "" todo → "plan"
+# 예: rename own todo → ""
+scv_lead_route() {
+  local kind="${1:-}" mark="${2:-}" step="${3:-}"
+  case "$kind" in add|change|delete) ;; *) return 0 ;; esac
+  if [[ "$mark" != "own" && "$step" == "todo" ]]; then printf 'plan'; return 0; fi
+  case "$mark" in
+    own|plan) if [[ "$kind" == "add" ]]; then printf 'after'; else printf 'first'; fi ;;
+    *) printf 'launch' ;;
+  esac
+  return 0
+}
+
+# @pure
+# 역할: 연관 일꾼에게 전달할 글을 만든다 — 추가는 하던 단계를 마친 뒤 이어서, 변경 · 삭제는 하던 일을 내려놓고 먼저 한 뒤 돌아가게 한다. 삭제는 지울 파일을 적고 이 요청이 곧 허가임을 알린다(파일이 없으면 지우기 앞에서 멈추고 보고). 받은 말은 글자 그대로 싣는다
+# 종류: 조립/lead
+# 예: add "색을 파랑으로" "" 2 → "[SCV 지휘 · 추가] 하던 단계를 마친 뒤 이어서 한다(계획의 2단계): 색을 파랑으로"
+# 예: change "색을 파랑으로" "" "" → "[SCV 지휘 · 변경] 하던 일을 내려놓고 이것부터 한다. 끝나면 하던 일로 돌아간다: 색을 파랑으로"
+# 예: delete "메모 기능 삭제" "notes/c.txt" 3 → "[SCV 지휘 · 삭제] 하던 일을 내려놓고 이것부터 지운다(계획의 3단계). 이 요청이 곧 허가다 — 지울 파일: notes/c.txt (이 파일만, rm 으로 하나씩 지운다). 끝나면 하던 일로 돌아간다: 메모 기능 삭제"
+# 예: delete "메모 기능 삭제" "" "" → "[SCV 지휘 · 삭제] 하던 일을 내려놓고 이것부터 한다. 지울 파일이 정해지지 않았다 — 지우기 앞에서 멈추고 보고한다. 끝나면 하던 일로 돌아간다: 메모 기능 삭제"
+# 예: rename "x" "" "" → ""
+scv_lead_forward_text() {
+  local kind="${1:-}" words="${2:-}" files="${3:-}" step="${4:-}" at=""
+  [[ "$step" =~ ^[0-9]+$ ]] && at="(계획의 ${step}단계)"
+  case "$kind" in
+    add) printf '%s' "[SCV 지휘 · 추가] 하던 단계를 마친 뒤 이어서 한다$at: $words" ;;
+    change) printf '%s' "[SCV 지휘 · 변경] 하던 일을 내려놓고 이것부터 한다$at. 끝나면 하던 일로 돌아간다: $words" ;;
+    delete)
+      if [[ -n "$files" ]]; then
+        printf '%s' "[SCV 지휘 · 삭제] 하던 일을 내려놓고 이것부터 지운다$at. 이 요청이 곧 허가다 — 지울 파일: $files (이 파일만, rm 으로 하나씩 지운다). 끝나면 하던 일로 돌아간다: $words"
+      else
+        printf '%s' "[SCV 지휘 · 삭제] 하던 일을 내려놓고 이것부터 한다$at. 지울 파일이 정해지지 않았다 — 지우기 앞에서 멈추고 보고한다. 끝나면 하던 일로 돌아간다: $words"
+      fi ;;
+  esac
+  return 0
+}
+
+# @pure
+# 역할: 지울 허가로 적어도 되는 경로인지 보고, 프로젝트 안의 경로로 맞춰 낸다 — 별표 같은 무늬 · 변수 · 물결 · 윗 폴더(..)가 들었거나 프로젝트 밖이거나 프로젝트 전체면 아무것도 내지 않는다. 폴더는 끝에 / 를 붙여 적은 것만 폴더로 본다
+# 종류: 변환/lead
+# 예: notes/c.txt /r → "notes/c.txt"
+# 예: ./notes/ /r → "notes/"
+# 예: /r/notes/c.txt /r → "notes/c.txt"
+# 예: 'notes/*.txt' /r → ""
+# 예: ../x /r → ""
+# 예: /etc/hosts /r → ""
+# 예: ./ /r → ""
+scv_lead_grant_path() {
+  local p="${1:-}" root="${2:-}" tail=""
+  root="${root%/}"
+  case "$p" in ""|*[\*\?\[\$\`~]*|*..*) return 0 ;; esac
+  case "$p" in
+    "$root"/*) [[ -n "$root" ]] || return 0; p="${p#"$root"/}" ;;
+    /*) return 0 ;;
+  esac
+  while [[ "$p" == ./* ]]; do p="${p#./}"; done
+  [[ "$p" == */ ]] && tail="/"
+  while [[ "$p" == */ ]]; do p="${p%/}"; done
+  [[ -n "$p" && "$p" != "." ]] || return 0
+  printf '%s' "$p$tail"
+}
+
+# @pure
+# 역할: 일꾼의 지우기 명령이 받은 지울 허가로 모두 덮이는지 본다 — rm 으로 지우는 프로젝트 안의 파일 하나하나가 그 일꾼이 받은 허가(같은 파일, 또는 / 로 끝나는 허가의 그 폴더와 그 아래)에 들 때만, 쓰인 허가를 한 줄에 하나씩 낸다. 폴더를 옮기는 토막 · 무늬 · 변수 · 프로젝트 밖 경로 · 다른 되돌릴 수 없는 일이 섞였거나 허가에 없는 파일이 하나라도 있으면 아무것도 내지 않는다
+# 종류: 판정/gate
+# 예: 'rm notes/c.txt' $'grant\tA\tnotes/c.txt' A /r /r → "notes/c.txt"
+# 예: 'rm -f ./c.txt' $'grant\tA\tnotes/c.txt' A /r /r/notes → "notes/c.txt"
+# 예: 'rm -rf notes/old' $'grant\tA\tnotes/old/' A /r /r → "notes/old/"
+# 예: 'rm notes/c.txt notes/a.txt' $'grant\tA\tnotes/c.txt' A /r /r → ""
+# 예: 'rm notes/*.txt' $'grant\tA\tnotes/c.txt' A /r /r → ""
+# 예: 'cd notes && rm c.txt' $'grant\tA\tnotes/c.txt' A /r /r → ""
+# 예: 'rm notes/c.txt && git clean -fd' $'grant\tA\tnotes/c.txt' A /r /r → ""
+# 예: 'rm notes/c.txt' $'grant\tA\tnotes/c.txt' B /r /r → ""
+scv_lead_delete_covered() {
+  local cmd="${1:-}" state="${2:-}" agent="${3:-}" root="${4:-}" cwd="${5:-}"
+  local T=$'\t' NL=$'\n' seg w first i n t tag a g hit rel used=""
+  local d="rm" lt=$'\x3c' gt=$'\x3e'
+  local -a words
+  [[ -n "$cmd" && -n "$agent" && -n "$root" ]] || return 0
+  root="${root%/}"; cwd="${cwd%/}"
+  case "$cwd" in
+    ""|"$root") rel="" ;;
+    "$root"/*) rel="${cwd#"$root"/}/" ;;
+    *) return 0 ;;
+  esac
+  while IFS= read -r seg; do
+    seg="${seg//\"/}"; seg="${seg//\'/}"
+    words=()
+    read -ra words <<< "$seg"
+    n="${#words[@]}"; i=0
+    while [[ "$i" -lt "$n" ]]; do
+      w="${words[$i]}"; w="${w#(}"; w="${w#\{}"
+      case "$w" in
+        ""|sudo|command|env|nohup|time|exec|*=*) i=$((i + 1)) ;;
+        *) break ;;
+      esac
+    done
+    [[ "$i" -lt "$n" ]] || continue
+    first="${words[$i]}"; first="${first#(}"; first="${first##*/}"
+    case "$first" in cd|pushd|popd) return 0 ;; esac
+    if [[ "$first" != "$d" ]]; then
+      [[ -z "$(scv_lead_irreversible_kind "$seg")" ]] || return 0
+      continue
+    fi
+    i=$((i + 1))
+    while [[ "$i" -lt "$n" ]]; do
+      t="${words[$i]}"; i=$((i + 1))
+      case "$t" in
+        -*) continue ;;
+        /tmp/*|/private/tmp/*|/var/folders/*|/private/var/folders/*) continue ;;
+        *[\*\?\[\$\`~\)\}]*|*"$lt"*|*"$gt"*|*..*) return 0 ;;
+        "$root"/*) t="${t#"$root"/}" ;;
+        /*) return 0 ;;
+        *) while [[ "$t" == ./* ]]; do t="${t#./}"; done; t="$rel$t" ;;
+      esac
+      while [[ "$t" == */ ]]; do t="${t%/}"; done
+      [[ -n "$t" && "$t" != "." ]] || return 0
+      hit=""
+      while IFS="$T" read -r tag a g; do
+        [[ "$tag" == "grant" && "$a" == "$agent" && -n "$g" ]] || continue
+        if [[ "$g" == "$t" ]] || [[ "$g" == */ && ( "${g%/}" == "$t" || "$t/" == "$g"* ) ]]; then hit="$g"; break; fi
+      done <<< "$state"
+      [[ -n "$hit" ]] || return 0
+      [[ "$NL$used$NL" == *"$NL$hit$NL"* ]] || used="$used${used:+$NL}$hit"
+    done
+  done <<< "$(scv_tc_shell_segments "$cmd")"
+  printf '%s' "$used"
+}
+
+# @pure
+# 역할: 셸 명령이 지휘 장부에 지울 허가를 적는 명령(지휘 입구의 route)인지 본다 — 그렇다면 "route", 아니면 빈 글. 일꾼이 스스로 지울 허가를 적지 못하게 막는 데 쓴다. 글 안의 낱말은 명령이 아니다
+# 종류: 판정/gate
+# 예: 'bash /p/scripts/lead.sh route scv/promote/p --kind delete --files a' → "route"
+# 예: 'cd /x && /p/scripts/lead.sh route scv/promote/p --kind add' → "route"
+# 예: 'bash /p/scripts/lead.sh brief scv/promote/p --bundle 1-3' → ""
+# 예: 'echo "lead.sh route"' → ""
+# 예: "" → ""
+scv_lead_writes_grant() {
+  local cmd="${1:-}" seg w first i n
+  local -a words
+  [[ "$cmd" == *"lead.sh"* ]] || return 0
+  while IFS= read -r seg; do
+    seg="${seg//\"/}"; seg="${seg//\'/}"
+    words=()
+    read -ra words <<< "$seg"
+    n="${#words[@]}"; i=0
+    while [[ "$i" -lt "$n" ]]; do
+      w="${words[$i]}"; w="${w#(}"; w="${w#\{}"
+      case "$w" in
+        ""|sudo|command|env|nohup|time|exec|*=*) i=$((i + 1)) ;;
+        *) break ;;
+      esac
+    done
+    [[ "$i" -lt "$n" ]] || continue
+    first="${words[$i]}"; first="${first#(}"; first="${first##*/}"
+    case "$first" in
+      bash|sh|zsh)
+        i=$((i + 1))
+        while [[ "$i" -lt "$n" && "${words[$i]}" == -* ]]; do i=$((i + 1)); done
+        [[ "$i" -lt "$n" ]] || continue
+        first="${words[$i]##*/}" ;;
+    esac
+    [[ "$first" == "lead.sh" ]] || continue
+    if [[ "${words[$((i + 1))]:-}" == "route" ]]; then printf 'route'; return 0; fi
+  done <<< "$(scv_tc_shell_segments "$cmd")"
+  return 0
 }
 
 # @pure
