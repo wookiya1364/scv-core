@@ -279,6 +279,25 @@ steps are left — and nothing in this step applies: the plan runs exactly as be
 a line or two are never delegated. A sub-session is used in place of a subagent only when the person says so; say
 first what `lead.sh session-notice <seconds>` prints (a message sent mid-turn reaches a session only when its turn ends).
 
+**Steps a background worker cannot finish go to a dedicated session.** A worker's input through a screen-control
+tool (a tool that clicks and types in another app) is cut off when this session ends its turn, so such a step never
+finishes in a worker however often it is started again. Three signs send a step to a dedicated session instead:
+
+- **The step line carries the mark `[전용 세션]` (or `[dedicated]`).** The header then carries a `LEAD_DEDICATED:` line
+  with those step numbers, and they are left out of the `LEAD:` bundles. Write the mark on a step when the plan is
+  written and the step is known to need another app's screen.
+- **A worker called a screen-control tool.** Where the host names those tools (host profile `SCV_LEAD_SCREEN_TOOLS`),
+  the first such call by a worker is refused, the worker is told to stop and report, and the ledger notes the scope.
+  This session's own calls are never refused.
+- **Two workers ended on the same scope without an end report.**
+
+For the last two the per-turn text names the scope and the reason under `[SCV 지휘 · 전용 세션]`. Do not start another
+worker for that scope. Open one dedicated session with the tool the text names (`SCV_LEAD_SESSION_TOOL`; when the
+person has not asked for a session, propose it the way that tool proposes), give it the text `brief` prints for those
+steps, and write `row launch … --note session` with the session's name as the agent — the pane then shows it as a
+dedicated-session box under this session. Treat its end notice like a worker's end report (item 3); when it could not
+finish, write `row end --agent <name> --note "<why>"`. No session tool on this host: this session does those steps itself.
+
 Everything below goes through one script; it does the judging and keeps the lead ledger (append-only, in the journal folder):
 
 ```bash

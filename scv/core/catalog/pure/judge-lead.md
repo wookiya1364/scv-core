@@ -1,6 +1,6 @@
 # 판정/lead — 입력을 보고 예/아니오나 판정 이름 하나를 낸다
 
-> 생성물 — 원본은 각 함수 위 주석(역할 · 종류 · 예). 6개.
+> 생성물 — 원본은 각 함수 위 주석(역할 · 종류 · 예). 7개.
 
 ### scv_lead_forward_done
 - 역할: 에이전트가 넘겨받은 일 가운데 아직 끝 줄이 없는 것을 고른다 — 갈래를 주면 그 갈래의 열린 전달이 있을 때만 그 갈래를, 주지 않으면 가장 먼저 넘겨받은 열린 전달의 갈래를 낸다. 없으면 아무것도 내지 않는다(끝 줄을 두 번 적지 않게 한다)
@@ -43,6 +43,15 @@
 - 예: `add "" "" → "launch"`
 - 예: `delete "" todo → "plan"`
 - 예: `rename own todo → ""`
+
+### scv_lead_screen_tool
+- 역할: 도구 이름이 호스트의 화면 조작 도구인지 본다 — 무늬는 쉼표로 나눈 이름들이고, 끝의 * 는 "그 앞 글로 시작"을 뜻한다. 맞으면 "yes", 아니면 빈 글
+- 위치: scripts/lib/lead.sh · @pure · sh
+- 예: `"mcp__screen__click" "mcp__screen__*" → "yes"`
+- 예: `"ScreenTool" "mcp__screen__*,ScreenTool" → "yes"`
+- 예: `"Bash" "mcp__screen__*,ScreenTool" → ""`
+- 예: `"ScreenToolX" "ScreenTool" → ""`
+- 예: `"x" "" → ""`
 
 ### scv_lead_should_delegate
 - 역할: 계획의 단계를 에이전트에게 맡길지 정한다 — 스위치가 켜져 있고 호스트에 뒤에서 도는 에이전트 도구가 있고 남은 단계가 2개 이상일 때만 맡긴다

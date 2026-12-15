@@ -6,7 +6,7 @@
 # (scripts/lead.sh auto-end). Only an agent the ledger names as running gets a row, and only once.
 #
 # Contract: register for the event the host sends when a subagent stops (Claude Code: SubagentStop). stdin carries
-# ONE JSON object; session_id and agent_id are read.
+# ONE JSON object; session_id, agent_id and last_assistant_message are read.
 #
 # NON-BLOCKING GUARANTEE: exit 0 on every failure, nothing printed — the agent's stop is never held.
 set -u
@@ -33,5 +33,8 @@ _scv_row="$(printf '%s' "$INPUT" | jq -r 'try ([(.session_id // ""), (.agent_id 
 [[ -n "$_scv_row" ]] || exit 0
 IFS=$'\t' read -r _scv_sid _scv_aid <<< "$_scv_row"
 [[ -n "$_scv_sid" && -n "$_scv_aid" ]] || exit 0
-bash "$_scv_lead" auto-end --session "$_scv_sid" --agent "$_scv_aid" >/dev/null 2>&1 || true
+# The agent's last words (their first line) go into the end row as the reason it ended — the pane shows it at the
+# foot of that agent's box. Only the head of the message is passed on; none → the row says "auto" as before.
+_scv_last="$(printf '%s' "$INPUT" | jq -r 'try ((.last_assistant_message // "") | strings | .[0:2000]) catch empty' 2>/dev/null || true)"
+bash "$_scv_lead" auto-end --session "$_scv_sid" --agent "$_scv_aid" --note "$_scv_last" >/dev/null 2>&1 || true
 exit 0

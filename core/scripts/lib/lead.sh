@@ -229,6 +229,7 @@ scv_lead_launch_guess() {
 # 예: forward → "forward"
 # 예: "넘긴 일 끝" → "finish"
 # 예: "에이전트 끝남" → "end"
+# 예: "화면 조작 막음" → "block"
 # 예: whatever → ""
 scv_lead_kind() {
   case "${1:-}" in
@@ -243,6 +244,7 @@ scv_lead_kind() {
     grant|"지울 허가") printf 'grant' ;;
     finish|"넘긴 일 끝") printf 'finish' ;;
     end|"에이전트 끝남") printf 'end' ;;
+    block|"화면 조작 막음") printf 'block' ;;
     use|adopt) printf '%s' "$1" ;;
   esac
   return 0
@@ -948,6 +950,192 @@ scv_lead_session_notice() {
   local sec="${1:-}" measured=""
   [[ "$sec" =~ ^[0-9]+$ ]] && measured="(측정: ${sec}초 뒤)"
   printf '%s' "하위 세션에 맡기면, 일하는 중에 보낸 말은 그 세션의 턴이 끝난 뒤에 닿는다$measured. 바로 닿게 하려면 하위 에이전트로 둔다."
+}
+
+# @pure
+# 역할: 단계 줄("번호<탭>표시<탭>글")에서 전용 세션 표시("[전용 세션]" · "[dedicated]")가 든, 아직 끝나지 않은 단계의 번호를 빈칸으로 이어 낸다 — 뒤에서 도는 에이전트에게 맡기지 않을 단계
+# 종류: 고르기/lead
+# 예: $'1\tdone\tA [전용 세션]\n2\t\tB [전용 세션]\n3\t\tC\n4\tdoing\t[dedicated] D' → "2 4"
+# 예: $'1\t\tA' → ""
+# 예: "" → ""
+scv_lead_step_dedicated() {
+  local rows="${1:-}" line num mark text out=""
+  while IFS= read -r line; do
+    [[ -n "$line" ]] || continue
+    num="${line%%$'\t'*}"; text="${line#*$'\t'}"; mark="${text%%$'\t'*}"; text="${text#*$'\t'}"
+    [[ "$num" =~ ^[0-9]+$ && "$mark" != "done" ]] || continue
+    [[ "$text" == *"[전용 세션]"* || "$text" == *"[dedicated]"* ]] || continue
+    out="$out $num"
+  done <<< "$rows"
+  printf '%s' "${out# }"
+}
+
+# @pure
+# 역할: 빈칸으로 이은 번호들에서, 둘째 목록에 든 번호를 뺀 나머지를 차례대로 낸다 — 에이전트에게 맡길 단계에서 전용 세션 단계를 뺄 때 쓴다
+# 종류: 고르기/lead
+# 예: "1 2 3 4 6" "4 6" → "1 2 3"
+# 예: "1 2" "" → "1 2"
+# 예: "" "1" → ""
+scv_lead_minus() {
+  local n out=""
+  for n in ${1:-}; do
+    [[ " ${2:-} " == *" $n "* ]] || out="$out $n"
+  done
+  printf '%s' "${out# }"
+}
+
+# @pure
+# 역할: work 도우미의 머리말에 실을 LEAD_DEDICATED 줄을 만든다 — 단계 줄에 전용 표시가 있어 에이전트에게 맡기지 않는 단계 번호와, 맡기는 길(세션을 여는 도구가 있으면 그 이름, 없으면 이 세션이 직접). 번호가 없으면 아무것도 내지 않는다
+# 종류: 조립/lead
+# 예: "4 6" "StartTool" → "LEAD_DEDICATED: 4 6 | session: StartTool | 이 단계는 뒤에서 도는 에이전트에게 맡기지 않는다 — 전용 세션을 하나 열어 맡긴다(단계 줄의 전용 표시)."
+# 예: "4" "" → "LEAD_DEDICATED: 4 | session: - | 이 단계는 뒤에서 도는 에이전트에게 맡기지 않는다 — 이 세션이 직접 한다(단계 줄의 전용 표시, 이 호스트에는 세션을 여는 도구가 없다)."
+# 예: "" "StartTool" → ""
+scv_lead_dedicated_header() {
+  [[ -n "${1:-}" ]] || return 0
+  if [[ -n "${2:-}" ]]; then
+    printf '%s' "LEAD_DEDICATED: $1 | session: $2 | 이 단계는 뒤에서 도는 에이전트에게 맡기지 않는다 — 전용 세션을 하나 열어 맡긴다(단계 줄의 전용 표시)."
+  else
+    printf '%s' "LEAD_DEDICATED: $1 | session: - | 이 단계는 뒤에서 도는 에이전트에게 맡기지 않는다 — 이 세션이 직접 한다(단계 줄의 전용 표시, 이 호스트에는 세션을 여는 도구가 없다)."
+  fi
+}
+
+# @pure
+# 역할: 지휘 장부의 줄들에서 전용 세션에 맡겨야 할 범위를 "계획<탭>단계 묶음<탭>까닭"으로 낸다 — 에이전트의 화면 조작이 막힌 범위(screen), 에이전트가 끝 보고 없이 두 번 끝난 범위(retry). 닫힌 범위와 이미 전용 세션에 맡긴 범위(띄움 줄의 메모가 session)는 내지 않는다
+# 종류: 꺼내기/lead
+# 예: $'launch\t1\ts1\tA\tP\t4-6\t범위\t-\tauto\nblock\t2\ts1\tA\tP\t4-6\tscreen\t-\tClickTool' → $'P\t4-6\tscreen'
+# 예: $'launch\t1\ts1\tA\tP\t4\t-\t-\t-\nend\t2\ts1\tA\tP\t4\t-\t-\tauto\nlaunch\t3\ts1\tB\tP\t4\t-\t-\t-\nend\t4\ts1\tB\tP\t4\t-\t-\tauto' → $'P\t4\tretry'
+# 예: $'launch\t1\ts1\tA\tP\t4\t-\t-\t-\nend\t2\ts1\tA\tP\t4\t-\t-\tauto' → ""
+# 예: $'end\t2\ts1\tA\tP\t4\t-\t-\tauto\nreport\t3\ts1\tA\tP\t4\t-\te.png\t-\nend\t4\ts1\tB\tP\t4\t-\t-\tauto' → ""
+# 예: $'block\t2\ts1\tA\tP\t4-6\tscreen\t-\tClickTool\nlaunch\t3\ts1\tS\tP\t4-6\t-\t-\tsession' → ""
+# 예: $'block\t2\ts1\tA\tP\t4-6\tscreen\t-\tClickTool\nclose\t3\ts1\tA\tP\t4-6\t-\t-\t-' → ""
+# 예: "" → ""
+scv_lead_dedicated() {
+  local rows="${1:-}" T=$'\t' NL=$'\n' kind time session agent plan steps what evid note
+  local blocked="" ended="" reported="" gone="" order="" key rest a n out=""
+  while IFS="$T" read -r kind time session agent plan steps what evid note; do
+    [[ -n "$kind" ]] || continue
+    key="$plan$T$steps"
+    case "$kind" in
+      block) [[ "$NL$blocked$NL" == *"$NL$key$NL"* ]] || blocked="$blocked$NL$key" ;;
+      end) [[ "$NL$ended$NL" == *"$NL$key$T$agent$NL"* ]] || ended="$ended$NL$key$T$agent" ;;
+      report) reported="$reported$NL$agent" ;;
+      close) reported="$reported$NL$agent"; gone="$gone$NL$key" ;;
+      launch) [[ "$note" == "session" ]] && gone="$gone$NL$key" ;;
+    esac
+    case "$kind" in
+      block|end) [[ "$NL$order$NL" == *"$NL$key$NL"* ]] || order="$order$NL$key" ;;
+    esac
+  done <<< "$rows"
+  while IFS= read -r key; do
+    [[ -n "$key" ]] || continue
+    [[ "$NL$gone$NL" == *"$NL$key$NL"* ]] && continue
+    if [[ "$NL$blocked$NL" == *"$NL$key$NL"* ]]; then
+      out="$out$NL$key${T}screen"
+      continue
+    fi
+    n=0
+    while IFS= read -r rest; do
+      [[ "$rest" == "$key$T"* ]] || continue
+      a="${rest#"$key$T"}"
+      [[ "$NL$reported$NL" == *"$NL$a$NL"* ]] || n=$((n + 1))
+    done <<< "$ended"
+    [[ "$n" -ge 2 ]] && out="$out$NL$key${T}retry"
+  done <<< "$order"
+  printf '%s' "${out#"$NL"}"
+}
+
+# @pure
+# 역할: 전용 세션에 맡겨야 할 범위들("계획<탭>단계 묶음<탭>까닭")을 호스트 세션에 실을 글로 만든다 — 범위마다 한 줄(까닭: screen 화면 조작 · retry 두 번 못 끝냄 · mark 단계 줄의 전용 표시)과 맡기는 길(세션을 여는 도구가 있으면 그 도구로 열고 띄움 줄을 적는다, 없으면 이 세션이 직접 한다). 범위가 없으면 아무것도 내지 않는다
+# 종류: 조립/lead
+# 예: $'P\t4-6\tscreen\nP\t7\tretry' "StartTool" "/x/lead.sh" "s1" → $'[SCV 지휘 · 전용 세션] 아래 단계는 뒤에서 도는 에이전트에게 다시 맡기지 않는다 — 에이전트로는 끝나지 않는 일이다.\n- 계획 P · 4-6단계 — 에이전트의 화면 조작을 막았다(뒤에서 도는 에이전트의 화면 조작은 도중에 끊긴다)\n- 계획 P · 7단계 — 에이전트가 끝 보고 없이 두 번 끝났다\n맡기는 길: StartTool 도구로 전용 세션을 하나 열어 그 단계를 맡긴다(사람이 세션을 열라고 말한 적이 없으면 제안으로 띄운다). 연 뒤 bash "/x/lead.sh" row launch --session "s1" --agent 세션이름 --plan 계획 --steps 단계 --note session 을 실행한다 — SCV 창에 전용 세션 상자가 보인다. 그 세션의 끝 알림이 오면 에이전트의 끝 보고와 같이 다루고, 끝내지 못했으면 row end --agent 세션이름 --note "까닭" 을 적는다.'
+# 예: $'P\t4\tmark' "" "/x/lead.sh" "s1" → $'[SCV 지휘 · 전용 세션] 아래 단계는 뒤에서 도는 에이전트에게 다시 맡기지 않는다 — 에이전트로는 끝나지 않는 일이다.\n- 계획 P · 4단계 — 단계 줄에 전용 세션 표시가 있다\n맡기는 길: 이 호스트에는 세션을 여는 도구가 없다 — 그 단계는 이 세션이 직접 한다.'
+# 예: "" "StartTool" "/x/lead.sh" "s1" → ""
+scv_lead_dedicated_text() {
+  local needs="${1:-}" stool="${2:-}" tool="${3:-}" session="${4:-}" T=$'\t' plan steps why line lines=""
+  while IFS="$T" read -r plan steps why; do
+    [[ -n "$plan" && -n "$steps" ]] || continue
+    case "$why" in
+      screen) line="에이전트의 화면 조작을 막았다(뒤에서 도는 에이전트의 화면 조작은 도중에 끊긴다)" ;;
+      retry) line="에이전트가 끝 보고 없이 두 번 끝났다" ;;
+      mark) line="단계 줄에 전용 세션 표시가 있다" ;;
+      *) continue ;;
+    esac
+    lines="$lines"$'\n'"- 계획 $plan · ${steps}단계 — $line"
+  done <<< "$needs"
+  [[ -n "$lines" ]] || return 0
+  [[ -n "$session" ]] || session="세션번호"
+  printf '%s' "[SCV 지휘 · 전용 세션] 아래 단계는 뒤에서 도는 에이전트에게 다시 맡기지 않는다 — 에이전트로는 끝나지 않는 일이다."
+  printf '%s\n' "$lines"
+  if [[ -n "$stool" ]]; then
+    printf '%s' "맡기는 길: $stool 도구로 전용 세션을 하나 열어 그 단계를 맡긴다(사람이 세션을 열라고 말한 적이 없으면 제안으로 띄운다). 연 뒤 bash \"$tool\" row launch --session \"$session\" --agent 세션이름 --plan 계획 --steps 단계 --note session 을 실행한다 — SCV 창에 전용 세션 상자가 보인다. 그 세션의 끝 알림이 오면 에이전트의 끝 보고와 같이 다루고, 끝내지 못했으면 row end --agent 세션이름 --note \"까닭\" 을 적는다."
+  else
+    printf '%s' "맡기는 길: 이 호스트에는 세션을 여는 도구가 없다 — 그 단계는 이 세션이 직접 한다."
+  fi
+}
+
+# @pure
+# 역할: 도구 이름이 호스트의 화면 조작 도구인지 본다 — 무늬는 쉼표로 나눈 이름들이고, 끝의 * 는 "그 앞 글로 시작"을 뜻한다. 맞으면 "yes", 아니면 빈 글
+# 종류: 판정/lead
+# 예: "mcp__screen__click" "mcp__screen__*" → "yes"
+# 예: "ScreenTool" "mcp__screen__*,ScreenTool" → "yes"
+# 예: "Bash" "mcp__screen__*,ScreenTool" → ""
+# 예: "ScreenToolX" "ScreenTool" → ""
+# 예: "x" "" → ""
+scv_lead_screen_tool() {
+  local tool="${1:-}" rest="${2:-}," p
+  [[ -n "$tool" && "$rest" != "," ]] || return 0
+  while [[ -n "$rest" ]]; do
+    p="${rest%%,*}"; rest="${rest#*,}"
+    p="${p# }"; p="${p% }"
+    [[ -n "$p" ]] || continue
+    if [[ "$p" == *'*' ]]; then
+      [[ "$tool" == "${p%'*'}"* ]] && { printf 'yes'; return 0; }
+    else
+      [[ "$tool" == "$p" ]] && { printf 'yes'; return 0; }
+    fi
+  done
+  return 0
+}
+
+# @pure
+# 역할: 에이전트의 화면 조작을 다루는 글을 만든다 — deny: 첫 호출을 막을 때 에이전트에게 줄 글(다시 부르지 말고, 다른 길로 돌아가지도 말고, 멈추고 보고한다), brief: 일을 맡길 때 일하는 규칙에 덧붙일 한 줄. 그 밖에는 아무것도 내지 않는다
+# 종류: 조립/lead
+# 예: deny "ClickTool" → "[SCV 지휘] 뒤에서 도는 에이전트는 화면 조작 도구(ClickTool)를 쓰지 않는다 — 도중에 끊겨 끝내지 못한다. 다시 부르지 않는다. 다른 길(브라우저 · 스크립트 · 다른 앱)로 돌아가지도 않는다. 여기서 멈추고 끝 보고의 첫 줄에 \"화면 조작이 필요해 멈춤\"이라고 쓰고, 끝낸 것과 남은 것을 적는다. 남은 단계는 호스트 세션이 전용 세션에 맡긴다."
+# 예: brief "" → "- 화면 조작 도구(다른 앱의 화면을 누르고 입력하는 도구)는 쓰지 않는다 — 필요하면 다른 길로 돌아가지 말고 멈추고 그렇게 보고한다. 그 단계는 전용 세션이 한다."
+# 예: other "x" → ""
+scv_lead_screen_text() {
+  case "${1:-}" in
+    deny) printf '%s' "[SCV 지휘] 뒤에서 도는 에이전트는 화면 조작 도구(${2:-})를 쓰지 않는다 — 도중에 끊겨 끝내지 못한다. 다시 부르지 않는다. 다른 길(브라우저 · 스크립트 · 다른 앱)로 돌아가지도 않는다. 여기서 멈추고 끝 보고의 첫 줄에 \"화면 조작이 필요해 멈춤\"이라고 쓰고, 끝낸 것과 남은 것을 적는다. 남은 단계는 호스트 세션이 전용 세션에 맡긴다." ;;
+    brief) printf '%s' "- 화면 조작 도구(다른 앱의 화면을 누르고 입력하는 도구)는 쓰지 않는다 — 필요하면 다른 길로 돌아가지 말고 멈추고 그렇게 보고한다. 그 단계는 전용 세션이 한다." ;;
+  esac
+  return 0
+}
+
+# @pure
+# 역할: 에이전트의 마지막 말에서 끝남 줄의 까닭으로 적을 한 줄을 꺼낸다 — 글이 있는 첫 줄에서 앞의 제목 · 목록 · 굵게 표시를 뗀 것. 120자를 넘으면 그 안의 마지막 빈칸에서 자르고 "…"을 붙인다. 글이 없으면 "auto"
+# 종류: 꺼내기/lead
+# 예: $'\n## 화면 조작이 필요해 멈춤\n남은 것: 4단계' → "화면 조작이 필요해 멈춤"
+# 예: "- **끝냄**: 4단계" → "끝냄: 4단계"
+# 예: "aaaaaaaaa aaaaaaaaa aaaaaaaaa aaaaaaaaa aaaaaaaaa aaaaaaaaa aaaaaaaaa aaaaaaaaa aaaaaaaaa aaaaaaaaa aaaaaaaaa aaaaaaaaa bbbb" → "aaaaaaaaa aaaaaaaaa aaaaaaaaa aaaaaaaaa aaaaaaaaa aaaaaaaaa aaaaaaaaa aaaaaaaaa aaaaaaaaa aaaaaaaaa aaaaaaaaa aaaaaaaaa…"
+# 예: $'  \n' → "auto"
+# 예: "" → "auto"
+scv_lead_end_note() {
+  local text="${1:-}" line
+  while IFS= read -r line; do
+    line="${line//$'\t'/ }"; line="${line//$'\r'/}"
+    while [[ "$line" == [#\ \>*-]* ]]; do line="${line#?}"; done
+    line="${line//\*\*/}"
+    while [[ "$line" == *" " ]]; do line="${line% }"; done
+    [[ -n "$line" ]] || continue
+    if (( ${#line} > 120 )); then
+      line="${line:0:120}"; line="${line% *}"
+      while [[ "$line" == *" " ]]; do line="${line% }"; done
+      line="${line}…"
+    fi
+    printf '%s' "$line"
+    return 0
+  done <<< "$text"
+  printf 'auto'
 }
 
 # @pure

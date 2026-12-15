@@ -46,4 +46,5 @@
 - 예: `forward → "forward"`
 - 예: `"넘긴 일 끝" → "finish"`
 - 예: `"에이전트 끝남" → "end"`
+- 예: `"화면 조작 막음" → "block"`
 - 예: `whatever → ""`

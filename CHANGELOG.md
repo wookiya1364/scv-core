@@ -16,10 +16,17 @@ All notable changes to SCV Core are documented here.
   - 지휘 장부(저널 폴더, 덧붙이기만 함)에서 줄인 뒤 · 비운 뒤 · 다시 연 뒤 도는 에이전트 · 허가를 기다리는 일 · 마지막 닫힌 단계를 다시 싣는다.
   - 도는 에이전트의 쓰기는 띄울 때 적은 범위를 따른다 — 이 세션이 다른 이야기를 하는 동안에도 에이전트가 막히지 않는다. 이 세션 자신의 쓰기 판정은 그대로다.
   - 넘긴 일이 끝나면 지휘 장부에 끝 줄(`finish`)이 남는다 — `lead.sh route` 가 내는 글의 끝에 끝 명령(`lead.sh forward-done`)이 실리고, 에이전트가 그 일을 마친 뒤 한 번 실행한다. 열린 전달이 없으면 적지 않고 종료 코드 3으로 끝난다. 끝 줄은 표시일 뿐 허가가 아니다. 장부를 읽는 화면(예: 대시보드의 에이전트 그림)이 넘긴 일의 끝을 이 줄로 안다. 새 순수 함수 `scv_lead_forward_done`.
-- 순수 함수(새로): `scv_lead_should_delegate`, `scv_lead_bundles`, `scv_lead_brief`, `scv_lead_ledger_row`, `scv_lead_ledger_state`, `scv_lead_turn_text`, `scv_lead_report_check`, `scv_lead_ask_route`, `scv_lead_irreversible_kind`, `scv_lead_permit_gate`, `scv_lead_permit_line`, `scv_lead_agent_field`, `scv_lead_recap`, `scv_lead_session_notice`, `scv_lead_change_kind`, `scv_lead_related`, `scv_lead_step_state`, `scv_lead_route`, `scv_lead_forward_text`, `scv_lead_grant_path`, `scv_lead_delete_covered`, `scv_lead_writes_grant` 와 이를 받치는 작은 함수들(`core/scripts/lib/lead.sh`). 그대로 쓴 것: `scv_switch`, `scv_ask_mode`, `scv_plan_steps`, `scv_tc_shell_segments`. 시험: `core/tests/test-lead.sh`(220줄).
+  - **뒤에서 도는 에이전트로는 끝나지 않는 단계는 전용 세션이 한다.** 에이전트의 화면 조작(다른 앱의 화면을 누르고 입력하는 도구)은 이 세션의 턴이 끝날 때 끊겨, 몇 번을 다시 맡겨도 끝나지 않는다. 기준은 셋이다.
+    - 단계 줄에 `[전용 세션]`(또는 `[dedicated]`) 표시가 있다 — 그 단계는 묶음에서 빠지고 머리말의 `LEAD_DEDICATED:` 줄로 따로 나온다.
+    - 에이전트가 화면 조작 도구를 불렀다 — 호스트가 그 도구를 이름 지었으면(`SCV_LEAD_SCREEN_TOOLS`) 첫 호출에서 막고(새 훅 `on-lead-tool.sh`, `lead.sh gate-tool`), 에이전트에게 멈추고 보고하라고 말하고, 장부에 그 범위를 적는다(`block`). 이 세션 자신의 호출은 막지 않는다.
+    - 같은 범위를 에이전트 둘이 끝 보고 없이 끝냈다.
+    뒤의 둘은 매 턴 글이 그 범위와 까닭을 싣고, 세션을 여는 도구(`SCV_LEAD_SESSION_TOOL`)로 전용 세션을 열어 맡기라고 말한다(띄움 줄의 메모 `session`). 그 도구가 없는 호스트에서는 이 세션이 직접 한다.
+  - 에이전트가 끝나면 그 마지막 말의 첫 줄이 끝남 줄의 메모가 된다(120자까지) — 왜 끝났는지가 장부에 남는다. 마지막 말이 없으면 지금처럼 `auto`.
+- 순수 함수(새로): `scv_lead_should_delegate`, `scv_lead_bundles`, `scv_lead_brief`, `scv_lead_ledger_row`, `scv_lead_ledger_state`, `scv_lead_turn_text`, `scv_lead_report_check`, `scv_lead_ask_route`, `scv_lead_irreversible_kind`, `scv_lead_permit_gate`, `scv_lead_permit_line`, `scv_lead_agent_field`, `scv_lead_recap`, `scv_lead_session_notice`, `scv_lead_change_kind`, `scv_lead_related`, `scv_lead_step_state`, `scv_lead_route`, `scv_lead_forward_text`, `scv_lead_grant_path`, `scv_lead_delete_covered`, `scv_lead_writes_grant`, `scv_lead_step_dedicated`, `scv_lead_minus`, `scv_lead_dedicated_header`, `scv_lead_dedicated`, `scv_lead_dedicated_text`, `scv_lead_screen_tool`, `scv_lead_screen_text`, `scv_lead_end_note` 와 이를 받치는 작은 함수들(`core/scripts/lib/lead.sh`). 그대로 쓴 것: `scv_switch`, `scv_ask_mode`, `scv_plan_steps`, `scv_tc_shell_segments`. 시험: `core/tests/test-lead.sh`(220줄).
 
 ### 알아 둘 것
 - 새 호스트 열쇠 `SCV_LEAD_AGENT_TOOL`(읽기 · 검사 · 만들기 세 곳). 래퍼가 이 열쇠를 프로필에 적어야 지휘 방식이 켜진다 — 적지 않은 호스트는 지금과 같다.
+- 새 호스트 열쇠 `SCV_LEAD_SCREEN_TOOLS`(에이전트에게 막을 화면 조작 도구 — 쉼표로 나눈 이름, 끝의 `*` 는 "그 앞 글로 시작") · `SCV_LEAD_SESSION_TOOL`(전용 세션을 여는 도구). 읽기 · 검사 · 만들기 세 곳. 둘 다 없으면 지금과 같다. 래퍼는 새 훅 `on-lead-tool.sh` 를 그 도구들의 호출 앞에 걸어야 한다.
 - 에이전트 하나에 토큰 약 7만이 든다(측정). 짧은 질문 · 한두 줄 고침은 맡기지 않는다.
 - 하위 세션은 사람이 말할 때만 쓴다. 일하는 중에 보낸 말이 그 세션의 턴이 끝난 뒤에 닿는다(측정 132초).
 - 매 턴 글의 시간: 장부 200줄에서 한 번에 CPU 약 43 ms, 장부가 없으면 훅이 부르지 않는다(맥에서 측정).

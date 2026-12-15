@@ -684,6 +684,136 @@ eq "T39 지휘를 쓴 적 없는 세션에는 싣지 않는다" "" "$(lead "$R" 
 agent_hook "$R" s1 W "계획 20261215-demo-lead 의 4단계" async_launched
 has "T39 도는 에이전트가 있으면 — 다른 일도 이 세션에서 하지 않는다" "도구를 쓰는 다른 일도 직접 하지 않는다" "$(lead "$R" turn --session s1)"
 
+# ---------- 전용 세션 기준 — 뒤에서 도는 에이전트로는 끝나지 않는 단계 ----------
+# 호스트 글: 화면 조작 도구와 세션을 여는 도구를 이름 지은 호스트 / 세션 도구가 없는 호스트
+{ cat "$WORK/on.env"; printf 'SCV_LEAD_SCREEN_TOOLS=mcp__screen__*,ScreenTool\nSCV_LEAD_SESSION_TOOL=StartTool\n'; } > "$WORK/screen.env"
+{ cat "$WORK/on.env"; printf 'SCV_LEAD_SCREEN_TOOLS=mcp__screen__*,ScreenTool\n'; } > "$WORK/screen-nosession.env"
+P=20261215-demo-lead
+
+# T41 — 기준 셋: 단계 줄의 전용 표시 · 화면 조작 막음 · 두 번 못 끝냄
+eq "T41 단계 줄의 전용 표시 — 끝나지 않은 단계의 번호만" "2 4" "$(scv_lead_step_dedicated "1${T}done${T}A [전용 세션]"$'\n'"2${T}${T}B [전용 세션]"$'\n'"3${T}${T}C"$'\n'"4${T}doing${T}[dedicated] D")"
+eq "T41 표시가 없으면 빈 글" "" "$(scv_lead_step_dedicated "1${T}${T}A"$'\n'"2${T}${T}B")"
+eq "T41 번호 빼기" "1 2 3" "$(scv_lead_minus "1 2 3 4 6" "4 6")"
+eq "T41 뺄 것이 없으면 그대로" "1 2" "$(scv_lead_minus "1 2" "")"
+row() { printf '%s' "$1${T}$2${T}s1${T}$3${T}$P${T}$4${T}${5:--}${T}-${T}${6:--}"; }  # 종류 시각 에이전트 묶음 [무엇] [메모]
+eq "T41 화면 조작이 막힌 범위 → screen" "$P${T}4-6${T}screen" "$(scv_lead_dedicated "$(row launch 1 A 4-6)"$'\n'"$(row block 2 A 4-6 screen ScreenTool)")"
+eq "T41 다른 에이전트 둘이 끝 보고 없이 끝난 범위 → retry" "$P${T}4${T}retry" "$(scv_lead_dedicated "$(row end 1 A 4)"$'\n'"$(row end 2 B 4)")"
+eq "T41 한 번 끝난 것은 아니다" "" "$(scv_lead_dedicated "$(row end 1 A 4)")"
+eq "T41 같은 에이전트의 끝남 줄 둘은 한 번으로 센다" "" "$(scv_lead_dedicated "$(row end 1 A 4)"$'\n'"$(row end 2 A 4)")"
+eq "T41 끝 보고를 낸 에이전트는 세지 않는다" "" "$(scv_lead_dedicated "$(row end 1 A 4)"$'\n'"$(row report 2 A 4)"$'\n'"$(row end 3 B 4)")"
+eq "T41 닫힌 범위는 나오지 않는다" "" "$(scv_lead_dedicated "$(row block 1 A 4 screen)"$'\n'"$(row close 2 A 4)")"
+eq "T41 이미 전용 세션에 맡긴 범위는 나오지 않는다" "" "$(scv_lead_dedicated "$(row block 1 A 4 screen)"$'\n'"$(row launch 2 세션 4 - session)")"
+eq "T41 다른 범위는 따로 센다" "$P${T}4${T}screen"$'\n'"$P${T}6${T}retry" "$(scv_lead_dedicated "$(row block 1 A 4 screen)"$'\n'"$(row end 2 B 6)"$'\n'"$(row end 3 C 6)")"
+O="$(scv_lead_dedicated_text "$P${T}4-6${T}screen"$'\n'"$P${T}8${T}retry" StartTool /x/lead.sh s1)"
+eq "T41 글 — 머리 한 줄 · 범위마다 한 줄 · 맡기는 길 한 줄" 4 "$(printf '%s\n' "$O" | grep -c .)"
+has "T41 글 — 범위와 까닭(화면 조작)" "- 계획 $P · 4-6단계 — 에이전트의 화면 조작을 막았다" "$O"
+has "T41 글 — 범위와 까닭(두 번 못 끝냄)" "- 계획 $P · 8단계 — 에이전트가 끝 보고 없이 두 번 끝났다" "$O"
+has "T41 글 — 세션을 여는 도구와 띄움 줄 명령" "StartTool 도구로 전용 세션을 하나 열어" "$O"
+has "T41 글 — 띄움 줄의 메모는 session" "bash \"/x/lead.sh\" row launch --session \"s1\" --agent 세션이름 --plan 계획 --steps 단계 --note session" "$O"
+has "T41 글 — 세션 도구가 없는 호스트는 이 세션이 직접" "그 단계는 이 세션이 직접 한다" "$(scv_lead_dedicated_text "$P${T}4${T}screen" "" /x/lead.sh s1)"
+eq "T41 글 — 범위가 없으면 아무것도 내지 않는다" "" "$(scv_lead_dedicated_text "" StartTool /x/lead.sh s1)"
+eq "T41 머리말 줄 — 번호와 세션 도구" "LEAD_DEDICATED: 4 6 | session: StartTool | 이 단계는 뒤에서 도는 에이전트에게 맡기지 않는다 — 전용 세션을 하나 열어 맡긴다(단계 줄의 전용 표시)." "$(scv_lead_dedicated_header "4 6" StartTool)"
+eq "T41 머리말 줄 — 번호가 없으면 없다" "" "$(scv_lead_dedicated_header "" StartTool)"
+# 머리말: 표시가 있는 단계는 묶음에서 빠지고 따로 한 줄로 나온다
+R="$(new_repo ded-header)"
+printf '%s\n' "${PLAN_TEXT/4. STEP4 판정을 만든다/4. STEP4 판정을 만든다 [전용 세션]}" > "$R/scv/promote/$P/PLAN.md"
+O="$(SCV_HOST_PROFILE="$WORK/screen.env" lead "$R" header "scv/promote/$P")"
+has "T41 머리말 — 전용 단계를 뺀 묶음(1-3 · 5-7 · 8)" "1-3 5-7 8" "$(printf '%s\n' "$O" | grep '^LEAD:' | tr '\n' ' ')"
+has "T41 머리말 — LEAD_DEDICATED 줄에 4단계" "LEAD_DEDICATED: 4 | session: StartTool |" "$O"
+eq "T41 머리말 — 표시가 없는 계획에는 그 줄이 없다" 0 "$(SCV_HOST_PROFILE="$WORK/screen.env" lead "$(new_repo ded-header2)" header "scv/promote/$P" | grep -c '^LEAD_DEDICATED')"
+
+# T42 — 에이전트의 화면 조작 도구는 첫 호출에서 막는다 (호스트 세션 자신의 호출은 건드리지 않는다)
+eq "T42 무늬 — 끝의 * 는 앞 글로 시작" yes "$(scv_lead_screen_tool mcp__screen__click "mcp__screen__*,ScreenTool")"
+eq "T42 무늬 — 이름 그대로" yes "$(scv_lead_screen_tool ScreenTool "mcp__screen__*,ScreenTool")"
+eq "T42 무늬 — 다른 도구" "" "$(scv_lead_screen_tool Bash "mcp__screen__*,ScreenTool")"
+eq "T42 무늬 — 이름이 더 길면 아니다" "" "$(scv_lead_screen_tool ScreenToolX "ScreenTool")"
+eq "T42 무늬 — 무늬가 비면 아니다" "" "$(scv_lead_screen_tool mcp__screen__click "")"
+TOOL_HOOK="$CORE/template/hooks/on-lead-tool.sh"
+tool_hook() {  # <저장소> <세션> <에이전트|빈 글> <도구> → 훅 출력
+  (cd "$1" && jq -cn --arg s "$2" --arg a "$3" --arg t "$4" \
+       '{hook_event_name:"PreToolUse",session_id:$s,tool_name:$t,tool_input:{}} + (if $a == "" then {} else {agent_id:$a} end)' \
+     | bash "$TOOL_HOOK" 2>/dev/null)
+}
+export SCV_HOST_PROFILE="$WORK/screen.env"
+R="$(new_repo ded-gate)"
+lead "$R" row launch --session s1 --agent A --plan "$P" --steps 4-6 --scope "배경 그림"
+O="$(tool_hook "$R" s1 A mcp__screen__click)"
+denied "$O" && ok "T42 에이전트의 화면 조작 도구 → 거절" || bad "T42 에이전트의 화면 조작 도구 → 거절" "[$O]"
+has "T42 거절 글 — 멈추고 보고하라" "화면 조작이 필요해 멈춤" "$O"
+has "T42 거절 글 — 다른 길로 돌아가지 않는다" "다른 길(브라우저 · 스크립트 · 다른 앱)로 돌아가지도 않는다" "$O"
+printf '%s' "$O" | jq -e . >/dev/null 2>&1 && ok "T42 거절 출력은 JSON 한 줄" || bad "T42 거절 출력은 JSON 한 줄" "[$O]"
+denied "$(tool_hook "$R" s1 A ScreenTool)" && ok "T42 두 번째 호출도 거절" || bad "T42 두 번째 호출도 거절"
+eq "T42 장부에 화면 조작 막음 줄은 한 번만" 1 "$(ledger "$R" | grep -c "^block${T}[0-9]*${T}s1${T}A${T}$P${T}4-6${T}screen${T}-${T}mcp__screen__click$")"
+eq "T42 호스트 세션 자신의 호출은 지나간다" "" "$(tool_hook "$R" s1 "" mcp__screen__click)"
+eq "T42 에이전트의 다른 도구는 지나간다" "" "$(tool_hook "$R" s1 A Bash)"
+eq "T42 지휘 장부에 없는 에이전트는 지나간다" "" "$(tool_hook "$R" s1 Z mcp__screen__click)"
+eq "T42 다른 세션의 에이전트는 지나간다" "" "$(tool_hook "$R" s2 A mcp__screen__click)"
+O="$(lead "$R" turn --session s1)"
+has "T42 매 턴 글에 전용 세션 안내가 실린다" "[SCV 지휘 · 전용 세션]" "$O"
+has "T42 매 턴 글 — 그 범위와 까닭" "- 계획 $P · 4-6단계 — 에이전트의 화면 조작을 막았다" "$O"
+has "T42 매 턴 글 — 이 세션 번호가 든 띄움 줄 명령" "row launch --session \"s1\" --agent 세션이름" "$O"
+has "T42 세션 도구가 없는 호스트 — 이 세션이 직접" "그 단계는 이 세션이 직접 한다" "$(SCV_HOST_PROFILE="$WORK/screen-nosession.env" lead "$R" turn --session s1)"
+has "T42 맡길 글에 화면 조작 규칙 한 줄" "화면 조작 도구(다른 앱의 화면을 누르고 입력하는 도구)는 쓰지 않는다" "$(lead "$R" brief "scv/promote/$P" --bundle 4-6)"
+eq "T42 화면 조작 도구를 이름 짓지 않은 호스트의 맡길 글에는 그 줄이 없다" 0 "$(SCV_HOST_PROFILE="$WORK/on.env" lead "$R" brief "scv/promote/$P" --bundle 4-6 | grep -c "화면 조작 도구")"
+lead "$R" row launch --session s1 --agent 늪-세션 --plan "$P" --steps 4-6 --note session
+eq "T42 전용 세션에 맡긴 뒤에는 안내가 사라진다" 0 "$(lead "$R" turn --session s1 | grep -c "SCV 지휘 · 전용 세션")"
+eq "T42 전용 세션의 띄움 줄 — 메모가 session" 1 "$(ledger "$R" | grep -c "^launch${T}[0-9]*${T}s1${T}늪-세션${T}$P${T}4-6${T}-${T}-${T}session$")"
+R="$(new_repo ded-off)"
+lead "$R" row launch --session s1 --agent A --plan "$P" --steps 4-6 --scope "배경 그림"
+eq "T42 화면 조작 도구를 이름 짓지 않은 호스트는 막지 않는다" "" "$(SCV_HOST_PROFILE="$WORK/on.env" tool_hook "$R" s1 A mcp__screen__click)"
+setting "$R" SCV_LEAD off
+eq "T42 지휘를 끄면 막지 않는다" "" "$(tool_hook "$R" s1 A mcp__screen__click)"
+eq "T42 막지 않았으면 장부에 막음 줄도 없다" 0 "$(ledger "$R" | grep -c "^block${T}")"
+eq "T42 장부가 없는 프로젝트에서 훅은 아무것도 하지 않는다" "" "$(tool_hook "$(new_repo ded-none)" s1 A mcp__screen__click)"
+# 두 번 못 끝냄 — 훅이 적은 끝남 줄 둘로 매 턴 글에 실린다
+R="$(new_repo ded-retry)"
+lead "$R" row launch --session s1 --agent A --plan "$P" --steps 4 --scope "배경 그림"; end_hook "$R" s1 A
+eq "T42 한 번 끝났을 때는 안내가 없다" 0 "$(lead "$R" turn --session s1 | grep -c "SCV 지휘 · 전용 세션")"
+lead "$R" row launch --session s1 --agent B --plan "$P" --steps 4 --scope "배경 그림"; end_hook "$R" s1 B
+has "T42 두 번 끝 보고 없이 끝나면 안내가 실린다" "- 계획 $P · 4단계 — 에이전트가 끝 보고 없이 두 번 끝났다" "$(lead "$R" turn --session s1)"
+export SCV_HOST_PROFILE="$WORK/on.env"
+
+# T43 — 에이전트가 끝나면 그 마지막 말의 첫 줄이 끝남 줄의 까닭이 된다
+eq "T43 글이 있는 첫 줄 — 제목 표시를 뗀다" "화면 조작이 필요해 멈춤" "$(scv_lead_end_note $'\n## 화면 조작이 필요해 멈춤\n남은 것: 4단계')"
+eq "T43 목록 · 굵게 표시를 뗀다" "끝냄: 4단계" "$(scv_lead_end_note "- **끝냄**: 4단계")"
+eq "T43 탭은 빈칸으로(장부의 칸을 깨지 않는다)" "가 나" "$(scv_lead_end_note "가${T}나")"
+eq "T43 글이 없으면 auto" auto "$(scv_lead_end_note $'  \n')"
+eq "T43 빈 글도 auto" auto "$(scv_lead_end_note "")"
+LONG="$(printf '가나다라마바사아자 %.0s' 1 2 3 4 5 6 7 8 9 10 11 12 13 14)"
+O="$(scv_lead_end_note "$LONG")"
+[[ "${#O}" -le 121 && "$O" == *"…" && "$O" != *" …" ]] && ok "T43 긴 줄은 120자 안의 빈칸에서 잘리고 … 이 붙는다 (${#O}자)" || bad "T43 긴 줄은 120자 안의 빈칸에서 잘리고 … 이 붙는다" "[${#O}자: $O]"
+end_note_hook() { (cd "$1" && jq -cn --arg s "$2" --arg a "$3" --arg m "$4" '{hook_event_name:"SubagentStop",session_id:$s,agent_id:$a,last_assistant_message:$m}' | bash "$END_HOOK" 2>/dev/null); }
+R="$(new_repo ded-note)"
+lead "$R" row launch --session s1 --agent A --plan "$P" --steps 4 --scope "배경 그림"
+end_note_hook "$R" s1 A $'## 화면 조작이 필요해 멈춤\n\n- 끝낸 것: 없음\n- 남은 것: 4단계'
+eq "T43 끝 훅 — 마지막 말의 첫 줄이 끝남 줄의 메모가 된다" 1 "$(ledger "$R" | grep -c "^end${T}[0-9]*${T}s1${T}A${T}$P${T}4${T}-${T}-${T}화면 조작이 필요해 멈춤$")"
+lead "$R" row launch --session s1 --agent B --plan "$P" --steps 4 --scope "배경 그림"; end_hook "$R" s1 B
+eq "T43 끝 훅 — 마지막 말이 없으면 auto" 1 "$(ledger "$R" | grep -c "^end${T}[0-9]*${T}s1${T}B${T}$P${T}4${T}-${T}-${T}auto$")"
+eq "T43 장부의 줄은 모두 9칸" 0 "$(ledger "$R" | awk -F'\t' 'NF != 9' | grep -c .)"
+
+# 종류 이름
+eq "T41 종류 — 화면 조작 막음" block "$(scv_lead_kind "화면 조작 막음")"
+eq "T41 상태 — 막음 줄은 도는 에이전트를 바꾸지 않는다" 1 "$(scv_lead_ledger_state "$(row launch 1 A 4-6)"$'\n'"$(row block 2 A 4-6 screen ScreenTool)" | grep -c "^worker${T}A${T}")"
+
+# 호스트 프로필의 새 열쇠 둘 — 읽기 · 검사 · 만들기
+eq "T44 읽기 — 화면 조작 도구" "mcp__screen__*,ScreenTool" "$(SCV_HOST_PROFILE="$WORK/screen.env" bash -c 'source "$1/scripts/lib/host-profile.sh"; printf "%s" "$SCV_LEAD_SCREEN_TOOLS"' _ "$CORE")"
+eq "T44 읽기 — 세션을 여는 도구" "StartTool" "$(SCV_HOST_PROFILE="$WORK/screen.env" bash -c 'source "$1/scripts/lib/host-profile.sh"; printf "%s" "$SCV_LEAD_SESSION_TOOL"' _ "$CORE")"
+eq "T44 읽기 — 열쇠가 없는 호스트는 빈 글" "" "$(SCV_HOST_PROFILE="$WORK/on.env" bash -c 'source "$1/scripts/lib/host-profile.sh"; printf "%s" "$SCV_LEAD_SCREEN_TOOLS$SCV_LEAD_SESSION_TOOL"' _ "$CORE")"
+if [[ -f "$WORK/good.env" ]]; then
+  { cat "$FXE"; printf 'SCV_LEAD_SCREEN_TOOLS=mcp__screen__*,ScreenTool\nSCV_LEAD_SESSION_TOOL=StartTool\n'; } > "$WORK/good2.env"
+  { cat "$FXE"; printf 'SCV_LEAD_SCREEN_TOOLS=two words\n'; } > "$WORK/bad2.env"
+  { cat "$FXE"; printf 'SCV_LEAD_SCREEN_TOOLS=mid*dle\n'; } > "$WORK/bad3.env"
+  { cat "$FXE"; printf 'SCV_LEAD_SESSION_TOOL=Start*\n'; } > "$WORK/bad4.env"
+  bash "$VH" --profile "$WORK/good2.env" >/dev/null 2>&1 && ok "T44 검사 — 바른 값은 통과" || bad "T44 검사 — 바른 값은 통과"
+  for f in bad2 bad3 bad4; do
+    bash "$VH" --profile "$WORK/$f.env" >/dev/null 2>&1 && bad "T44 검사 — 틀린 값($f)은 거절" || ok "T44 검사 — 틀린 값($f)은 거절"
+  done
+  rm -rf "$WORK/mcore3"; mkdir -p "$WORK/mcore3"; cp -R "$CORE/." "$WORK/mcore3/"
+  bash "$MZ" --root "$WORK/mcore3" --profile "$WORK/good2.env" >/dev/null 2>&1
+  eq "T44 만들기 — 새 열쇠 둘이 실린다" 2 "$(grep -cxE 'SCV_LEAD_SCREEN_TOOLS=mcp__screen__\*,ScreenTool|SCV_LEAD_SESSION_TOOL=StartTool' "$WORK/mcore3/host-profile.env" 2>/dev/null)"
+  eq "T44 만들기 — 없는 열쇠는 쓰지 않는다" 0 "$(grep -cE '^SCV_LEAD_(SCREEN_TOOLS|SESSION_TOOL)=' "$WORK/mcore2/host-profile.env" 2>/dev/null)"
+fi
+
 echo
 echo "PASS $pass · FAIL $failc"
 [[ "$failc" -eq 0 ]]
