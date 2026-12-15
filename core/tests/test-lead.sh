@@ -711,6 +711,9 @@ has "T41 글 — 범위와 까닭(화면 조작)" "- 계획 $P · 4-6단계 — 
 has "T41 글 — 범위와 까닭(두 번 못 끝냄)" "- 계획 $P · 8단계 — 에이전트가 끝 보고 없이 두 번 끝났다" "$O"
 has "T41 글 — 세션을 여는 도구와 띄움 줄 명령" "StartTool 도구로 전용 세션을 하나 열어" "$O"
 has "T41 글 — 띄움 줄의 메모는 session" "bash \"/x/lead.sh\" row launch --session \"s1\" --agent 세션이름 --plan 계획 --steps 단계 --note session" "$O"
+# T47 — 끝 알림 뒤에 적을 줄: 잘 끝났으면 닫음, 못 끝냈으면 끝. 세션 번호가 없으면 줄이 적히지 않으므로 명령에 싣는다.
+has "T47 글 — 잘 끝난 전용 세션은 닫음 줄(세션 번호까지)" "bash \"/x/lead.sh\" row close --session \"s1\" --agent 세션이름 을" "$O"
+has "T47 글 — 끝내지 못한 전용 세션의 끝 줄도 세션 번호를 싣는다" "bash \"/x/lead.sh\" row end --session \"s1\" --agent 세션이름 --note \"까닭\" 을 실행한다" "$O"
 has "T41 글 — 세션 도구가 없는 호스트는 이 세션이 직접" "그 단계는 이 세션이 직접 한다" "$(scv_lead_dedicated_text "$P${T}4${T}screen" "" /x/lead.sh s1)"
 eq "T41 글 — 범위가 없으면 아무것도 내지 않는다" "" "$(scv_lead_dedicated_text "" StartTool /x/lead.sh s1)"
 eq "T41 머리말 줄 — 번호와 세션 도구" "LEAD_DEDICATED: 4 6 | session: StartTool | 이 단계는 뒤에서 도는 에이전트에게 맡기지 않는다 — 전용 세션을 하나 열어 맡긴다(단계 줄의 전용 표시)." "$(scv_lead_dedicated_header "4 6" StartTool)"
@@ -759,6 +762,11 @@ eq "T42 화면 조작 도구를 이름 짓지 않은 호스트의 맡길 글에�
 lead "$R" row launch --session s1 --agent 늪-세션 --plan "$P" --steps 4-6 --note session
 eq "T42 전용 세션에 맡긴 뒤에는 안내가 사라진다" 0 "$(lead "$R" turn --session s1 | grep -c "SCV 지휘 · 전용 세션")"
 eq "T42 전용 세션의 띄움 줄 — 메모가 session" 1 "$(ledger "$R" | grep -c "^launch${T}[0-9]*${T}s1${T}늪-세션${T}$P${T}4-6${T}-${T}-${T}session$")"
+# T47 — 안내 글의 닫음 명령을 그대로 실행하면 그 세션은 도는 일에서 빠지고 닫힌 단계로 남는다
+has "T47 닫기 전에는 전용 세션이 도는 일이다" "worker${T}늪-세션${T}$P${T}4-6" "$(lead "$R" state --session s1)"
+lead "$R" row close --session s1 --agent 늪-세션
+eq "T47 닫음 줄 — 계획과 단계는 띄움 줄에서 온다" 1 "$(ledger "$R" | grep -c "^close${T}[0-9]*${T}s1${T}늪-세션${T}$P${T}4-6${T}")"
+eq "T47 닫은 뒤에는 도는 일이 아니다" 0 "$(lead "$R" state --session s1 | grep -c "^worker${T}늪-세션${T}")"
 R="$(new_repo ded-off)"
 lead "$R" row launch --session s1 --agent A --plan "$P" --steps 4-6 --scope "배경 그림"
 eq "T42 화면 조작 도구를 이름 짓지 않은 호스트는 막지 않는다" "" "$(SCV_HOST_PROFILE="$WORK/on.env" tool_hook "$R" s1 A mcp__screen__click)"

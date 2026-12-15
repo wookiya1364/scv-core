@@ -1096,9 +1096,9 @@ scv_lead_dedicated() {
 }
 
 # @pure
-# 역할: 전용 세션에 맡겨야 할 범위들("계획<탭>단계 묶음<탭>까닭")을 호스트 세션에 실을 글로 만든다 — 범위마다 한 줄(까닭: screen 화면 조작 · retry 두 번 못 끝냄 · mark 단계 줄의 전용 표시)과 맡기는 길(세션을 여는 도구가 있으면 그 도구로 열고 띄움 줄을 적는다, 없으면 이 세션이 직접 한다). 범위가 없으면 아무것도 내지 않는다
+# 역할: 전용 세션에 맡겨야 할 범위들("계획<탭>단계 묶음<탭>까닭")을 호스트 세션에 실을 글로 만든다 — 범위마다 한 줄(까닭: screen 화면 조작 · retry 두 번 못 끝냄 · mark 단계 줄의 전용 표시)과 맡기는 길(세션을 여는 도구가 있으면 그 도구로 열고 띄움 줄을 적는다 — 끝 알림이 오면 닫음 줄이나 끝 줄을 적는다, 없으면 이 세션이 직접 한다). 범위가 없으면 아무것도 내지 않는다
 # 종류: 조립/lead
-# 예: $'P\t4-6\tscreen\nP\t7\tretry' "StartTool" "/x/lead.sh" "s1" → $'[SCV 지휘 · 전용 세션] 아래 단계는 뒤에서 도는 에이전트에게 다시 맡기지 않는다 — 에이전트로는 끝나지 않는 일이다.\n- 계획 P · 4-6단계 — 에이전트의 화면 조작을 막았다(뒤에서 도는 에이전트의 화면 조작은 도중에 끊긴다)\n- 계획 P · 7단계 — 에이전트가 끝 보고 없이 두 번 끝났다\n맡기는 길: StartTool 도구로 전용 세션을 하나 열어 그 단계를 맡긴다(사람이 세션을 열라고 말한 적이 없으면 제안으로 띄운다). 연 뒤 bash "/x/lead.sh" row launch --session "s1" --agent 세션이름 --plan 계획 --steps 단계 --note session 을 실행한다 — SCV 창에 전용 세션 상자가 보인다. 그 세션의 끝 알림이 오면 에이전트의 끝 보고와 같이 다루고, 끝내지 못했으면 row end --agent 세션이름 --note "까닭" 을 적는다.'
+# 예: $'P\t4-6\tscreen\nP\t7\tretry' "StartTool" "/x/lead.sh" "s1" → $'[SCV 지휘 · 전용 세션] 아래 단계는 뒤에서 도는 에이전트에게 다시 맡기지 않는다 — 에이전트로는 끝나지 않는 일이다.\n- 계획 P · 4-6단계 — 에이전트의 화면 조작을 막았다(뒤에서 도는 에이전트의 화면 조작은 도중에 끊긴다)\n- 계획 P · 7단계 — 에이전트가 끝 보고 없이 두 번 끝났다\n맡기는 길: StartTool 도구로 전용 세션을 하나 열어 그 단계를 맡긴다(사람이 세션을 열라고 말한 적이 없으면 제안으로 띄운다). 연 뒤 bash "/x/lead.sh" row launch --session "s1" --agent 세션이름 --plan 계획 --steps 단계 --note session 을 실행한다 — SCV 창에 전용 세션 상자가 보인다. 그 세션의 끝 알림이 오면 에이전트의 끝 보고와 같이 다룬다. 결과를 확인한 뒤, 맡은 단계를 다 끝냈으면 bash "/x/lead.sh" row close --session "s1" --agent 세션이름 을, 끝내지 못했으면 bash "/x/lead.sh" row end --session "s1" --agent 세션이름 --note "까닭" 을 실행한다 — 이 줄이 없으면 지휘 장부에 그 세션이 도는 중으로 남는다.'
 # 예: $'P\t4\tmark' "" "/x/lead.sh" "s1" → $'[SCV 지휘 · 전용 세션] 아래 단계는 뒤에서 도는 에이전트에게 다시 맡기지 않는다 — 에이전트로는 끝나지 않는 일이다.\n- 계획 P · 4단계 — 단계 줄에 전용 세션 표시가 있다\n맡기는 길: 이 호스트에는 세션을 여는 도구가 없다 — 그 단계는 이 세션이 직접 한다.'
 # 예: "" "StartTool" "/x/lead.sh" "s1" → ""
 scv_lead_dedicated_text() {
@@ -1122,7 +1122,7 @@ scv_lead_dedicated_text() {
   [[ -n "$session" ]] || session="세션번호"
   printf '\n'
   if [[ -n "$stool" ]]; then
-    printf '%s' "맡기는 길: $stool 도구로 전용 세션을 하나 열어 그 단계를 맡긴다(사람이 세션을 열라고 말한 적이 없으면 제안으로 띄운다). 연 뒤 bash \"$tool\" row launch --session \"$session\" --agent 세션이름 --plan 계획 --steps 단계 --note session 을 실행한다 — SCV 창에 전용 세션 상자가 보인다. 그 세션의 끝 알림이 오면 에이전트의 끝 보고와 같이 다루고, 끝내지 못했으면 row end --agent 세션이름 --note \"까닭\" 을 적는다."
+    printf '%s' "맡기는 길: $stool 도구로 전용 세션을 하나 열어 그 단계를 맡긴다(사람이 세션을 열라고 말한 적이 없으면 제안으로 띄운다). 연 뒤 bash \"$tool\" row launch --session \"$session\" --agent 세션이름 --plan 계획 --steps 단계 --note session 을 실행한다 — SCV 창에 전용 세션 상자가 보인다. 그 세션의 끝 알림이 오면 에이전트의 끝 보고와 같이 다룬다. 결과를 확인한 뒤, 맡은 단계를 다 끝냈으면 bash \"$tool\" row close --session \"$session\" --agent 세션이름 을, 끝내지 못했으면 bash \"$tool\" row end --session \"$session\" --agent 세션이름 --note \"까닭\" 을 실행한다 — 이 줄이 없으면 지휘 장부에 그 세션이 도는 중으로 남는다."
   else
     printf '%s' "맡기는 길: 이 호스트에는 세션을 여는 도구가 없다 — 그 단계는 이 세션이 직접 한다."
   fi
