@@ -163,7 +163,9 @@ case "$CMD" in
     ;;
   turn)
     lead_on || exit 0
-    out="$(scv_lead_turn_text "$(scv_lead_ledger_state "$(lead_my_rows)")" "$SCRIPT_DIR/lead.sh" "$SESSION")"
+    mine="$(lead_my_rows)"
+    used=0; [[ -n "$mine" ]] && used=1
+    out="$(scv_lead_turn_text "$(scv_lead_ledger_state "$mine")" "$SCRIPT_DIR/lead.sh" "$SESSION" "$used")"
     [[ -n "$out" ]] && printf '%s\n' "$out"
     ;;
   state)
@@ -232,6 +234,16 @@ case "$CMD" in
     [[ -n "$guess" ]] || exit 0
     [[ -z "$(scv_lead_agent_field "$(scv_lead_ledger_state "$(lead_my_rows)")" "$AGENT" plan)" ]] || exit 0
     lead_append "$(scv_lead_ledger_row launch "$(lead_now)" "$SESSION" "$AGENT" "${guess%%$'\t'*}" "${guess#*$'\t'}" "$SCOPE" "" "auto")"
+    ;;
+  auto-end)
+    # 훅(on-agent-end.sh)이 부른다: 뒤에서 돌던 에이전트가 끝났으면 끝남 줄을 적는다 — 끝 보고 없이 끊겨도 SCV 창과
+    # 매 턴 글에서 '도는 중'으로 남지 않게 한다. 장부에 도는 에이전트로 적혀 있을 때만 적는다(한 번만).
+    lead_on || exit 0
+    [[ -n "$SESSION" && -n "$AGENT" ]] || exit 0
+    state="$(scv_lead_ledger_state "$(lead_my_rows)")"
+    plan="$(scv_lead_agent_field "$state" "$AGENT" plan)"
+    [[ -n "$plan" ]] || exit 0
+    lead_append "$(scv_lead_ledger_row end "$(lead_now)" "$SESSION" "$AGENT" "$plan" "$(scv_lead_agent_field "$state" "$AGENT" steps)" "" "" "auto")"
     ;;
   route)
     lead_on || exit 0

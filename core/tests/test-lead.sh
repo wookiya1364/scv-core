@@ -187,7 +187,7 @@ TX="$(scv_lead_turn_text "$S1" "/x/lead.sh" 2>/dev/null)"
 c=0
 grep -qF "A" <<<"$TX" && grep -qF "계획 P" <<<"$TX" && grep -qF "4-6단계" <<<"$TX" && c=$((c + 1)) || echo "      (1) 에이전트 이름 · 계획 · 단계"
 grep -qF "전달" <<<"$TX" && c=$((c + 1)) || echo "      (2) 바꾸는 말은 전달"
-grep -qF "덧붙이거나 새 에이전트" <<<"$TX" && c=$((c + 1)) || echo "      (3) 다른 일은 덧붙이거나 새 에이전트"
+grep -qF "새 에이전트를 뒤에서 띄워 맡기고" <<<"$TX" && c=$((c + 1)) || echo "      (3) 다른 일은 새 에이전트에게 맡김"
 grep -qF "바로 답" <<<"$TX" && c=$((c + 1)) || echo "      (4) 질문은 바로 답"
 eq "T5 에이전트 · 계획 · 단계와 세 갈래" 4 "$c"
 eq "T5 세 갈래는 3줄" 3 "$(grep -c '^- ' <<<"$TX")"
@@ -667,6 +667,21 @@ agent_hook "$R" s1 Y "그림 경로를 찾아라" async_launched
 agent_hook "$R" s1 Z "20261215-demo-lead 4단계" completed
 eq "T37 계획 없는 에이전트 · 앞에서 끝난 에이전트는 적지 않는다" 0 "$(ledger "$R" | grep -cE "${T}(Y|Z)${T}")"
 eq "T37 적힌 에이전트가 상태에 도는 에이전트로 나온다" 1 "$(lead "$R" state --session s1 | grep -c "^worker${T}X${T}20261215-demo-lead${T}2-3${T}")"
+
+# T39 — 에이전트가 끝나면(끝 보고 없이 끊겨도) 끝 훅이 끝남 줄을 적고, 도는 에이전트에서 빠진다. 이 세션은 일을 직접 하지 않는다
+END_HOOK="$CORE/template/hooks/on-agent-end.sh"
+end_hook() { (cd "$1" && jq -cn --arg s "$2" --arg a "$3" '{hook_event_name:"SubagentStop",session_id:$s,agent_id:$a}' | bash "$END_HOOK" 2>/dev/null); }
+end_hook "$R" s1 X; end_hook "$R" s1 X
+eq "T39 끝 훅 → 끝남 줄 1개(두 번 불러도 한 번 · 계획과 묶음은 띄움 줄의 것)" 1 "$(ledger "$R" | grep -c "^end${T}[0-9]*${T}s1${T}X${T}20261215-demo-lead${T}2-3${T}-${T}-${T}auto$")"
+eq "T39 끝난 에이전트는 도는 에이전트에서 빠진다" 0 "$(lead "$R" state --session s1 | grep -c "^worker${T}X${T}")"
+end_hook "$R" s1 Q; end_hook "$R" s2 X
+eq "T39 장부에 없는 에이전트 · 다른 세션은 적지 않는다" 1 "$(ledger "$R" | grep -c "^end${T}")"
+O="$(lead "$R" turn --session s1)"
+has "T39 도는 에이전트가 없어도 지휘를 쓴 세션이면 매 턴 글이 실린다" "지금 도는 에이전트는 없다" "$O"
+has "T39 도구를 쓰는 일은 새 에이전트에게 맡긴다" "새 에이전트를 뒤에서 띄워 맡기고 바로 돌아온다" "$O"
+eq "T39 지휘를 쓴 적 없는 세션에는 싣지 않는다" "" "$(lead "$R" turn --session s9)"
+agent_hook "$R" s1 W "계획 20261215-demo-lead 의 4단계" async_launched
+has "T39 도는 에이전트가 있으면 — 다른 일도 이 세션에서 하지 않는다" "도구를 쓰는 다른 일도 직접 하지 않는다" "$(lead "$R" turn --session s1)"
 
 echo
 echo "PASS $pass · FAIL $failc"

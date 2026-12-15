@@ -45,4 +45,5 @@
 - 예: `"끝 보고" → "report"`
 - 예: `forward → "forward"`
 - 예: `"넘긴 일 끝" → "finish"`
+- 예: `"에이전트 끝남" → "end"`
 - 예: `whatever → ""`
