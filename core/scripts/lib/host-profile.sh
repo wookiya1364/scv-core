@@ -60,6 +60,9 @@ SCV_DRAW_TOOL=""
 # 권장 effort 요청(scripts/model-prompting.sh prompt)이 기록의 마지막 "<키>":"<값>" 을 지금 값으로 읽는다. 비면 도움말이
 # 받은 값(--effort)만 쓰고, 그것도 없으면 묻지 않는다.
 SCV_EFFORT_LOG_KEY=""
+# 0.124.0+ 선택 키: 뒤에서 도는 하위 에이전트를 띄우는 호스트 도구 이름. 있으면 지휘 방식(설정 SCV_LEAD, 기본 켜짐)이 돈다 —
+# 계획의 단계를 이 도구로 띄운 일꾼이 하고, 이 세션은 말을 받아 보낸다(scripts/lead.sh). 비면 지휘 방식의 글과 검사가 하나도 없다.
+SCV_LEAD_AGENT_TOOL=""
 
 _scv_profile_assign() {
   local key="$1" value="$2"
@@ -90,6 +93,7 @@ _scv_profile_assign() {
     SCV_STEP_TOOL_ON_MARK) SCV_STEP_TOOL_ON_MARK="$value" ;;
     SCV_DRAW_TOOL) SCV_DRAW_TOOL="$value" ;;
     SCV_EFFORT_LOG_KEY) SCV_EFFORT_LOG_KEY="$value" ;;
+    SCV_LEAD_AGENT_TOOL) SCV_LEAD_AGENT_TOOL="$value" ;;
   esac
 }
 

@@ -1,0 +1,456 @@
+#!/usr/bin/env bash
+# test-lead.sh — 지휘 세션: 이 세션은 말을 받아 보내고, 계획의 단계는 뒤에서 도는 일꾼(서브에이전트)이 한다.
+# 계획 20261215-wookiya1364-lead-session-routes-work 의 T1–T16.
+#   순수부 core/scripts/lib/lead.sh · 입구 core/scripts/lead.sh · 매 턴 훅 · 쓰기 판정 · 셸 판정 · 세션 시작 훅 · work 도우미.
+# 실제 앱에서 보는 T17–T20 은 여기서 돌리지 않는다.
+set -uo pipefail
+CORE="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+LEAD="$CORE/scripts/lead.sh"
+MP="$CORE/scripts/model-prompting.sh"
+GUARD="$CORE/template/hooks/guard.sh"
+PROMPT_HOOK="$CORE/template/hooks/on-user-prompt.sh"
+START_HOOK="$CORE/template/hooks/on-session-start.sh"
+FIX="$CORE/tests/fixtures/model-prompting"
+WORK="$(mktemp -d "${TMPDIR:-/tmp}/scv-lead.XXXXXX")"; trap 'rm -rf "$WORK"' EXIT
+pass=0; failc=0
+ok()  { echo "ok $1"; pass=$((pass + 1)); }
+bad() { echo "✖ $1" >&2; failc=$((failc + 1)); }
+eq()  { if [[ "$2" == "$3" ]]; then ok "$1"; else bad "$1 — 기대 [$2] 실제 [$3]"; fi; }
+has() { if grep -qF -- "$2" <<<"$3"; then ok "$1"; else bad "$1 — [$2] 가 없다"; fi; }
+hasnt() { if grep -qF -- "$2" <<<"$3"; then bad "$1 — [$2] 가 있다"; else ok "$1"; fi; }
+
+# shellcheck disable=SC1091
+source "$CORE/scripts/lib/switch.sh"
+# shellcheck disable=SC1091
+source "$CORE/scripts/lib/choices.sh"
+# shellcheck disable=SC1091
+source "$CORE/scripts/lib/plan-link.sh"
+# shellcheck disable=SC1091
+source "$CORE/scripts/lib/lead.sh" 2>/dev/null || echo "  (lib/lead.sh 가 아직 없다)"
+
+T=$'\t'
+unset CLAUDE_CODE_SESSION_ID SCV_LEAD SCV_LEAD_BUNDLE SCV_ASK_MODE 2>/dev/null || true
+export SCV_CORE_ROOT="$CORE" GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_SYSTEM=/dev/null SCV_TODAY=2026-12-15 GIT_AUTHOR_NAME="Hook User"
+
+# 호스트 글 — 에이전트 도구가 있는 호스트 / 없는 호스트. 쓰기 판정 시험은 가이드 색인도 필요하다.
+cp -R "$FIX/guides" "$WORK/guides"
+{ cat "$FIX/profile.env"; printf 'SCV_PROMPTING_GUIDES=%s\nSCV_AUTO_PROMPT_TAGS=machine-event\nSCV_CHOICE_TOOL=PickTool\nSCV_LEAD_AGENT_TOOL=Agent\n' "$WORK/guides"; } > "$WORK/on.env"
+{ cat "$FIX/profile.env"; printf 'SCV_PROMPTING_GUIDES=%s\nSCV_AUTO_PROMPT_TAGS=machine-event\nSCV_CHOICE_TOOL=PickTool\n' "$WORK/guides"; } > "$WORK/nokey.env"
+export SCV_HOST_PROFILE="$WORK/on.env"
+
+PLAN_TEXT="$(cat <<'EOF'
+---
+title: 데모
+status: in_progress
+lang: korean
+---
+
+# 데모
+
+## Guardrails
+
+- GUARD-ONE 결제 한도 검사는 건드리지 않는다
+- GUARD-TWO 장부는 덧붙이기만 한다
+
+## Exit criteria
+
+- EXIT-ONE 모든 시험이 통과한다
+- EXIT-TWO 끄면 아무것도 바뀌지 않는다
+
+## Suggested path
+
+1. STEP1 측정한다 — 측정 결과를 그림으로 남긴다
+2. STEP2 시험을 먼저 쓴다 — 실패가 먼저 보이는 시험 파일
+3. STEP3 장부를 만든다 — `a`
+4. STEP4 판정을 만든다 — `b`
+5. STEP5 글을 만든다 — `c`
+6. STEP6 훅에 싣는다 — `d`
+7. STEP7 문서를 고친다 — 문서를 고친다
+8. STEP8 시험을 돌린다 — 결과를 그림으로 남긴다
+
+## Related Documents
+EOF
+)"
+
+new_repo() {  # <이름> → 저널이 있는 빈 저장소
+  local d="$WORK/$1"; mkdir -p "$d/scv/journal" "$d/scv/promote/20261215-demo-lead" "$d/src"
+  (cd "$d" && git init -q . 2>/dev/null)
+  printf '{"session":"s1","protocol":1,"turn":3,"diag":"","diag_at":"","nonce":"abcd1234"}\n' > "$d/scv/journal/.help-state"
+  printf '%s\n' "$PLAN_TEXT" > "$d/scv/promote/20261215-demo-lead/PLAN.md"
+  printf '%s' "$d"
+}
+setting() { (cd "$1" && printf '{"%s": "%s"}\n' "$2" "$3" > scv/scv_settings.json); }
+lead() { local d="$1"; shift; (cd "$d" && bash "$LEAD" "$@" 2>/dev/null); }
+ledger() { cat "$1/scv/journal/.lead-ledger" 2>/dev/null || true; }
+RW="Fix the login bug until the login test passes"
+hook() { (cd "$1" && jq -cn --arg s "$2" --arg p "$3" '{prompt:$p,session_id:$s}' | bash "$PROMPT_HOOK" 2>/dev/null); }
+sub_of() { printf 'goal | msg | fix the login bug\nfinish | msg | the login test passes\nscope | msg | %s\nsources | asked | which log? (recommended: app.log)\nrewrite | - | %s\n' "${1:-src/login.js 를 고친다}" "$RW"; }
+reg() { (cd "$1" && sub_of "${3:-}" | bash "$MP" register --model vendor-model-a --session "$2" 2>/dev/null); }
+gate_write() {  # <저장소> <세션> <대상> [에이전트] → 쓰기 판정 출력
+  local a="${4:-}"
+  (cd "$1" && jq -cn --arg c "$1" --arg s "$2" --arg f "$1/$3" --arg a "$a" \
+       '{cwd:$c,session_id:$s,tool_name:"Write",tool_input:{file_path:$f}} + (if $a == "" then {} else {agent_id:$a} end)' \
+     | SCV_GUARD_STATE="$WORK/gstate" SCV_GUARD_RULE_B=off SCV_GUARD_SCRIPTS="$CORE/scripts" SCV_GUARD_MODE=gate-write bash "$GUARD" 2>/dev/null)
+}
+gate_bash() {  # <저장소> <세션> <명령> [에이전트] → 셸 판정 출력
+  local a="${4:-}"
+  (cd "$1" && jq -cn --arg c "$1" --arg s "$2" --arg m "$3" --arg a "$a" \
+       '{cwd:$c,session_id:$s,tool_name:"Bash",tool_input:{command:$m}} + (if $a == "" then {} else {agent_id:$a} end)' \
+     | SCV_GUARD_STATE="$WORK/gstate" SCV_GUARD_RULE_B=off SCV_GUARD_SCRIPTS="$CORE/scripts" SCV_GUARD_MODE=gate-bash bash "$GUARD" 2>/dev/null)
+}
+denied() { grep -q '"permissionDecision":"deny"' <<<"$1"; }
+
+echo "test-lead: $CORE"
+
+# ---------- T1. 맡길지 직접 할지 ----------
+miss=0; n=0
+for s in on off ""; do for a in Agent ""; do for c in 0 1 2 8; do
+  want=direct; [[ "$s" != off && -n "$a" && "$c" -ge 2 ]] && want=delegate
+  got="$(scv_lead_should_delegate "$(scv_switch "$s")" "$a" "$c" 2>/dev/null)"; n=$((n + 1))
+  [[ "$got" == "$want" ]] || { miss=$((miss + 1)); echo "      설정[$s] 에이전트[$a] 단계[$c] → [$got] (기대 $want)"; }
+done; done; done
+eq "T1 24개 조합이 표와 같다 (${n}개)" 0 "$miss"
+eq "T1 알 수 없는 값은 켬으로 본다" delegate "$(scv_lead_should_delegate "$(scv_switch "maybe")" Agent 3 2>/dev/null)"
+eq "T1 단계 수가 숫자가 아니면 직접 한다" direct "$(scv_lead_should_delegate on Agent "" 2>/dev/null)"
+
+# ---------- T2. 묶음 나누기 ----------
+eq "T2 4–10 을 3개씩" $'4-6\n7-9\n10' "$(scv_lead_bundles "4 5 6 7 8 9 10" 3 2>/dev/null)"
+eq "T2 크기가 비면 3" $'4-6\n7-9\n10' "$(scv_lead_bundles "4 5 6 7 8 9 10" "" 2>/dev/null)"
+eq "T2 크기가 숫자가 아니면 3" $'4-6\n7-9\n10' "$(scv_lead_bundles "4 5 6 7 8 9 10" "many" 2>/dev/null)"
+eq "T2 이어지지 않는 번호는 쉼표로" $'4,5,7\n8' "$(scv_lead_bundles "4 5 7 8" 3 2>/dev/null)"
+eq "T2 묶음 글을 번호로 되돌린다" "4 5 6" "$(scv_lead_bundle_numbers "4-6" 2>/dev/null)"
+eq "T2 쉼표 묶음도 번호로" "4 5 7" "$(scv_lead_bundle_numbers "4,5,7" 2>/dev/null)"
+eq "T2 끝나지 않은 단계만 남은 단계다" "2 3" "$(scv_lead_remaining $'1\tdone\tA\n2\t\tB\n3\tdoing\tC' 2>/dev/null)"
+
+# ---------- T3. 일꾼에게 줄 글 ----------
+G="$(scv_lead_plan_section "$PLAN_TEXT" "Guardrails" 2>/dev/null)"
+X="$(scv_lead_plan_section "$PLAN_TEXT" "Exit criteria" 2>/dev/null)"
+ROWS="$(scv_plan_steps "$PLAN_TEXT")"
+BA="$(scv_lead_brief "$G" "$X" "$ROWS" "4-6" all "20261215-demo-lead" "demo_step" 2>/dev/null)"
+BE="$(scv_lead_brief "$G" "$X" "$ROWS" "4-6" ends "20261215-demo-lead" "demo_step" 2>/dev/null)"
+c=0
+grep -qF "GUARD-ONE" <<<"$BA" && grep -qF "GUARD-TWO" <<<"$BA" && c=$((c + 1)) || echo "      (1) 금지 줄 전부"
+grep -qF "EXIT-ONE" <<<"$BA" && grep -qF "EXIT-TWO" <<<"$BA" && c=$((c + 1)) || echo "      (2) 끝 조건"
+grep -qF "STEP4" <<<"$BA" && grep -qF "STEP5" <<<"$BA" && grep -qF "STEP6" <<<"$BA" && c=$((c + 1)) || echo "      (3) 4 · 5 · 6 단계 줄"
+grep -qF "review" <<<"$BA" && grep -qF "demo_step" <<<"$BA" && c=$((c + 1)) || echo "      (4) 단계 신호는 review 까지"
+grep -qF "증거" <<<"$BA" && c=$((c + 1)) || echo "      (5) 단계마다 증거"
+grep -qF "사람에게 묻지 않는다" <<<"$BA" && c=$((c + 1)) || echo "      (6) 사람에게 묻지 말 것"
+grep -qF "멈추고 보고" <<<"$BA" && c=$((c + 1)) || echo "      (7) 되돌릴 수 없는 일 앞에서 멈추고 보고"
+grep -qF "멈추고 물음과 보기를 보고" <<<"$BA" && grep -qF "추천 보기로 계속하고 끝 보고에 적" <<<"$BE" && c=$((c + 1)) || echo "      (8) 물음이 생겼을 때 할 일"
+eq "T3 여덟 가지가 모두 있다" 8 "$c"
+[[ -n "$BA" && "$BA" != "$BE" ]] && ok "T3 (8)의 글이 묻기 모드 두 값에서 다르다" || bad "T3 (8)의 글이 묻기 모드 두 값에서 다르다"
+hasnt "T3 매번 모드의 글에 '추천 보기로 계속'이 없다" "추천 보기로 계속하고" "$BA"
+eq "T3 맡지 않은 단계 줄 0개" 0 "$(grep -cE 'STEP(1|2|3|7|8)' <<<"$BA")"
+R="$(new_repo t3)"; setting "$R" SCV_ASK_MODE every
+O="$(lead "$R" brief scv/promote/20261215-demo-lead --bundle 4-6)"
+has "T3 입구: 묻기 모드 매번 → 멈추고 물음과 보기를 보고" "멈추고 물음과 보기를 보고" "$O"
+has "T3 입구: 계획 이름이 글에 있다" "20261215-demo-lead" "$O"
+
+# ---------- T4. 장부 한 줄과 지금 상태 ----------
+L=""
+add() { L="$L$(scv_lead_ledger_row "$@" 2>/dev/null)"$'\n'; }
+st() { scv_lead_ledger_state "$L" 2>/dev/null; }
+add 띄움 100 s1 A P 4-6 "계획 P 의 4-6단계" "" ""
+S1="$(st)"
+has "T4 띄움 뒤 — 도는 일꾼 A" "worker${T}A${T}P${T}4-6${T}계획 P 의 4-6단계${T}100${T}running" "$S1"
+add 전달 110 s1 A P 4-6 "" "" "색을 파랑으로"
+S2="$(st)"
+has "T4 전달 뒤 — 일꾼 A 는 그대로 돈다" "worker${T}A${T}P${T}4-6" "$S2"
+eq "T4 전달 뒤 — 기다리는 허가 0" 0 "$(grep -c "^wait${T}" <<<"$S2")"
+add "끝 보고" 120 s1 A P 4-6 "" "evidence/a.png" ""
+S3="$(st)"
+eq "T4 끝 보고 뒤 — 허가를 기다리는 일 1" 1 "$(grep -c "^wait${T}" <<<"$S3")"
+has "T4 끝 보고 뒤 — 결과 확인을 기다린다" "wait${T}A${T}look${T}P${T}4-6" "$S3"
+add "보여 줌" 130 s1 A P 4-6 "" "evidence/a.png" ""
+S4="$(st)"
+has "T4 보여 줌 뒤 — 일꾼의 상태가 shown" "${T}shown" "$S4"
+eq "T4 보여 줌 뒤 — 허가를 기다리는 일 1" 1 "$(grep -c "^wait${T}" <<<"$S4")"
+add 닫음 140 s1 A P 4-6 "" "" ""
+S5="$(st)"
+eq "T4 닫음 뒤 — 도는 일꾼 없음" 0 "$(grep -c "^worker${T}" <<<"$S5")"
+eq "T4 닫음 뒤 — 기다리는 허가 0" 0 "$(grep -c "^wait${T}" <<<"$S5")"
+has "T4 닫음 뒤 — 마지막 닫힌 단계 6" "closed${T}P${T}6" "$S5"
+ROW="$(scv_lead_ledger_row forward 1 s1 A P 4-6 "" "" $'a\tb\nc' 2>/dev/null)"
+eq "T4 탭 · 줄바꿈이 든 칸도 한 줄" 1 "$(printf '%s\n' "$ROW" | grep -c .)"
+eq "T4 한 줄은 아홉 칸" 9 "$(printf '%s' "$ROW" | awk -F'\t' '{print NF}')"
+eq "T4 한국어 종류 이름은 같은 줄이 된다" "$(scv_lead_ledger_row launch 1 s1 A P 4-6 x "" "" 2>/dev/null)" "$(scv_lead_ledger_row 띄움 1 s1 A P 4-6 x "" "" 2>/dev/null)"
+eq "T4 모르는 종류는 줄을 만들지 않는다" "" "$(scv_lead_ledger_row whatever 1 s1 A P 4-6 x "" "" 2>/dev/null)"
+# 다른 세션의 줄은 이 세션의 상태에 섞이지 않는다 — 비운 뒤의 새 세션은 넘겨받은 줄(adopt)로 잇는다
+L2="$L$(scv_lead_ledger_row launch 200 s2 B Q 1-3 "계획 Q" "" "" 2>/dev/null)"$'\n'
+eq "T4 세션 s1 의 줄만 고른다" 0 "$(scv_lead_ledger_rows "$L2" "$(scv_lead_sessions "$L2" s1 2>/dev/null)" "" 2>/dev/null | grep -c "${T}s2${T}")"
+L3="$L2$(scv_lead_ledger_row adopt 300 s3 "" "" "" "" "" s2 2>/dev/null)"$'\n'
+eq "T4 넘겨받은 세션의 줄이 이어진다" "s3 s2" "$(scv_lead_sessions "$L3" s3 2>/dev/null)"
+has "T4 넘겨받은 뒤 — 도는 일꾼 B" "worker${T}B${T}Q" "$(scv_lead_ledger_state "$(scv_lead_ledger_rows "$L3" "$(scv_lead_sessions "$L3" s3 2>/dev/null)" "" 2>/dev/null)" 2>/dev/null)"
+
+# ---------- T5. 새 말의 세 갈래가 매 턴 글에 실린다 ----------
+TX="$(scv_lead_turn_text "$S1" "/x/lead.sh" 2>/dev/null)"
+c=0
+grep -qF "A" <<<"$TX" && grep -qF "계획 P" <<<"$TX" && grep -qF "4-6단계" <<<"$TX" && c=$((c + 1)) || echo "      (1) 일꾼 이름 · 계획 · 단계"
+grep -qF "전달" <<<"$TX" && c=$((c + 1)) || echo "      (2) 바꾸는 말은 전달"
+grep -qF "덧붙이거나 새 일꾼" <<<"$TX" && c=$((c + 1)) || echo "      (3) 다른 일은 덧붙이거나 새 일꾼"
+grep -qF "바로 답" <<<"$TX" && c=$((c + 1)) || echo "      (4) 질문은 바로 답"
+eq "T5 일꾼 · 계획 · 단계와 세 갈래" 4 "$c"
+eq "T5 세 갈래는 3줄" 3 "$(grep -c '^- ' <<<"$TX")"
+eq "T5 일꾼이 없으면 0바이트" 0 "$(scv_lead_turn_text "$S5" "/x/lead.sh" 2>/dev/null | wc -c | tr -d ' ')"
+eq "T5 빈 상태도 0바이트" 0 "$(scv_lead_turn_text "" "/x/lead.sh" 2>/dev/null | wc -c | tr -d ' ')"
+R="$(new_repo t5)"
+lead "$R" row launch --session s1 --agent A --plan 20261215-demo-lead --steps 4-6 --scope "계획의 4-6단계" >/dev/null
+O="$(hook "$R" s1 "색을 파랑으로 바꿔")"
+has "T5 매 턴 훅에 실린다" "[SCV 지휘]" "$O"
+has "T5 매 턴 훅 — 도는 일꾼의 단계" "4-6단계" "$O"
+O="$(hook "$R" other-session "안녕")"
+hasnt "T5 다른 세션의 턴에는 실리지 않는다" "[SCV 지휘]" "$O"
+
+# ---------- T6. 증거 없는 끝 보고는 돌려보낸다 ----------
+eq "T6 그림 있음(묶음 시작 뒤) → ok" "ok" "$(scv_lead_report_check 100 "evidence/a.png${T}1${T}png${T}150" 2>/dev/null)"
+O="$(scv_lead_report_check 100 "evidence/none.png${T}0${T}png${T}0" 2>/dev/null)"
+[[ "$O" == back:* && "$O" == *"없음"* ]] && ok "T6 파일 없음 → back · 없음" || bad "T6 파일 없음 → [$O]"
+O="$(scv_lead_report_check 100 "src/a.js${T}1${T}js${T}150" 2>/dev/null)"
+[[ "$O" == back:* && "$O" == *"증거가 아닌 종류"* ]] && ok "T6 코드 파일 → back · 증거가 아닌 종류" || bad "T6 코드 파일 → [$O]"
+O="$(scv_lead_report_check 100 "evidence/old.png${T}1${T}png${T}50" 2>/dev/null)"
+[[ "$O" == back:* && "$O" == *"묶음 전의 파일"* ]] && ok "T6 묶음 전의 그림 → back · 묶음 전의 파일" || bad "T6 묶음 전의 그림 → [$O]"
+O="$(scv_lead_report_check 100 "" 2>/dev/null)"
+[[ "$O" == back:* ]] && ok "T6 증거 경로가 없으면 back" || bad "T6 증거 경로 없음 → [$O]"
+R="$(new_repo t6)"
+lead "$R" row launch --session s1 --agent A --plan 20261215-demo-lead --steps 4-6 --scope "계획의 4-6단계" >/dev/null
+mkdir -p "$R/scv/promote/20261215-demo-lead/evidence"; printf '<svg/>' > "$R/scv/promote/20261215-demo-lead/evidence/step-4.svg"; printf 'x' > "$R/src/a.js"
+eq "T6 입구: 방금 만든 그림 → ok" "ok" "$(lead "$R" report-check --session s1 --agent A scv/promote/20261215-demo-lead/evidence/step-4.svg)"
+eq "T6 입구: ok 면 끝 보고 줄이 적힌다" 1 "$(ledger "$R" | grep -c "^report${T}")"
+O="$(lead "$R" report-check --session s1 --agent A src/a.js)"
+[[ "$O" == back:* ]] && ok "T6 입구: 코드 파일 → back" || bad "T6 입구: 코드 파일 → [$O]"
+eq "T6 입구: back 이면 끝 보고 줄을 더 적지 않는다" 1 "$(ledger "$R" | grep -c "^report${T}")"
+
+# ---------- T7. 묻는 때는 묻기 모드를 따른다 ----------
+miss=0; n=0
+chk() { n=$((n + 1)); local got; got="$(scv_lead_ask_route "$1" "$2" "$3" 2>/dev/null)"; [[ "$got" == "$4" ]] || { miss=$((miss + 1)); echo "      모드[$1] 종류[$2] 계속[$3] → [$got] (기대 $4)"; }; }
+chk all first 1 ask;  chk all bundle 1 ask;  chk all question 1 ask;  chk all irreversible 1 ask;  chk all irreversible 0 ask;  chk all end 1 ask
+chk ends first 1 ask; chk ends bundle 1 show; chk ends question 1 pick; chk ends irreversible 1 defer; chk ends irreversible 0 ask; chk ends end 1 ask
+eq "T7 12개 조합이 기대와 같다 (${n}개)" 0 "$miss"
+eq "T7 묻기 모드 값이 없으면 처음과 끝만" show "$(scv_lead_ask_route "$(scv_ask_mode "")" bundle 1 2>/dev/null)"
+eq "T7 처음과 끝만 — 묶음 끝의 선택 창 호출은 지금처럼 거절" deny "$(scv_ask_midwork ends 3 0)"
+eq "T7 매번 — 묶음 끝의 선택 창 호출은 지금처럼 통과" allow "$(scv_ask_midwork all 3 0)"
+R="$(new_repo t7)"
+eq "T7 입구: 설정이 없으면 묶음 끝은 보여 주기만" show "$(lead "$R" ask-route bundle)"
+setting "$R" SCV_ASK_MODE every
+eq "T7 입구: 매번이면 묶음 끝도 묻는다" ask "$(lead "$R" ask-route bundle)"
+eq "T7 입구: 매번이면 일꾼의 물음도 묻는다" ask "$(lead "$R" ask-route question)"
+
+# ---------- T8. 되돌릴 수 없는 일 알아보기 ----------
+k() { scv_lead_irreversible_kind "$1" 2>/dev/null; }
+c=0
+[[ "$(k 'gh pr create --title "x" --body "y"')" == pr ]] && c=$((c + 1)) || echo "      PR 만들기 → [$(k 'gh pr create --title "x" --body "y"')]"
+[[ "$(k 'git push origin feat/x')" == push ]] && c=$((c + 1)) || echo "      푸시 → [$(k 'git push origin feat/x')]"
+[[ "$(k 'gh release create v1.0.0 --notes x')" == release ]] && c=$((c + 1)) || echo "      릴리스 → [$(k 'gh release create v1.0.0 --notes x')]"
+[[ "$(k 'rm -rf src/old')" == delete ]] && c=$((c + 1)) || echo "      지우기 → [$(k 'rm -rf src/old')]"
+[[ -z "$(k 'bash core/tests/test-lead.sh')" ]] && c=$((c + 1)) || echo "      시험 돌리기 → [$(k 'bash core/tests/test-lead.sh')]"
+[[ -z "$(k 'cat README.md')" ]] && c=$((c + 1)) || echo "      파일 읽기 → [$(k 'cat README.md')]"
+[[ -z "$(k 'git commit -m "feat: x"')" ]] && c=$((c + 1)) || echo "      커밋 → [$(k 'git commit -m "feat: x"')]"
+eq "T8 일곱 답이 기대와 같다" 7 "$c"
+eq "T8 폴더를 옮겨 간 뒤의 푸시" push "$(k 'cd /x && git -C /x push origin main')"
+eq "T8 임시로 치워 두기는 푸시가 아니다" "" "$(k 'git stash push -m wip')"
+eq "T8 임시 폴더의 파일 지우기는 세지 않는다" "" "$(k 'rm -rf /tmp/scv-x/a "/private/tmp/b"')"
+eq "T8 임시 폴더와 프로젝트 파일을 함께 지우면 지우기다" delete "$(k 'rm -f /tmp/a src/b.js')"
+eq "T8 글 안의 낱말은 명령이 아니다" "" "$(k 'echo "git push 는 나중에"')"
+eq "T8 이어 쓴 명령의 뒤쪽도 본다" pr "$(k 'git add -A; git commit -m x && gh pr create --fill')"
+eq "T8 PR 도우미" pr "$(k 'bash /p/scripts/pr-helper.sh 20261215-demo')"
+eq "T8 가지 지우기" delete "$(k 'git branch -D old-work')"
+eq "T8 따라가지 않는 파일 모두 지우기" delete "$(k 'git clean -fd')"
+eq "T8 고친 것을 버리고 되돌리기" delete "$(k 'git reset --hard HEAD~1')"
+eq "T8 릴리스가 푸시보다 먼저다" release "$(k 'git push origin main && gh release create v2')"
+
+# ---------- T9. 허가 없이는 거절, 허가는 그 일 하나만 ----------
+R="$(new_repo t9)"
+lead "$R" row launch --session s1 --agent A --plan 20261215-demo-lead --steps 4-6 --scope "계획의 4-6단계" >/dev/null
+O="$(lead "$R" gate-cmd --session s1 --agent A --command 'gh pr create --fill')"
+[[ -n "$O" ]] && grep -qF "멈추고 보고하라" <<<"$O" && ok "T9 (가) 허가 없이 pr → 거절 · 멈추고 보고하라" || bad "T9 (가) 허가 없이 pr → [$O]"
+lead "$R" row stop --session s1 --agent A --plan 20261215-demo-lead --steps 4-6 --act pr >/dev/null
+TD="$(cd "$R" && bash "$MP" session --session s1 2>/dev/null | sed -n 's/^TURN_DIR: //p')"; [[ -n "$TD" ]] || TD="scv/journal/.help-turns/s1"
+case "$TD" in /*) ANS="$TD/.help-answered" ;; *) ANS="$R/$TD/.help-answered" ;; esac
+mkdir -p "$(dirname "$ANS")"; printf 'x' > "$ANS"
+lead "$R" row permit --session s1 --agent A --act pr --answer "PR 을 만들어도 됨" >/dev/null
+eq "T9 (나) pr 허가 뒤 pr → 통과" "" "$(lead "$R" gate-cmd --session s1 --agent A --command 'gh pr create --fill')"
+O="$(lead "$R" gate-cmd --session s1 --agent A --command 'gh pr create --fill')"
+[[ -n "$O" ]] && ok "T9 (다) 같은 허가로 한 번 더 → 거절" || bad "T9 (다) 같은 허가로 한 번 더 → 통과함"
+lead "$R" row stop --session s1 --agent A --plan 20261215-demo-lead --steps 4-6 --act pr >/dev/null
+printf 'x' > "$ANS"
+lead "$R" row permit --session s1 --agent A --act pr --answer "한 번 더 허가" >/dev/null
+O="$(lead "$R" gate-cmd --session s1 --agent A --command 'gh release create v1')"
+[[ -n "$O" ]] && ok "T9 (라) pr 허가로 release → 거절" || bad "T9 (라) pr 허가로 release → 통과함"
+eq "T9 (마) 이 세션 자신의 pr 은 대상이 아니다" "" "$(lead "$R" gate-cmd --session s1 --agent "" --command 'gh pr create --fill')"
+eq "T9 되돌릴 수 없는 일이 아닌 명령은 의견 없음" "" "$(lead "$R" gate-cmd --session s1 --agent A --command 'bash core/tests/test-lead.sh')"
+O="$(gate_bash "$R" s1 'git push origin main' A)"
+denied "$O" && grep -qF "멈추고 보고하라" <<<"$O" && ok "T9 셸 판정 훅 — 일꾼의 푸시는 허가 없이 거절" || bad "T9 셸 판정 훅 — 일꾼의 푸시: [$O]"
+O="$(gate_bash "$R" s1 'git push origin main')"
+! denied "$O" && ok "T9 셸 판정 훅 — 이 세션 자신의 푸시는 지금처럼" || bad "T9 셸 판정 훅 — 이 세션 자신의 푸시가 거절됨"
+O="$(gate_bash "$R" s1 'ls -la' A)"
+! denied "$O" && ok "T9 셸 판정 훅 — 일꾼의 보통 명령은 통과" || bad "T9 셸 판정 훅 — 일꾼의 ls 가 거절됨"
+R2="$(new_repo t9b)"
+O="$(gate_bash "$R2" s1 'git push origin main' A)"
+! denied "$O" && ok "T9 장부가 없는 세션의 에이전트는 지금처럼" || bad "T9 장부가 없는데 거절됨"
+
+# ---------- T10. 허가 줄은 선택 창의 답 뒤에만 적힌다 ----------
+R="$(new_repo t10)"
+lead "$R" row launch --session s1 --agent A --plan 20261215-demo-lead --steps 4-6 --scope "계획의 4-6단계" >/dev/null
+lead "$R" row stop --session s1 --agent A --plan 20261215-demo-lead --steps 4-6 --act delete >/dev/null
+O="$(lead "$R" row permit --session s1 --agent A --act delete --answer "지워도 됨")"; RC=$?
+eq "T10 답 기록이 없으면 허가 줄을 쓰지 않는다" 0 "$(ledger "$R" | grep -c "^permit${T}")"
+has "T10 적지 못한 까닭을 말한다 — 선택 창의 답이 없다" "선택 창의 답이 없다" "$O"
+eq "T10 적지 못하면 3으로 끝난다" 3 "$RC"
+TD="$(cd "$R" && bash "$MP" session --session s1 2>/dev/null | sed -n 's/^TURN_DIR: //p')"; [[ -n "$TD" ]] || TD="scv/journal/.help-turns/s1"
+case "$TD" in /*) ANS="$TD/.help-answered" ;; *) ANS="$R/$TD/.help-answered" ;; esac
+mkdir -p "$(dirname "$ANS")"; printf 'x' > "$ANS"; touch -t 200001010000 "$ANS"
+lead "$R" row permit --session s1 --agent A --act delete --answer "지워도 됨" >/dev/null
+eq "T10 멈춤 보고보다 앞선 답으로는 쓰지 않는다" 0 "$(ledger "$R" | grep -c "^permit${T}")"
+printf 'x' > "$ANS"
+ANSWER='지워도 됨 — "old" 폴더만 (Recommended)'
+O="$(lead "$R" row permit --session s1 --agent A --act delete --answer "$ANSWER")"
+eq "T10 멈춤 보고 뒤에 온 답이 있으면 적힌다" 1 "$(ledger "$R" | grep -c "^permit${T}")"
+has "T10 전달 글에 사람의 답 원문이 그대로 있다" "$ANSWER" "$O"
+has "T10 순수함수의 전달 글에도 원문이 그대로" "$ANSWER" "$(scv_lead_permit_line "$ANSWER" delete 2>/dev/null)"
+O="$(lead "$R" row permit --session s1 --agent A --act push --answer "푸시도")"; RC=$?
+eq "T10 멈춤 보고가 없는 일의 허가는 쓰지 않는다" 1 "$(ledger "$R" | grep -c "^permit${T}")"
+has "T10 적지 못한 까닭을 말한다 — 그 일로 멈춰 있지 않다" "멈춰 있지 않다" "$O"
+eq "T10 멈춤 보고가 없으면 3으로 끝난다" 3 "$RC"
+
+# ---------- T11. 일꾼이 일하는 중에 "변경 없음" 등록이 와도 일꾼의 쓰기는 통과한다 ----------
+R="$(new_repo t11)"; hook "$R" s1 "지금 어디까지 했어?" >/dev/null; reg "$R" s1 "변경 없음 — 상태만 보고" >/dev/null
+O="$(gate_write "$R" s1 src/a.js agent-7)"
+denied "$O" && ok "T11 (앞) 띄움 줄이 없으면 지금처럼 거절" || bad "T11 (앞) 띄움 줄이 없는데 통과함"
+lead "$R" row launch --session s1 --agent agent-7 --plan 20261215-demo-lead --steps 4-6 --scope "계획 20261215-demo-lead 의 4-6단계: src 를 고친다" >/dev/null
+O="$(gate_write "$R" s1 src/a.js agent-7)"
+! denied "$O" && ok "T11 일꾼 A → 통과" || bad "T11 일꾼 A 의 쓰기가 거절됨: $O"
+O="$(gate_write "$R" s1 src/a.js)"
+denied "$O" && ok "T11 이 세션 자신 → 지금처럼 거절" || bad "T11 이 세션 자신의 쓰기가 통과함"
+O="$(gate_write "$R" s1 src/a.js agent-other)"
+denied "$O" && ok "T11 띄움 줄이 없는 다른 에이전트 → 지금처럼 거절" || bad "T11 다른 에이전트의 쓰기가 통과함"
+lead "$R" row close --session s1 --agent agent-7 --plan 20261215-demo-lead --steps 4-6 >/dev/null
+O="$(gate_write "$R" s1 src/a.js agent-7)"
+denied "$O" && grep -qF "하위 에이전트" <<<"$O" && ok "T11 띄움 줄이 닫힌 뒤 → 지금처럼 거절" || bad "T11 닫힌 뒤: $O"
+R="$(new_repo t11off)"; setting "$R" SCV_LEAD off; hook "$R" s1 "지금 어디까지 했어?" >/dev/null; reg "$R" s1 "변경 없음 — 상태만 보고" >/dev/null
+printf 'launch\t1\ts1\tagent-7\tP\t4-6\tsrc 를 고친다\t-\t-\n' > "$R/scv/journal/.lead-ledger"
+O="$(gate_write "$R" s1 src/a.js agent-7)"
+denied "$O" && ok "T11 지휘를 끄면 지금처럼 거절" || bad "T11 지휘를 껐는데 통과함"
+
+# ---------- T12. 압축 · 비우기 뒤 다시 싣기 ----------
+R="$(new_repo t12)"
+lead "$R" row launch --session s1 --agent A --plan 20261215-demo-lead --steps 1-3 --scope "계획의 1-3단계" >/dev/null
+lead "$R" row close --session s1 --agent A --plan 20261215-demo-lead --steps 1-3 >/dev/null
+lead "$R" row launch --session s1 --agent A --plan 20261215-demo-lead --steps 4-6 --scope "계획의 4-6단계" >/dev/null
+lead "$R" row stop --session s1 --agent A --plan 20261215-demo-lead --steps 4-6 --act pr >/dev/null
+start() { (cd "$1" && bash "$START_HOOK" 2>/dev/null <<<"$2"); }
+for src in compact clear resume; do
+  O="$(start "$R" "{\"source\":\"$src\",\"session_id\":\"s1\"}")"
+  c=0
+  grep -qF "도는 일꾼" <<<"$O" && c=$((c + 1)); grep -qF "허가를 기다리는 일" <<<"$O" && c=$((c + 1)); grep -qF "마지막 닫힌 단계" <<<"$O" && grep -qF "3단계" <<<"$O" && c=$((c + 1))
+  eq "T12 $src 뒤 — 도는 일꾼 · 기다리는 허가 · 마지막 닫힌 단계" 3 "$c"
+done
+printf '%s\n' '{"type":"derived-from","sessions":[{"id":"s1"}]}' '{"type":"user"}' > "$WORK/tr-s2.jsonl"
+O="$(start "$R" "{\"source\":\"clear\",\"session_id\":\"s2\",\"transcript_path\":\"$WORK/tr-s2.jsonl\"}")"
+has "T12 비운 뒤 새 세션 번호 — 앞 세션의 일꾼을 넘겨받는다" "도는 일꾼" "$O"
+eq "T12 넘겨받은 줄이 장부에 한 줄" 1 "$(ledger "$R" | grep -c "^adopt${T}")"
+R2="$(new_repo t12empty)"
+O="$(start "$R2" '{"source":"compact","session_id":"s1"}')"
+eq "T12 장부가 비었으면 0줄" 0 "$(grep -c "SCV 지휘" <<<"$O")"
+has "T12 순수함수 — 다시 싣는 글" "도는 일꾼" "$(scv_lead_recap "$S1" "" 2>/dev/null)"
+eq "T12 순수함수 — 빈 상태는 빈 글" "" "$(scv_lead_recap "" "" 2>/dev/null)"
+
+# ---------- T13. 세션으로 맡길 때 먼저 알린다 ----------
+N="$(scv_lead_session_notice 132 2>/dev/null)"
+eq "T13 한 줄" 1 "$(printf '%s\n' "$N" | grep -c .)"
+has "T13 턴이 끝난 뒤에 닿는다" "그 세션의 턴이 끝난 뒤에 닿는다" "$N"
+has "T13 132초" "132" "$N"
+has "T13 입구" "132" "$(lead "$WORK" session-notice 132)"
+
+# ---------- T14. 끄면 아무것도 바뀌지 않고, 설정이 없으면 켜진다 ----------
+head_of() { (cd "$1" && bash "$CORE/scripts/work.sh" 20261215-demo-lead 2>/dev/null); }
+R="$(new_repo t14on)"
+O="$(head_of "$R")"
+eq "T14 설정이 없으면(호스트 열쇠 있음) LEAD 줄 1개" 1 "$(grep -c '^LEAD:' <<<"$O")"
+LL="$(grep '^LEAD:' <<<"$O" || true)"
+has "T14 LEAD 줄 — 묶음" "1-3 4-6 7-8" "$LL"
+has "T14 LEAD 줄 — 비용" "토큰 약 7만" "$LL"
+has "T14 LEAD 줄 — 끄는 법" "SCV_LEAD=off" "$LL"
+R="$(new_repo t14off)"; setting "$R" SCV_LEAD off
+eq "T14 끄면 LEAD 줄이 없다" 0 "$(head_of "$R" | grep -c '^LEAD:')"
+R="$(new_repo t14nokey)"
+eq "T14 호스트 열쇠가 없으면 LEAD 줄이 없다" 0 "$(SCV_HOST_PROFILE="$WORK/nokey.env" head_of "$R" | grep -c '^LEAD:')"
+R="$(new_repo t14bundle)"; setting "$R" SCV_LEAD_BUNDLE 4
+has "T14 묶음 크기 설정을 따른다" "1-4 5-8" "$(head_of "$R" | grep '^LEAD:')"
+# 매 턴 글 — 끈 경우 · 열쇠 없는 경우는 장부가 없는 경우(이 기능 전)와 글자까지 같다
+ROWL=$'launch\t1\ts1\tA\t20261215-demo-lead\t4-6\t계획의 4-6단계\t-\t-'
+Rb="$(new_repo same)"; BASE="$(hook "$Rb" s1 "안녕")"
+rm -rf "$Rb"; Rb="$(new_repo same)"; setting "$Rb" SCV_LEAD off; BASE_OFF="$(hook "$Rb" s1 "안녕")"
+rm -rf "$Rb"; Rb="$(new_repo same)"; setting "$Rb" SCV_LEAD off; printf '%s\n' "$ROWL" > "$Rb/scv/journal/.lead-ledger"; OFF="$(hook "$Rb" s1 "안녕")"
+rm -rf "$Rb"; Rb="$(new_repo same)"; printf '%s\n' "$ROWL" > "$Rb/scv/journal/.lead-ledger"; NOKEY="$(SCV_HOST_PROFILE="$WORK/nokey.env" hook "$Rb" s1 "안녕")"
+rm -rf "$Rb"; Rb="$(new_repo same)"; BASE_NOKEY="$(SCV_HOST_PROFILE="$WORK/nokey.env" hook "$Rb" s1 "안녕")"
+rm -rf "$Rb"; Rb="$(new_repo same)"; printf '%s\n' "$ROWL" > "$Rb/scv/journal/.lead-ledger"; ON="$(hook "$Rb" s1 "안녕")"
+[[ -n "$BASE_OFF" && "$OFF" == "$BASE_OFF" ]] && ok "T14 끄면 매 턴 글이 글자까지 같다" || bad "T14 끈 경우의 매 턴 글이 다르다"
+[[ -n "$BASE_NOKEY" && "$NOKEY" == "$BASE_NOKEY" ]] && ok "T14 호스트 열쇠가 없으면 매 턴 글이 글자까지 같다" || bad "T14 열쇠 없는 경우의 매 턴 글이 다르다"
+[[ "$ON" != "$BASE" ]] && grep -qF "[SCV 지휘]" <<<"$ON" && ok "T14 켜져 있고 일꾼이 돌면 매 턴 글에 실린다" || bad "T14 켠 경우에 지휘 글이 없다"
+hasnt "T14 일꾼이 없으면 켜져 있어도 실리지 않는다" "[SCV 지휘]" "$BASE"
+Rb="$(new_repo t14start)"; setting "$Rb" SCV_LEAD off; printf '%s\n' "$ROWL" > "$Rb/scv/journal/.lead-ledger"
+eq "T14 끄면 다시 싣는 글도 없다" 0 "$(start "$Rb" '{"source":"compact","session_id":"s1"}' | grep -c "SCV 지휘")"
+eq "T14 끄면 셸 판정도 의견이 없다" "" "$(lead "$Rb" gate-cmd --session s1 --agent A --command 'git push')"
+eq "T14 끄면 장부에 쓰지 않는다" 1 "$(lead "$Rb" row forward --session s1 --agent A --note x >/dev/null; ledger "$Rb" | grep -c .)"
+
+# ---------- T15. 매 턴 글의 시간 ----------
+R="$(new_repo t15)"
+{ i=0; while (( i < 49 )); do a=$((i * 3 + 1)); b=$((a + 2)); t=$((1000 + i * 10))
+    printf 'launch\t%s\ts1\tA\tP\t%s-%s\t계획 P 의 %s-%s단계\t-\t-\n' "$t" "$a" "$b" "$a" "$b"
+    printf 'report\t%s\ts1\tA\tP\t%s-%s\tlook\tevidence/step-%s.png\t-\n' "$((t + 1))" "$a" "$b" "$a"
+    printf 'shown\t%s\ts1\tA\tP\t%s-%s\t-\tevidence/step-%s.png\t-\n' "$((t + 2))" "$a" "$b" "$a"
+    printf 'close\t%s\ts1\tA\tP\t%s-%s\t-\t-\t-\n' "$((t + 3))" "$a" "$b"
+    i=$((i + 1)); done
+  printf 'launch\t2000\ts1\tA\tP\t148-150\t계획 P 의 148-150단계\t-\t-\n'
+  printf 'forward\t2001\ts1\tA\tP\t148-150\t-\t-\t색을 파랑으로\n'
+  printf 'launch\t2002\ts9\tZ\tQ\t1-3\t다른 세션\t-\t-\n'
+  printf 'forward\t2003\ts9\tZ\tQ\t1-3\t-\t-\t다른 세션의 말\n'; } > "$R/scv/journal/.lead-ledger"
+eq "T15 장부 200줄" 200 "$(ledger "$R" | grep -c .)"
+O="$(lead "$R" turn --session s1)"
+has "T15 200줄 장부에서도 지금 도는 일꾼만 싣는다" "148-150단계" "$O"
+# 판정은 작은 장부(4줄)와의 차이로 한다: 한 번의 값 자체는 검사 기계의 속도를 따라 흔들린다(붐비는 맥 CI 에서 같은 코드가
+# 두 배까지 느렸다). 장부가 길어져서 더 드는 시간만 보면 기계가 달라도 같은 코드가 같은 판정을 받는다. 한 번의 값은 적어 둔다.
+Rs="$(new_repo t15s)"
+{ printf 'launch\t1000\ts1\tA\tP\t1-3\t계획 P 의 1-3단계\t-\t-\n'
+  printf 'forward\t1001\ts1\tA\tP\t1-3\t-\t-\t색을 파랑으로\n'
+  printf 'launch\t1002\ts9\tZ\tQ\t1-3\t다른 세션\t-\t-\n'
+  printf 'forward\t1003\ts9\tZ\tQ\t1-3\t-\t-\t다른 세션의 말\n'; } > "$Rs/scv/journal/.lead-ledger"
+has "T15 작은 장부도 도는 일꾼을 싣는다" "1-3단계" "$(lead "$Rs" turn --session s1)"
+cpu_ms() {  # <저장소> → 매 턴 글 한 번의 CPU 시간(ms, 20번 평균)
+  local tm
+  TIMEFORMAT='%U %S'
+  tm="$( { time (cd "$1" && i=0; while (( i < 20 )); do bash "$LEAD" turn --session s1 >/dev/null 2>&1; i=$((i + 1)); done) ; } 2>&1 | tail -1)"
+  awk -v t="$tm" 'BEGIN { split(t, a, " "); printf "%d", (a[1] + a[2]) * 1000 / 20 }'
+}
+MS_S="$(cpu_ms "$Rs")"; MS="$(cpu_ms "$R")"
+echo "  · 매 턴 글 한 번의 CPU 시간: 장부 200줄 ${MS} ms · 장부 4줄 ${MS_S} ms (20번 평균)"
+MS_D="?"; [[ "$MS" =~ ^[0-9]+$ && "$MS_S" =~ ^[0-9]+$ ]] && MS_D=$((MS - MS_S))
+if [[ "$MS_D" != "?" ]] && (( MS_D <= 30 )); then
+  ok "T15 장부가 200줄이어도 한 번에 CPU 30 ms 넘게 늘지 않는다 (+${MS_D} ms)"
+else
+  bad "T15 장부 200줄이 4줄보다 한 번에 CPU ${MS_D} ms 더 든다 — 30 ms 를 넘는다(또는 측정하지 못함)"
+fi
+
+# ---------- T16. 호스트 열쇠 세 곳 ----------
+VH="$CORE/../tools/validate-host-profile.sh"; MZ="$CORE/../tools/materialize-profile.sh"; FXE="$CORE/../tests/fixtures/codex.env"
+eq "T16 읽기 — 열쇠가 있는 호스트" "Agent" "$(SCV_HOST_PROFILE="$WORK/on.env" bash -c 'source "$1/scripts/lib/host-profile.sh"; printf "%s" "${SCV_LEAD_AGENT_TOOL:-}"' _ "$CORE" 2>/dev/null)"
+eq "T16 읽기 — 열쇠가 없는 호스트는 꺼진 것으로" "" "$(SCV_HOST_PROFILE="$WORK/nokey.env" bash -c 'source "$1/scripts/lib/host-profile.sh"; printf "%s" "${SCV_LEAD_AGENT_TOOL:-}"' _ "$CORE" 2>/dev/null)"
+if [[ -f "$VH" && -f "$MZ" && -f "$FXE" ]]; then
+  { cat "$FXE"; printf 'SCV_LEAD_AGENT_TOOL=Agent\n'; } > "$WORK/good.env"
+  { cat "$FXE"; printf 'SCV_LEAD_AGENT_TOOL=two words\n'; } > "$WORK/badv.env"
+  bash "$VH" --profile "$WORK/good.env" >/dev/null 2>&1 && ok "T16 검사 — 새 열쇠를 안다" || bad "T16 검사 — 새 열쇠를 모른다"
+  bash "$VH" --profile "$WORK/badv.env" >/dev/null 2>&1 && bad "T16 검사 — 도구 이름이 아닌 값을 받았다" || ok "T16 검사 — 도구 이름이 아닌 값은 거절"
+  bash "$VH" --profile "$FXE" >/dev/null 2>&1 && ok "T16 검사 — 열쇠가 없는 호스트도 통과" || bad "T16 검사 — 열쇠가 없는 호스트가 떨어진다"
+  mkdir -p "$WORK/mcore"; cp -R "$CORE/." "$WORK/mcore/"
+  bash "$MZ" --root "$WORK/mcore" --profile "$WORK/good.env" >/dev/null 2>&1
+  grep -qx 'SCV_LEAD_AGENT_TOOL=Agent' "$WORK/mcore/host-profile.env" 2>/dev/null && ok "T16 만들기 — 새 열쇠가 실린다" || bad "T16 만들기 — 새 열쇠가 실리지 않는다"
+  rm -rf "$WORK/mcore2"; mkdir -p "$WORK/mcore2"; cp -R "$CORE/." "$WORK/mcore2/"
+  bash "$MZ" --root "$WORK/mcore2" --profile "$FXE" >/dev/null 2>&1
+  grep -q '^SCV_LEAD_AGENT_TOOL=' "$WORK/mcore2/host-profile.env" 2>/dev/null && bad "T16 만들기 — 없는 열쇠를 빈 값으로 만들어 넣었다" || ok "T16 만들기 — 없는 열쇠는 쓰지 않는다"
+else
+  echo "  · (래퍼 도구가 이 나무에 없음 — 검사 · 만들기 생략)"
+fi
+
+echo
+echo "PASS $pass · FAIL $failc"
+[[ "$failc" -eq 0 ]]

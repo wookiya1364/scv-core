@@ -2,6 +2,25 @@
 
 All notable changes to SCV Core are documented here.
 
+## [Unreleased]
+
+### Added
+- **지휘 세션 — 이 세션은 말을 받아 보내고, 계획의 단계는 뒤에서 도는 일꾼이 한다.** 일하는 중에 보낸 말이 하던 일을 끊던 것을 없앤다. 호스트에 뒤에서 도는 에이전트 도구가 있고(호스트 프로필 `SCV_LEAD_AGENT_TOOL`) 남은 단계가 둘 이상이면 `action:work` 머리말에 `LEAD:` 한 줄이 실린다(`protocols/work.md` Step 5d-3). 기본은 켜짐이고 `SCV_LEAD=off` 로 끈다. 꺼졌거나 호스트 열쇠가 없으면 아무것도 달라지지 않는다.
+  - 단계를 묶음(`SCV_LEAD_BUNDLE`, 기본 3)으로 나눠 일꾼에게 맡긴다. 일꾼에게 줄 글(계획의 Guardrails · Exit criteria · 맡은 단계 · 일하는 규칙)은 `lead.sh brief` 가 만든다.
+  - 일꾼이 도는 동안 매 턴 글이 도는 일꾼과 새 말의 세 갈래(하던 일을 바꾸는 말은 전달 · 다른 일은 덧붙이거나 새 일꾼 · 질문은 바로 답)를 싣는다.
+  - 일꾼의 끝 보고는 믿지 않는다. `lead.sh report-check` 가 증거 파일을 판정해(없음 · 볼 수 없는 종류 · 묶음 전의 파일이면 돌려보냄) 통과한 것만 사람에게 보인다.
+  - 되돌릴 수 없는 일(PR · 푸시 · 릴리스 · 지우기)은 일꾼이 해도 되지만 사람의 허가 뒤에만 돈다. 허가는 선택 창의 답이 있을 때만 장부에 적히고, 허가 하나에 명령 하나가 지나간다. 허가를 적지 못하면 까닭을 한 줄로 말하고 실패로 끝난다(종료 코드 3).
+  - 묻는 때는 묻기 모드를 따른다(`lead.sh ask-route`). 사람에게 묻는 것은 늘 이 세션의 선택 창이고 일꾼은 묻지 않는다.
+  - 지휘 장부(저널 폴더, 덧붙이기만 함)에서 줄인 뒤 · 비운 뒤 · 다시 연 뒤 도는 일꾼 · 허가를 기다리는 일 · 마지막 닫힌 단계를 다시 싣는다.
+  - 도는 일꾼의 쓰기는 띄울 때 적은 범위를 따른다 — 이 세션이 다른 이야기를 하는 동안에도 일꾼이 막히지 않는다. 이 세션 자신의 쓰기 판정은 그대로다.
+- 순수 함수(새로): `scv_lead_should_delegate`, `scv_lead_bundles`, `scv_lead_brief`, `scv_lead_ledger_row`, `scv_lead_ledger_state`, `scv_lead_turn_text`, `scv_lead_report_check`, `scv_lead_ask_route`, `scv_lead_irreversible_kind`, `scv_lead_permit_gate`, `scv_lead_permit_line`, `scv_lead_agent_field`, `scv_lead_recap`, `scv_lead_session_notice` 와 이를 받치는 작은 함수들(`core/scripts/lib/lead.sh`). 그대로 쓴 것: `scv_switch`, `scv_ask_mode`, `scv_plan_steps`, `scv_tc_shell_segments`. 시험: `core/tests/test-lead.sh`(131줄).
+
+### 알아 둘 것
+- 새 호스트 열쇠 `SCV_LEAD_AGENT_TOOL`(읽기 · 검사 · 만들기 세 곳). 래퍼가 이 열쇠를 프로필에 적어야 지휘 방식이 켜진다 — 적지 않은 호스트는 지금과 같다.
+- 일꾼 하나에 토큰 약 7만이 든다(측정). 짧은 질문 · 한두 줄 고침은 맡기지 않는다.
+- 하위 세션은 사람이 말할 때만 쓴다. 일하는 중에 보낸 말이 그 세션의 턴이 끝난 뒤에 닿는다(측정 132초).
+- 매 턴 글의 시간: 장부 200줄에서 한 번에 CPU 약 43 ms, 장부가 없으면 훅이 부르지 않는다(맥에서 측정).
+
 ## [0.123.0] - 2026-12-07
 
 ### Fixed

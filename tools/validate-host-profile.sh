@@ -42,6 +42,7 @@ SCV_STEP_TOOL_ON_FILE=""
 SCV_STEP_TOOL_ON_MARK=""
 SCV_DRAW_TOOL=""
 SCV_EFFORT_LOG_KEY=""
+SCV_LEAD_AGENT_TOOL=""
 line_no=0
 while IFS= read -r line || [[ -n "$line" ]]; do
   line_no=$((line_no + 1))
@@ -62,7 +63,7 @@ while IFS= read -r line || [[ -n "$line" ]]; do
     SCV_GRAPH_SKILL_PATHS|SCV_UPDATE_OWNER|SCV_MODEL_POLICY_OWNER|\
     SCV_PROMPTING_GUIDES|SCV_AUTO_PROMPT_TAGS|SCV_CHOICE_TOOL|SCV_CHOICE_OFF_WHEN|\
     SCV_SESSION_ENV|SCV_AUTO_PROMPT_PREFIX|SCV_AUTO_PROMPT_SUFFIX|SCV_JUDGE_COMMAND|SCV_CHOICE_REJECTED_PREFIX|SCV_DECKUI_DIR|SCV_STEP_TOOL|\
-    SCV_STEP_TOOL_ON_FILE|SCV_STEP_TOOL_ON_MARK|SCV_EFFORT_LOG_KEY|SCV_DRAW_TOOL) ;;
+    SCV_STEP_TOOL_ON_FILE|SCV_STEP_TOOL_ON_MARK|SCV_EFFORT_LOG_KEY|SCV_DRAW_TOOL|SCV_LEAD_AGENT_TOOL) ;;
     *) echo "profile:$line_no: unknown key: $key" >&2; exit 1 ;;
   esac
   case "|$seen_keys|" in
@@ -131,6 +132,11 @@ fi
 if [[ -n "$SCV_DRAW_TOOL" ]]; then
   [[ "$SCV_DRAW_TOOL" =~ ^[A-Za-z][A-Za-z0-9_-]{0,63}$ ]] \
     || { echo "profile: invalid SCV_DRAW_TOOL (one tool name: a letter, then letters, digits, _ or -)" >&2; exit 1; }
+fi
+# 선택 키 (0.124.0+): 뒤에서 도는 하위 에이전트를 띄우는 도구 이름 — 선택지 도구와 같은 모양. 쓰는 곳: scripts/lead.sh(지휘 방식).
+if [[ -n "$SCV_LEAD_AGENT_TOOL" ]]; then
+  [[ "$SCV_LEAD_AGENT_TOOL" =~ ^[A-Za-z][A-Za-z0-9_-]{0,63}$ ]] \
+    || { echo "profile: invalid SCV_LEAD_AGENT_TOOL (one tool name: a letter, then letters, digits, _ or -)" >&2; exit 1; }
 fi
 if [[ -n "$SCV_STEP_TOOL_ON_FILE$SCV_STEP_TOOL_ON_MARK" ]]; then
   [[ -n "$SCV_STEP_TOOL_ON_FILE" && -n "$SCV_STEP_TOOL_ON_MARK" ]] \
