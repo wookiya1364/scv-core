@@ -1,6 +1,6 @@
 # 판정/ask — 입력을 보고 예/아니오나 판정 이름 하나를 낸다
 
-> 생성물 — 원본은 각 함수 위 주석(역할 · 종류 · 예). 4개.
+> 생성물 — 원본은 각 함수 위 주석(역할 · 종류 · 예). 5개.
 
 ### scv_ask_midwork
 - 역할: 일하는 중에 나온 질문 도구 호출을 거절할지 정한다 — 처음과 끝만 묻는 방식에서, 이번 요청이 이미 파일을 바꿨고 아직 거절한 적이 없을 때만 거절
@@ -38,3 +38,13 @@
 - 예: `ends irreversible → "ask"`
 - 예: `ends mid → "recommend"`
 - 예: `ends first-run → "recommend"`
+
+### scv_lead_ask_route
+- 역할: 지휘 방식에서 지금 사람에게 물을지 정한다 — 매번 묻기면 늘 ask. 처음과 끝만이면 처음 · 끝은 ask, 묶음 끝은 show(보여 주기만), 에이전트의 물음은 pick(추천 보기로 계속), 되돌릴 수 없는 일은 미룰 수 있으면 defer(끝 물음에 싣는다) 없으면 ask
+- 위치: scripts/lib/lead.sh · @pure · sh
+- 예: `all bundle 1 → "ask"`
+- 예: `ends bundle 1 → "show"`
+- 예: `ends question 1 → "pick"`
+- 예: `ends irreversible 1 → "defer"`
+- 예: `ends irreversible 0 → "ask"`
+- 예: `ends first 1 → "ask"`
