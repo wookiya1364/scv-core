@@ -7,7 +7,7 @@
 # agent to stop and report, and note the scope in the lead ledger (scv/journal/.lead-ledger) so the per-turn text
 # asks for a dedicated session (scripts/lead.sh gate-tool). The session's own calls are never touched.
 #
-# Contract: register BEFORE the host's screen-control tools (Claude Code: PreToolUse with a matcher for those
+# Contract: register BEFORE the host's screen-control tools (the wrapper's tool-before event, matching those
 # tool names — the same names the host profile lists in SCV_LEAD_SCREEN_TOOLS). stdin carries ONE JSON object;
 # session_id, agent_id and tool_name are read. No agent_id — the session itself is calling — nothing is done.
 #

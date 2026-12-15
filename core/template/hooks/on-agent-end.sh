@@ -5,7 +5,7 @@
 # into the lead ledger (scv/journal/.lead-ledger) so the SCV pane and the per-turn text stop showing it as running
 # (scripts/lead.sh auto-end). Only an agent the ledger names as running gets a row, and only once.
 #
-# Contract: register for the event the host sends when a subagent stops (Claude Code: SubagentStop). stdin carries
+# Contract: register for the event the host sends when a subagent stops (the wrapper names the event). stdin carries
 # ONE JSON object; session_id, agent_id and last_assistant_message are read.
 #
 # NON-BLOCKING GUARANTEE: exit 0 on every failure, nothing printed — the agent's stop is never held.

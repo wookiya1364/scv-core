@@ -5,8 +5,8 @@
 # (scv/journal/.lead-ledger) so the SCV pane shows the agent even when the model forgot `lead.sh row launch`.
 # The plan and the step bundle are read from the agent's prompt (scripts/lead.sh auto-launch).
 #
-# Contract: register for the event after the host's agent tool returns (Claude Code: PostToolUse, matcher
-# Agent|Task). stdin carries ONE JSON object; session_id, agent_id (inside a subagent — ignored),
+# Contract: register for the event after the host's agent tool returns (the wrapper names the event and
+# matches the agent tool's name). stdin carries ONE JSON object; session_id, agent_id (inside a subagent — ignored),
 # tool_input.prompt, tool_input.description and tool_response.agentId with status async_launched are read.
 #
 # NON-BLOCKING GUARANTEE: exit 0 on every failure, nothing printed.
