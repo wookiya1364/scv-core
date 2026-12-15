@@ -393,6 +393,59 @@ scv_lead_ledger_rows() {
 }
 
 # @pure
+# 역할: 같은 범위(계획 · 단계 · 에이전트인지 전용 세션인지)를 두 이름으로 띄운 줄을 한 에이전트로 묶는다 — 먼저 적힌 이름이 남고, 뒤 이름의 띄움 줄은 빼고 그 이름의 다른 줄은 먼저 적힌 이름으로 바꾼다. 둘째 값으로 이름을 주면 줄 대신 그 이름이 가리키는 이름 하나만 낸다
+# 종류: 변환/lead
+# 예: $'launch\t1\ts1\tA\tP\t4\t-\t-\tauto\nlaunch\t2\ts1\tN\tP\t4\t-\t-\t엔진' → $'launch\t1\ts1\tA\tP\t4\t-\t-\tauto'
+# 예: $'launch\t1\ts1\tA\tP\t4\t-\t-\tauto\nlaunch\t2\ts1\tN\tP\t4\t-\t-\t엔진\nforward\t3\ts1\tN\tP\t4\tadd\t-\t말' → $'launch\t1\ts1\tA\tP\t4\t-\t-\tauto\nforward\t3\ts1\tA\tP\t4\tadd\t-\t말'
+# 예: $'launch\t1\ts1\tA\tP\t4\t-\t-\tauto\nlaunch\t2\ts1\tN\tP\t4\t-\t-\t엔진' N → "A"
+# 예: $'launch\t1\ts1\tA\tP\t4\t-\t-\tauto\nlaunch\t2\ts1\tN\tP\t5\t-\t-\t엔진' N → "N"
+# 예: $'launch\t1\ts1\tA\tP\t4\t-\t-\tauto\nend\t2\ts1\tA\tP\t4\t-\t-\tauto\nlaunch\t3\ts1\tB\tP\t4\t-\t-\tauto' → $'launch\t1\ts1\tA\tP\t4\t-\t-\tauto\nend\t2\ts1\tA\tP\t4\t-\t-\tauto\nlaunch\t3\ts1\tB\tP\t4\t-\t-\tauto'
+# 예: $'launch\t1\ts1\tA\tP\t4\t-\t-\tauto\nlaunch\t2\ts1\tS\tP\t4\t-\t-\tsession' → $'launch\t1\ts1\tA\tP\t4\t-\t-\tauto\nlaunch\t2\ts1\tS\tP\t4\t-\t-\tsession'
+# 예: "" → ""
+scv_lead_one_name() {
+  local rows="${1:-}" ask="${2:-}" T=$'\t' NL=$'\n'
+  # 띄움 줄이 둘보다 적으면 묶을 것이 없다 — 매 턴 도는 길이므로 아무것도 띄우지 않고 끝낸다.
+  if [[ "$NL$rows" != *"${NL}launch$T"*"${NL}launch$T"* ]]; then
+    if [[ -n "$ask" ]]; then printf '%s' "$ask"; else printf '%s' "$rows"; fi
+    return 0
+  fi
+  # 줄이 많아도 프로그램은 한 번만 띄운다(줄마다 셸에서 도는 것보다 빠르다). run: 도는 이름 → 범위, alias: 뒤 이름 → 먼저 적힌 이름.
+  printf '%s\n' "$rows" | LC_ALL=C awk -F'\t' -v ask="$ask" '
+    function nums(s,   n, i, parts, m, a, z, j, out) {
+      if (s == "" || s == "-") return ""
+      n = split(s, parts, ","); out = ""
+      for (i = 1; i <= n; i++) {
+        if (parts[i] ~ /^[0-9]+-[0-9]+$/) {
+          split(parts[i], m, "-"); a = m[1] + 0; z = m[2] + 0
+          if (z - a > 500) z = a + 500
+          for (j = a; j <= z; j++) out = out " " j
+        } else if (parts[i] ~ /^[0-9]+$/) out = out " " (parts[i] + 0)
+      }
+      return substr(out, 2)
+    }
+    BEGIN { OFS = "\t"; first = 1 }
+    $0 == "" { next }
+    {
+      agent = $4
+      if ($1 == "launch" && agent != "" && agent != "-") {
+        delete alias[agent]; delete run[agent]
+        n = nums($6); key = ""
+        if ($5 != "" && $5 != "-" && n != "") key = $5 "\t" n "\t" ($9 == "session" && NF == 9 ? "session" : "agent")
+        hit = ""
+        if (key != "") for (a in run) if (run[a] == key) { hit = a; break }
+        if (hit != "") { alias[agent] = hit; next }
+        run[agent] = key
+      } else {
+        if (agent in alias) { agent = alias[agent]; $4 = agent }
+        if ($1 == "end" || $1 == "close") delete run[agent]
+      }
+      if (ask == "") { if (first) first = 0; else printf "\n"; printf "%s", $0 }
+    }
+    END { if (ask != "") printf "%s", ((ask in alias) ? alias[ask] : ask) }
+  ' 2>/dev/null
+}
+
+# @pure
 # 역할: 장부 상태에서 도는 에이전트와 기다리는 일을 사람이 읽는 줄로 만든다 — "도는 에이전트: 이름 · 계획 · 단계", "허가를 기다리는 일: 이름 · 일"
 # 종류: 조립/lead
 # 예: $'worker\tA\tP\t4-6\t범위\t100\trunning' → "도는 에이전트: A · 계획 P · 4-6단계"

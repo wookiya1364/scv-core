@@ -117,9 +117,9 @@ lead_prev_sessions() {
     | jq -Rr 'fromjson? | select(.type? == "derived-from") | .sessions[]? | (.id? // empty) | strings' 2>/dev/null | head -n 8
 }
 
-# @effect lead_my_rows
-# 이유: 장부를 읽어 이 세션(과 이 세션이 이어받은 앞 세션들)의 줄만 낸다
-lead_my_rows() {
+# @effect lead_my_rows_raw
+# 이유: 장부를 읽어 이 세션(과 이 세션이 이어받은 앞 세션들)의 줄만, 적힌 그대로 낸다
+lead_my_rows_raw() {
   local all mine; all="$(lead_rows)"
   [[ -n "$all" && -n "$SESSION" ]] || return 0
   # 이어받은 줄(adopt)이 하나도 없으면 따라갈 앞 세션이 없다 — 장부를 한 번 덜 읽는다.
@@ -127,6 +127,10 @@ lead_my_rows() {
   [[ $'\n'"$all" == *$'\nadopt\t'* ]] && mine="$(scv_lead_sessions "$all" "$SESSION")"
   scv_lead_ledger_rows "$all" "$mine" ""
 }
+
+# @effect lead_my_rows
+# 이유: 장부를 읽어 이 세션의 줄을 낸다 — 같은 범위를 두 이름으로 띄운 줄(훅이 적은 이름 · 호스트가 지은 이름)은 한 에이전트로 묶어서
+lead_my_rows() { scv_lead_one_name "$(lead_my_rows_raw)"; }
 
 # @effect lead_answer_time
 # 이유: 이 세션의 선택 창 답이 적힌 시각을 읽는다 — 답 파일이 없으면 아무것도 내지 않는다
@@ -138,6 +142,12 @@ lead_answer_time() {
   [[ -f "$f" && ! -L "$f" ]] || return 0
   lead_mtime "$f"
 }
+
+# 에이전트 이름을 받은 명령은, 그 이름이 같은 범위의 먼저 적힌 이름을 가리키면 그 이름으로 읽고 적는다 — 훅은 에이전트의
+# 이름으로, 호스트는 스스로 지은 이름으로 적어도 줄이 한 에이전트에 붙는다. 띄움 줄은 적힌 이름 그대로 둔다(묶는 근거).
+if [[ -n "$AGENT" && -n "$SESSION" && "$CMD" != "auto-launch" && ! ( "$CMD" == "row" && "$(scv_lead_kind "$P1")" == "launch" ) ]]; then
+  AGENT="$(scv_lead_one_name "$(lead_my_rows_raw)" "$AGENT")"
+fi
 
 case "$CMD" in
   header)

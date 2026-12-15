@@ -791,6 +791,33 @@ lead "$R" row launch --session s1 --agent B --plan "$P" --steps 4 --scope "배�
 eq "T43 끝 훅 — 마지막 말이 없으면 auto" 1 "$(ledger "$R" | grep -c "^end${T}[0-9]*${T}s1${T}B${T}$P${T}4${T}-${T}-${T}auto$")"
 eq "T43 장부의 줄은 모두 9칸" 0 "$(ledger "$R" | awk -F'\t' 'NF != 9' | grep -c .)"
 
+# T45 — 같은 범위를 두 이름으로 띄워 적어도(훅이 적은 에이전트 이름 · 호스트가 지은 이름) 에이전트는 하나다
+eq "T45 뒤 이름의 띄움 줄은 빠진다" "$(row launch 1 A 4 - auto)" "$(scv_lead_one_name "$(row launch 1 A 4 - auto)"$'\n'"$(row launch 2 N 4 - 엔진)")"
+eq "T45 뒤 이름의 다른 줄은 먼저 적힌 이름으로" "$(row launch 1 A 4 - auto)"$'\n'"$(row forward 3 A 4 add 말)" "$(scv_lead_one_name "$(row launch 1 A 4 - auto)"$'\n'"$(row launch 2 N 4 - 엔진)"$'\n'"$(row forward 3 N 4 add 말)")"
+eq "T45 이름이 가리키는 이름" A "$(scv_lead_one_name "$(row launch 1 A 4 - auto)"$'\n'"$(row launch 2 N 4 - 엔진)" N)"
+eq "T45 묶음을 달리 써도 같은 단계면 묶는다(4-6 · 4,5,6)" A "$(scv_lead_one_name "$(row launch 1 A 4-6 - auto)"$'\n'"$(row launch 2 N 4,5,6 - 엔진)" N)"
+eq "T45 단계가 다르면 묶지 않는다" N "$(scv_lead_one_name "$(row launch 1 A 4 - auto)"$'\n'"$(row launch 2 N 5 - 엔진)" N)"
+eq "T45 에이전트와 전용 세션은 묶지 않는다" S "$(scv_lead_one_name "$(row launch 1 A 4 - auto)"$'\n'"$(row launch 2 S 4 - session)" S)"
+eq "T45 끝난 뒤 다시 띄운 것은 새 에이전트다" B "$(scv_lead_one_name "$(row launch 1 A 4 - auto)"$'\n'"$(row end 2 A 4 - auto)"$'\n'"$(row launch 3 B 4 - auto)" B)"
+eq "T45 띄움 줄이 하나면 그대로" "$(row launch 1 A 4 - auto)" "$(scv_lead_one_name "$(row launch 1 A 4 - auto)")"
+eq "T45 상태 — 두 이름으로 적혀도 도는 에이전트는 하나" 1 "$(scv_lead_ledger_state "$(scv_lead_one_name "$(row launch 1 A 4 - auto)"$'\n'"$(row launch 2 N 4 - 엔진)")" | grep -c "^worker${T}")"
+# 훅이 먼저 적고 호스트가 지은 이름으로 한 번 더 적는다 → 넘긴 말 · 끝남 줄이 한 에이전트에 붙는다
+rm -rf "$WORK/onename"; R="$(new_repo onename)"
+agent_hook "$R" s1 A "계획 $P 의 4단계" async_launched
+lead "$R" row launch --session s1 --agent engine --plan "$P" --steps 4 --note "엔진 고침"
+eq "T45 훅 → 호스트 순서 — 도는 에이전트 하나(훅이 적은 이름)" "A" "$(lead "$R" state --session s1 | awk -F'\t' '$1 == "worker" { print $2 }')"
+lead "$R" row forward --session s1 --agent engine --scope add --note "줄 하나 더"
+eq "T45 호스트가 지은 이름으로 넘겨도 줄은 그 에이전트 앞으로" 1 "$(ledger "$R" | grep -c "^forward${T}[0-9]*${T}s1${T}A${T}$P${T}4${T}")"
+end_hook "$R" s1 A
+eq "T45 끝 훅 — 끝남 줄 하나, 도는 에이전트 없음" "1 0" "$(ledger "$R" | grep -c "^end${T}") $(lead "$R" state --session s1 | grep -c "^worker${T}")"
+# 호스트가 먼저 적고 훅이 에이전트 이름으로 한 번 더 적는다 → 끝 훅(에이전트 이름)이 호스트가 지은 이름의 에이전트를 끝낸다
+rm -rf "$WORK/onename2"; R="$(new_repo onename2)"
+lead "$R" row launch --session s1 --agent engine --plan "$P" --steps 4 --note "엔진 고침"
+agent_hook "$R" s1 A "계획 $P 의 4단계" async_launched
+eq "T45 호스트 → 훅 순서 — 도는 에이전트 하나(호스트가 지은 이름)" "engine" "$(lead "$R" state --session s1 | awk -F'\t' '$1 == "worker" { print $2 }')"
+end_hook "$R" s1 A
+eq "T45 끝 훅 — 그 에이전트가 끝난다" "1 0" "$(ledger "$R" | grep -c "^end${T}[0-9]*${T}s1${T}engine${T}") $(lead "$R" state --session s1 | grep -c "^worker${T}")"
+
 # 종류 이름
 eq "T41 종류 — 화면 조작 막음" block "$(scv_lead_kind "화면 조작 막음")"
 eq "T41 상태 — 막음 줄은 도는 에이전트를 바꾸지 않는다" 1 "$(scv_lead_ledger_state "$(row launch 1 A 4-6)"$'\n'"$(row block 2 A 4-6 screen ScreenTool)" | grep -c "^worker${T}A${T}")"

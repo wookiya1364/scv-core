@@ -298,6 +298,13 @@ steps, and write `row launch … --note session` with the session's name as the 
 dedicated-session box under this session. Treat its end notice like a worker's end report (item 3); when it could not
 finish, write `row end --agent <name> --note "<why>"`. No session tool on this host: this session does those steps itself.
 
+**One worker, one name.** When a worker is started with the agent tool, core's hook writes its `launch` row itself, under
+the id the agent tool returned. Write `row launch` for a background worker only when the hook could not (the plan folder
+did not exist yet), and then with that same id as `--agent` — not a name of your own: the hook's end row is written under
+the id, so a worker written under another name stays "running" after it ended. A scope launched under two names while it
+runs is read as one worker (the first name), in the ledger's readers and in the pane; a dedicated session keeps the name
+you give it.
+
 Everything below goes through one script; it does the judging and keeps the lead ledger (append-only, in the journal folder):
 
 ```bash
@@ -356,6 +363,14 @@ bash "${SCV_CORE_ROOT}/scripts/lead.sh" ask-route <first|end|bundle|question|irr
 6. **Close** a bundle with `row close` once the person has confirmed it (ask mode "every") or it was shown
    (ask mode "ends"). After a compaction, a clear or a reopened session the hook loads the lead state again from the
    ledger — running workers, acts awaiting a permit, the last closed step — so nothing has to be remembered.
+7. **A plan that comes out of a plan a worker is on.** When the person's words call for a new plan B while a worker or
+   a dedicated session still works on plan A, neither plan stops. B is written through `action:promote` — by this
+   session or by a worker — and whoever wrote it records where it came from right after its files exist:
+   `plan-link.sh origin <B> --from <A> --why "<one line>"`. A keeps its status and its worker; B carries
+   `came_from: A`, and the SCV pane draws B as coming out of A. `<A>` is the plan the person was talking about when B
+   came up, else the plan this session routed last. A worker that is started to write a plan that does not exist yet
+   gets its `launch` row with the full folder name the plan will have (`<YYYYMMDD>-<author>-<slug>`), and its brief
+   says to run the `origin` line — a short name in the ledger is a name the pane cannot find.
 
 ### Step 5e — Effort governor (v0.29.0+)
 
@@ -562,6 +577,9 @@ makes the plan look stalled with no reason. Decide first, then record with `plan
     here. When the script says the check prints no `name: value` line, tell the user: only pass or fail
     will be compared.
   - **Anything else** (no background agent on this host, not a git repository) — pause, as in the first way.
+  - **A goes on in a worker or a dedicated session (the lead way, Step 5d-3)** — neither stops and nothing is
+    split: `plan-link.sh origin <B> --from <A> --why "<one line>"`. A keeps its status; B gets `came_from: A`.
+    Nothing is resumed when B is archived, because A never stopped.
 - **Both finished after a split** — `plan-link.sh join <A>` brings the separate folder's work into this
   one without a commit, runs A's check again and compares it with the kept result. Exit 3: both sides
   changed the same lines and nothing was changed — show the files and ask (`contracts/choices.md`). A

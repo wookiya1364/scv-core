@@ -1,6 +1,6 @@
 # 변환 — 한 표기를 다른 표기로 바꾼다 — 경로 · 날짜 · 단위 · 인코딩
 
-> 생성물 — 원본은 각 함수 위 주석(역할 · 종류 · 예). 39개.
+> 생성물 — 원본은 각 함수 위 주석(역할 · 종류 · 예). 41개.
 
 ### below_raw_root
 - 역할: 경로에서 원자료 폴더 뿌리까지를 떼어 낸다 — 뿌리 아래 마디만 연결 검사를 하려고
@@ -137,6 +137,12 @@
 - 예: `$'## Suggested path\n1. a' 5 "c" → $'## Suggested path\n1. a\n2. c'`
 - 예: `$'## Suggested path\n1. a' 0 "c" → $'## Suggested path\n1. c\n2. a'`
 
+### scv_plan_link_origin
+- 역할: 새 계획 B 에 나온 곳(하던 계획 A)을 적는다 — came_from 칸과 변경 이력 "연결" 사건 하나(나온 곳의 제목 · 이유). A 는 멈추지 않는다
+- 위치: scripts/lib/plan-link.sh · @pure · sh
+- 예: `$'---\nstatus: planned\n---\n# b' "a" "결제 화면" "2026-12-16" "함께 돈다" → $'---\nstatus: planned\ncame_from: a\n---\n# b\n\n## 변경 이력\n\n- **2026-12-16 연결** — 나온 곳: 결제 화면\n  - 이유: 함께 돈다'`
+- 예: `"# b" "a" "a" "2026-12-16" "x" → $'# b\n\n## 변경 이력\n\n- **2026-12-16 연결** — 나온 곳: a\n  - 이유: x'`
+
 ### scv_plan_link_return
 - 역할: 새 계획 B 에 끝나면 돌아갈 계획 A 를 적는다 — return_to 칸과 변경 이력 "연결" 사건 하나(돌아갈 계획 제목 · 이유)
 - 위치: scripts/lib/plan-link.sh · @pure · sh
@@ -166,6 +172,11 @@
 - 위치: scripts/lib/plan-link.sh · @pure · sh
 - 예: `$'---\nstatus: in_progress\n---\n# a' "b" "피해" 2 "2026-11-09 10:30" "다른 목표" "/w/r.split-a" "scv-split/a" "abc" → $'---\nstatus: in_progress\nsplit_with: b\nsplit_on: 2026-11-09 10:30\nsplit_at: 2\nsplit_dir: /w/r.split-a\nsplit_branch: scv-split/a\nsplit_base: abc\n---\n# a\n\n## 변경 이력\n\n- **2026-11-09 가름** — 함께 하는 일: 피해\n  - 가른 단계: 2단계\n  - 갈라진 때: 10:30\n  - 이 일의 자리: 따로 만든 폴더 /w/r.split-a\n  - 이유: 다른 목표'`
 - 예: `$'---\nstatus: planned\n---\n# b' "a" "체력" 2 "2026-11-09 10:30" "다른 목표" → $'---\nstatus: planned\nsplit_with: a\nsplit_on: 2026-11-09 10:30\n---\n# b\n\n## 변경 이력\n\n- **2026-11-09 가름** — 함께 하는 일: 체력\n  - 갈라진 때: 10:30\n  - 이 일의 자리: 원래 폴더\n  - 이유: 다른 목표'`
+
+### scv_plan_note_offshoot
+- 역할: 하던 계획 A 에 여기서 나온 계획 B 를 변경 이력 "갈래" 사건 하나로 적는다 — 상태와 머리 칸은 그대로 둔다
+- 위치: scripts/lib/plan-link.sh · @pure · sh
+- 예: `"# a" "로그 정리" "2026-12-16" "x" → $'# a\n\n## 변경 이력\n\n- **2026-12-16 갈래** — 여기서 나온 계획: 로그 정리\n  - 이유: x'`
 
 ### scv_plan_shift_progress
 - 역할: 단계를 after 번 뒤에 끼운 뒤, 변경 이력의 진행 줄("- **날짜 진행** — M단계 …")에서 M 이 after 보다 크면 M+1 로 민다 — 옛 진행 기록이 새 단계에 붙지 않게(0.87.4). 진행 줄이 아닌 줄은 그대로

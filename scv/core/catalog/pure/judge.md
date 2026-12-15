@@ -312,6 +312,7 @@
 - 예: `"b-new" $'---\ntitle: B\n---\n결제 계획(a-pay) 도중 나왔다' $'a-pay\nb-new' → "a-pay"`
 - 예: `"b-new" $'---\nreturn_to: a-pay\n---\n결제 계획(a-pay) 도중 나왔다' "a-pay" → ""`
 - 예: `"b-new" $'---\nsplit_with: a-pay\n---\na-pay' "a-pay" → ""`
+- 예: `"b-new" $'---\ncame_from: a-pay\n---\na-pay 를 하다가 나왔다' "a-pay" → ""`
 - 예: `"b-new" "본문만" "a-pay" → ""`
 - 예: `"b-new" "b-new 자신" "b-new" → ""`
 - 예: `"b-new" "a-pay" "" → ""`
