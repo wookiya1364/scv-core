@@ -181,7 +181,7 @@ fi
 _scv_srp="$CORE_HOME/scripts/step-report.sh"
 [[ -z "$_scv_gear" && -f "$_scv_srp" ]] && { bash "$_scv_srp" line 2>/dev/null || true; }
 
-# v0.124.0+ — 지휘 방식(protocols/work.md "Lead session"): 이 세션이 띄운 일꾼이 돌거나 허가를 기다리는 일이 있으면 그 상태와
+# v0.124.0+ — 지휘 방식(protocols/work.md "Lead session"): 이 세션이 띄운 에이전트가 돌거나 허가를 기다리는 일이 있으면 그 상태와
 # 할 일을 싣는다. 지휘 장부가 없으면(지휘 방식을 쓴 적이 없는 프로젝트 · 꺼진 프로젝트) 프로그램을 띄우지 않는다 — 출력이 같다.
 _scv_lead="$CORE_HOME/scripts/lead.sh"
 if [[ -z "$_scv_gear" && -f "$_scv_lead" && -s "${SCV_JOURNAL_DIR:-scv/journal}/.lead-ledger" ]] && command -v jq >/dev/null 2>&1; then

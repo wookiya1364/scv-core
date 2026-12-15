@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# test-lead.sh — 지휘 세션: 이 세션은 말을 받아 보내고, 계획의 단계는 뒤에서 도는 일꾼(서브에이전트)이 한다.
+# test-lead.sh — 지휘 세션: 이 세션은 말을 받아 보내고, 계획의 단계는 뒤에서 도는 서브에이전트가 한다.
 # 계획 20261215-wookiya1364-lead-session-routes-work 의 T1–T16 과 T21–T25(일하는 중에 온 추가 · 변경 · 삭제), T28–T29(넘긴 일의 끝 줄).
 #   순수부 core/scripts/lib/lead.sh · 입구 core/scripts/lead.sh · 매 턴 훅 · 쓰기 판정 · 셸 판정 · 세션 시작 훅 · work 도우미.
 # 실제 앱에서 보는 T17–T20 은 여기서 돌리지 않는다.
@@ -122,7 +122,7 @@ eq "T2 묶음 글을 번호로 되돌린다" "4 5 6" "$(scv_lead_bundle_numbers 
 eq "T2 쉼표 묶음도 번호로" "4 5 7" "$(scv_lead_bundle_numbers "4,5,7" 2>/dev/null)"
 eq "T2 끝나지 않은 단계만 남은 단계다" "2 3" "$(scv_lead_remaining $'1\tdone\tA\n2\t\tB\n3\tdoing\tC' 2>/dev/null)"
 
-# ---------- T3. 일꾼에게 줄 글 ----------
+# ---------- T3. 에이전트에게 줄 글 ----------
 G="$(scv_lead_plan_section "$PLAN_TEXT" "Guardrails" 2>/dev/null)"
 X="$(scv_lead_plan_section "$PLAN_TEXT" "Exit criteria" 2>/dev/null)"
 ROWS="$(scv_plan_steps "$PLAN_TEXT")"
@@ -152,10 +152,10 @@ add() { L="$L$(scv_lead_ledger_row "$@" 2>/dev/null)"$'\n'; }
 st() { scv_lead_ledger_state "$L" 2>/dev/null; }
 add 띄움 100 s1 A P 4-6 "계획 P 의 4-6단계" "" ""
 S1="$(st)"
-has "T4 띄움 뒤 — 도는 일꾼 A" "worker${T}A${T}P${T}4-6${T}계획 P 의 4-6단계${T}100${T}running" "$S1"
+has "T4 띄움 뒤 — 도는 에이전트 A" "worker${T}A${T}P${T}4-6${T}계획 P 의 4-6단계${T}100${T}running" "$S1"
 add 전달 110 s1 A P 4-6 "" "" "색을 파랑으로"
 S2="$(st)"
-has "T4 전달 뒤 — 일꾼 A 는 그대로 돈다" "worker${T}A${T}P${T}4-6" "$S2"
+has "T4 전달 뒤 — 에이전트 A 는 그대로 돈다" "worker${T}A${T}P${T}4-6" "$S2"
 eq "T4 전달 뒤 — 기다리는 허가 0" 0 "$(grep -c "^wait${T}" <<<"$S2")"
 add "끝 보고" 120 s1 A P 4-6 "" "evidence/a.png" ""
 S3="$(st)"
@@ -163,11 +163,11 @@ eq "T4 끝 보고 뒤 — 허가를 기다리는 일 1" 1 "$(grep -c "^wait${T}"
 has "T4 끝 보고 뒤 — 결과 확인을 기다린다" "wait${T}A${T}look${T}P${T}4-6" "$S3"
 add "보여 줌" 130 s1 A P 4-6 "" "evidence/a.png" ""
 S4="$(st)"
-has "T4 보여 줌 뒤 — 일꾼의 상태가 shown" "${T}shown" "$S4"
+has "T4 보여 줌 뒤 — 에이전트의 상태가 shown" "${T}shown" "$S4"
 eq "T4 보여 줌 뒤 — 허가를 기다리는 일 1" 1 "$(grep -c "^wait${T}" <<<"$S4")"
 add 닫음 140 s1 A P 4-6 "" "" ""
 S5="$(st)"
-eq "T4 닫음 뒤 — 도는 일꾼 없음" 0 "$(grep -c "^worker${T}" <<<"$S5")"
+eq "T4 닫음 뒤 — 도는 에이전트 없음" 0 "$(grep -c "^worker${T}" <<<"$S5")"
 eq "T4 닫음 뒤 — 기다리는 허가 0" 0 "$(grep -c "^wait${T}" <<<"$S5")"
 has "T4 닫음 뒤 — 마지막 닫힌 단계 6" "closed${T}P${T}6" "$S5"
 ROW="$(scv_lead_ledger_row forward 1 s1 A P 4-6 "" "" $'a\tb\nc' 2>/dev/null)"
@@ -180,24 +180,24 @@ L2="$L$(scv_lead_ledger_row launch 200 s2 B Q 1-3 "계획 Q" "" "" 2>/dev/null)"
 eq "T4 세션 s1 의 줄만 고른다" 0 "$(scv_lead_ledger_rows "$L2" "$(scv_lead_sessions "$L2" s1 2>/dev/null)" "" 2>/dev/null | grep -c "${T}s2${T}")"
 L3="$L2$(scv_lead_ledger_row adopt 300 s3 "" "" "" "" "" s2 2>/dev/null)"$'\n'
 eq "T4 넘겨받은 세션의 줄이 이어진다" "s3 s2" "$(scv_lead_sessions "$L3" s3 2>/dev/null)"
-has "T4 넘겨받은 뒤 — 도는 일꾼 B" "worker${T}B${T}Q" "$(scv_lead_ledger_state "$(scv_lead_ledger_rows "$L3" "$(scv_lead_sessions "$L3" s3 2>/dev/null)" "" 2>/dev/null)" 2>/dev/null)"
+has "T4 넘겨받은 뒤 — 도는 에이전트 B" "worker${T}B${T}Q" "$(scv_lead_ledger_state "$(scv_lead_ledger_rows "$L3" "$(scv_lead_sessions "$L3" s3 2>/dev/null)" "" 2>/dev/null)" 2>/dev/null)"
 
 # ---------- T5. 새 말의 세 갈래가 매 턴 글에 실린다 ----------
 TX="$(scv_lead_turn_text "$S1" "/x/lead.sh" 2>/dev/null)"
 c=0
-grep -qF "A" <<<"$TX" && grep -qF "계획 P" <<<"$TX" && grep -qF "4-6단계" <<<"$TX" && c=$((c + 1)) || echo "      (1) 일꾼 이름 · 계획 · 단계"
+grep -qF "A" <<<"$TX" && grep -qF "계획 P" <<<"$TX" && grep -qF "4-6단계" <<<"$TX" && c=$((c + 1)) || echo "      (1) 에이전트 이름 · 계획 · 단계"
 grep -qF "전달" <<<"$TX" && c=$((c + 1)) || echo "      (2) 바꾸는 말은 전달"
-grep -qF "덧붙이거나 새 일꾼" <<<"$TX" && c=$((c + 1)) || echo "      (3) 다른 일은 덧붙이거나 새 일꾼"
+grep -qF "덧붙이거나 새 에이전트" <<<"$TX" && c=$((c + 1)) || echo "      (3) 다른 일은 덧붙이거나 새 에이전트"
 grep -qF "바로 답" <<<"$TX" && c=$((c + 1)) || echo "      (4) 질문은 바로 답"
-eq "T5 일꾼 · 계획 · 단계와 세 갈래" 4 "$c"
+eq "T5 에이전트 · 계획 · 단계와 세 갈래" 4 "$c"
 eq "T5 세 갈래는 3줄" 3 "$(grep -c '^- ' <<<"$TX")"
-eq "T5 일꾼이 없으면 0바이트" 0 "$(scv_lead_turn_text "$S5" "/x/lead.sh" 2>/dev/null | wc -c | tr -d ' ')"
+eq "T5 에이전트가 없으면 0바이트" 0 "$(scv_lead_turn_text "$S5" "/x/lead.sh" 2>/dev/null | wc -c | tr -d ' ')"
 eq "T5 빈 상태도 0바이트" 0 "$(scv_lead_turn_text "" "/x/lead.sh" 2>/dev/null | wc -c | tr -d ' ')"
 R="$(new_repo t5)"
 lead "$R" row launch --session s1 --agent A --plan 20261215-demo-lead --steps 4-6 --scope "계획의 4-6단계" >/dev/null
 O="$(hook "$R" s1 "색을 파랑으로 바꿔")"
 has "T5 매 턴 훅에 실린다" "[SCV 지휘]" "$O"
-has "T5 매 턴 훅 — 도는 일꾼의 단계" "4-6단계" "$O"
+has "T5 매 턴 훅 — 도는 에이전트의 단계" "4-6단계" "$O"
 O="$(hook "$R" other-session "안녕")"
 hasnt "T5 다른 세션의 턴에는 실리지 않는다" "[SCV 지휘]" "$O"
 
@@ -233,7 +233,7 @@ R="$(new_repo t7)"
 eq "T7 입구: 설정이 없으면 묶음 끝은 보여 주기만" show "$(lead "$R" ask-route bundle)"
 setting "$R" SCV_ASK_MODE every
 eq "T7 입구: 매번이면 묶음 끝도 묻는다" ask "$(lead "$R" ask-route bundle)"
-eq "T7 입구: 매번이면 일꾼의 물음도 묻는다" ask "$(lead "$R" ask-route question)"
+eq "T7 입구: 매번이면 에이전트의 물음도 묻는다" ask "$(lead "$R" ask-route question)"
 
 # ---------- T8. 되돌릴 수 없는 일 알아보기 ----------
 k() { scv_lead_irreversible_kind "$1" 2>/dev/null; }
@@ -279,11 +279,11 @@ O="$(lead "$R" gate-cmd --session s1 --agent A --command 'gh release create v1')
 eq "T9 (마) 이 세션 자신의 pr 은 대상이 아니다" "" "$(lead "$R" gate-cmd --session s1 --agent "" --command 'gh pr create --fill')"
 eq "T9 되돌릴 수 없는 일이 아닌 명령은 의견 없음" "" "$(lead "$R" gate-cmd --session s1 --agent A --command 'bash core/tests/test-lead.sh')"
 O="$(gate_bash "$R" s1 'git push origin main' A)"
-denied "$O" && grep -qF "멈추고 보고하라" <<<"$O" && ok "T9 셸 판정 훅 — 일꾼의 푸시는 허가 없이 거절" || bad "T9 셸 판정 훅 — 일꾼의 푸시: [$O]"
+denied "$O" && grep -qF "멈추고 보고하라" <<<"$O" && ok "T9 셸 판정 훅 — 에이전트의 푸시는 허가 없이 거절" || bad "T9 셸 판정 훅 — 에이전트의 푸시: [$O]"
 O="$(gate_bash "$R" s1 'git push origin main')"
 ! denied "$O" && ok "T9 셸 판정 훅 — 이 세션 자신의 푸시는 지금처럼" || bad "T9 셸 판정 훅 — 이 세션 자신의 푸시가 거절됨"
 O="$(gate_bash "$R" s1 'ls -la' A)"
-! denied "$O" && ok "T9 셸 판정 훅 — 일꾼의 보통 명령은 통과" || bad "T9 셸 판정 훅 — 일꾼의 ls 가 거절됨"
+! denied "$O" && ok "T9 셸 판정 훅 — 에이전트의 보통 명령은 통과" || bad "T9 셸 판정 훅 — 에이전트의 ls 가 거절됨"
 R2="$(new_repo t9b)"
 O="$(gate_bash "$R2" s1 'git push origin main' A)"
 ! denied "$O" && ok "T9 장부가 없는 세션의 에이전트는 지금처럼" || bad "T9 장부가 없는데 거절됨"
@@ -312,13 +312,13 @@ eq "T10 멈춤 보고가 없는 일의 허가는 쓰지 않는다" 1 "$(ledger "
 has "T10 적지 못한 까닭을 말한다 — 그 일로 멈춰 있지 않다" "멈춰 있지 않다" "$O"
 eq "T10 멈춤 보고가 없으면 3으로 끝난다" 3 "$RC"
 
-# ---------- T11. 일꾼이 일하는 중에 "변경 없음" 등록이 와도 일꾼의 쓰기는 통과한다 ----------
+# ---------- T11. 에이전트가 일하는 중에 "변경 없음" 등록이 와도 에이전트의 쓰기는 통과한다 ----------
 R="$(new_repo t11)"; hook "$R" s1 "지금 어디까지 했어?" >/dev/null; reg "$R" s1 "변경 없음 — 상태만 보고" >/dev/null
 O="$(gate_write "$R" s1 src/a.js agent-7)"
 denied "$O" && ok "T11 (앞) 띄움 줄이 없으면 지금처럼 거절" || bad "T11 (앞) 띄움 줄이 없는데 통과함"
 lead "$R" row launch --session s1 --agent agent-7 --plan 20261215-demo-lead --steps 4-6 --scope "계획 20261215-demo-lead 의 4-6단계: src 를 고친다" >/dev/null
 O="$(gate_write "$R" s1 src/a.js agent-7)"
-! denied "$O" && ok "T11 일꾼 A → 통과" || bad "T11 일꾼 A 의 쓰기가 거절됨: $O"
+! denied "$O" && ok "T11 에이전트 A → 통과" || bad "T11 에이전트 A 의 쓰기가 거절됨: $O"
 O="$(gate_write "$R" s1 src/a.js)"
 denied "$O" && ok "T11 이 세션 자신 → 지금처럼 거절" || bad "T11 이 세션 자신의 쓰기가 통과함"
 O="$(gate_write "$R" s1 src/a.js agent-other)"
@@ -341,17 +341,17 @@ start() { (cd "$1" && bash "$START_HOOK" 2>/dev/null <<<"$2"); }
 for src in compact clear resume; do
   O="$(start "$R" "{\"source\":\"$src\",\"session_id\":\"s1\"}")"
   c=0
-  grep -qF "도는 일꾼" <<<"$O" && c=$((c + 1)); grep -qF "허가를 기다리는 일" <<<"$O" && c=$((c + 1)); grep -qF "마지막 닫힌 단계" <<<"$O" && grep -qF "3단계" <<<"$O" && c=$((c + 1))
-  eq "T12 $src 뒤 — 도는 일꾼 · 기다리는 허가 · 마지막 닫힌 단계" 3 "$c"
+  grep -qF "도는 에이전트" <<<"$O" && c=$((c + 1)); grep -qF "허가를 기다리는 일" <<<"$O" && c=$((c + 1)); grep -qF "마지막 닫힌 단계" <<<"$O" && grep -qF "3단계" <<<"$O" && c=$((c + 1))
+  eq "T12 $src 뒤 — 도는 에이전트 · 기다리는 허가 · 마지막 닫힌 단계" 3 "$c"
 done
 printf '%s\n' '{"type":"derived-from","sessions":[{"id":"s1"}]}' '{"type":"user"}' > "$WORK/tr-s2.jsonl"
 O="$(start "$R" "{\"source\":\"clear\",\"session_id\":\"s2\",\"transcript_path\":\"$WORK/tr-s2.jsonl\"}")"
-has "T12 비운 뒤 새 세션 번호 — 앞 세션의 일꾼을 넘겨받는다" "도는 일꾼" "$O"
+has "T12 비운 뒤 새 세션 번호 — 앞 세션의 에이전트를 넘겨받는다" "도는 에이전트" "$O"
 eq "T12 넘겨받은 줄이 장부에 한 줄" 1 "$(ledger "$R" | grep -c "^adopt${T}")"
 R2="$(new_repo t12empty)"
 O="$(start "$R2" '{"source":"compact","session_id":"s1"}')"
 eq "T12 장부가 비었으면 0줄" 0 "$(grep -c "SCV 지휘" <<<"$O")"
-has "T12 순수함수 — 다시 싣는 글" "도는 일꾼" "$(scv_lead_recap "$S1" "" 2>/dev/null)"
+has "T12 순수함수 — 다시 싣는 글" "도는 에이전트" "$(scv_lead_recap "$S1" "" 2>/dev/null)"
 eq "T12 순수함수 — 빈 상태는 빈 글" "" "$(scv_lead_recap "" "" 2>/dev/null)"
 
 # ---------- T13. 세션으로 맡길 때 먼저 알린다 ----------
@@ -386,8 +386,8 @@ rm -rf "$Rb"; Rb="$(new_repo same)"; BASE_NOKEY="$(SCV_HOST_PROFILE="$WORK/nokey
 rm -rf "$Rb"; Rb="$(new_repo same)"; printf '%s\n' "$ROWL" > "$Rb/scv/journal/.lead-ledger"; ON="$(hook "$Rb" s1 "안녕")"
 [[ -n "$BASE_OFF" && "$OFF" == "$BASE_OFF" ]] && ok "T14 끄면 매 턴 글이 글자까지 같다" || bad "T14 끈 경우의 매 턴 글이 다르다"
 [[ -n "$BASE_NOKEY" && "$NOKEY" == "$BASE_NOKEY" ]] && ok "T14 호스트 열쇠가 없으면 매 턴 글이 글자까지 같다" || bad "T14 열쇠 없는 경우의 매 턴 글이 다르다"
-[[ "$ON" != "$BASE" ]] && grep -qF "[SCV 지휘]" <<<"$ON" && ok "T14 켜져 있고 일꾼이 돌면 매 턴 글에 실린다" || bad "T14 켠 경우에 지휘 글이 없다"
-hasnt "T14 일꾼이 없으면 켜져 있어도 실리지 않는다" "[SCV 지휘]" "$BASE"
+[[ "$ON" != "$BASE" ]] && grep -qF "[SCV 지휘]" <<<"$ON" && ok "T14 켜져 있고 에이전트가 돌면 매 턴 글에 실린다" || bad "T14 켠 경우에 지휘 글이 없다"
+hasnt "T14 에이전트가 없으면 켜져 있어도 실리지 않는다" "[SCV 지휘]" "$BASE"
 Rb="$(new_repo t14start)"; setting "$Rb" SCV_LEAD off; printf '%s\n' "$ROWL" > "$Rb/scv/journal/.lead-ledger"
 eq "T14 끄면 다시 싣는 글도 없다" 0 "$(start "$Rb" '{"source":"compact","session_id":"s1"}' | grep -c "SCV 지휘")"
 eq "T14 끄면 셸 판정도 의견이 없다" "" "$(lead "$Rb" gate-cmd --session s1 --agent A --command 'git push')"
@@ -407,7 +407,7 @@ R="$(new_repo t15)"
   printf 'forward\t2003\ts9\tZ\tQ\t1-3\t-\t-\t다른 세션의 말\n'; } > "$R/scv/journal/.lead-ledger"
 eq "T15 장부 200줄" 200 "$(ledger "$R" | grep -c .)"
 O="$(lead "$R" turn --session s1)"
-has "T15 200줄 장부에서도 지금 도는 일꾼만 싣는다" "148-150단계" "$O"
+has "T15 200줄 장부에서도 지금 도는 에이전트만 싣는다" "148-150단계" "$O"
 # 판정은 작은 장부(4줄)와의 차이로 한다: 한 번의 값 자체는 검사 기계의 속도를 따라 흔들린다(붐비는 맥 CI 에서 같은 코드가
 # 두 배까지 느렸다). 장부가 길어져서 더 드는 시간만 보면 기계가 달라도 같은 코드가 같은 판정을 받는다. 한 번의 값은 적어 둔다.
 Rs="$(new_repo t15s)"
@@ -415,7 +415,7 @@ Rs="$(new_repo t15s)"
   printf 'forward\t1001\ts1\tA\tP\t1-3\t-\t-\t색을 파랑으로\n'
   printf 'launch\t1002\ts9\tZ\tQ\t1-3\t다른 세션\t-\t-\n'
   printf 'forward\t1003\ts9\tZ\tQ\t1-3\t-\t-\t다른 세션의 말\n'; } > "$Rs/scv/journal/.lead-ledger"
-has "T15 작은 장부도 도는 일꾼을 싣는다" "1-3단계" "$(lead "$Rs" turn --session s1)"
+has "T15 작은 장부도 도는 에이전트를 싣는다" "1-3단계" "$(lead "$Rs" turn --session s1)"
 cpu_ms() {  # <저장소> → 매 턴 글 한 번의 CPU 시간(ms, 20번 평균)
   local tm
   TIMEFORMAT='%U %S'
@@ -470,15 +470,15 @@ eq "T21 여섯 낱말이 갈래 이름이 된다" 6 "$c"
 eq "T21 모르는 낱말은 빈 글" "" "$(scv_lead_change_kind rename 2>/dev/null)"
 eq "T21 모르는 갈래는 보내지 않는다" "" "$(scv_lead_route rename own todo 2>/dev/null)"
 ST2="worker${T}A${T}P${T}1-3${T}범위${T}1${T}running"$'\n'"worker${T}B${T}Q${T}1-3${T}범위${T}2${T}running"
-eq "T21 그 단계를 맡은 일꾼을 고른다" "A${T}own" "$(scv_lead_related "$ST2" P 2 2>/dev/null)"
-eq "T21 맡은 일꾼이 없으면 같은 계획의 일꾼" "A${T}plan" "$(scv_lead_related "$ST2" P 5 2>/dev/null)"
-eq "T21 다른 계획의 일꾼은 고르지 않는다" "" "$(scv_lead_related "$ST2" R 2 2>/dev/null)"
+eq "T21 그 단계를 맡은 에이전트를 고른다" "A${T}own" "$(scv_lead_related "$ST2" P 2 2>/dev/null)"
+eq "T21 맡은 에이전트가 없으면 같은 계획의 에이전트" "A${T}plan" "$(scv_lead_related "$ST2" P 5 2>/dev/null)"
+eq "T21 다른 계획의 에이전트는 고르지 않는다" "" "$(scv_lead_related "$ST2" R 2 2>/dev/null)"
 eq "T21 끝 표시가 있는 단계는 끝남" done "$(scv_lead_step_state $'1\tdone\tA\n2\t\tB' "" P 1 2>/dev/null)"
 eq "T21 닫힌 묶음 안의 단계는 끝남" done "$(scv_lead_step_state $'1\t\tA\n2\t\tB' "closed${T}P${T}3" P 2 2>/dev/null)"
 eq "T21 표시가 없는 단계는 아직" todo "$(scv_lead_step_state $'1\t\tA\n2\t\tB' "" P 2 2>/dev/null)"
 eq "T21 계획에 없는 단계는 모름" "" "$(scv_lead_step_state $'1\t\tA' "" P 9 2>/dev/null)"
 
-# ---------- T22. 연관 일꾼 하나만 받고, 이 세션은 바로 돌아온다 ----------
+# ---------- T22. 연관 에이전트 하나만 받고, 이 세션은 바로 돌아온다 ----------
 R="$(new_repo t22)"
 mkdir -p "$R/scv/promote/20261215-demo-two"; printf '%s\n' "$PLAN_TEXT" > "$R/scv/promote/20261215-demo-two/PLAN.md"
 PD1=scv/promote/20261215-demo-lead; PD2=scv/promote/20261215-demo-two
@@ -486,21 +486,21 @@ lead "$R" row launch --session s1 --agent A --plan 20261215-demo-lead --steps 1-
 lead "$R" row launch --session s1 --agent B --plan 20261215-demo-two --steps 1-3 --scope "계획 둘의 1-3단계" >/dev/null
 codes=0
 O1="$(lead "$R" route "$PD1" --session s1 --kind change --step 2 --note "색을 파랑으로")"; codes=$((codes + $?))
-eq "T22 첫 말 뒤 — 다른 일꾼 B 는 아무 말도 받지 않았다" 0 "$(ledger "$R" | grep -c "^forward${T}[0-9]*${T}s1${T}B${T}")"
+eq "T22 첫 말 뒤 — 다른 에이전트 B 는 아무 말도 받지 않았다" 0 "$(ledger "$R" | grep -c "^forward${T}[0-9]*${T}s1${T}B${T}")"
 O2="$(lead "$R" route "$PD1" --session s1 --kind 추가 --step 2 --note "제목도 굵게")"; codes=$((codes + $?))
 O3="$(lead "$R" route "$PD2" --session s1 --kind delete --step 1 --files notes/c.txt --note "메모 c 를 지워")"; codes=$((codes + $?))
 eq "T22 넘기는 명령 세 번의 종료 코드 합" 0 "$codes"
-eq "T22 일꾼 A 의 전달 줄 2개" 2 "$(ledger "$R" | grep -c "^forward${T}[0-9]*${T}s1${T}A${T}")"
-eq "T22 일꾼 B 의 전달 줄 1개" 1 "$(ledger "$R" | grep -c "^forward${T}[0-9]*${T}s1${T}B${T}")"
-has "T22 변경은 맡은 일꾼 A 에게, 먼저" "ROUTE: first | agent: A" "$O1"
-has "T22 추가는 맡은 일꾼 A 에게, 하던 뒤" "ROUTE: after | agent: A" "$O2"
-has "T22 다른 계획의 삭제는 일꾼 B 에게, 먼저" "ROUTE: first | agent: B" "$O3"
+eq "T22 에이전트 A 의 전달 줄 2개" 2 "$(ledger "$R" | grep -c "^forward${T}[0-9]*${T}s1${T}A${T}")"
+eq "T22 에이전트 B 의 전달 줄 1개" 1 "$(ledger "$R" | grep -c "^forward${T}[0-9]*${T}s1${T}B${T}")"
+has "T22 변경은 맡은 에이전트 A 에게, 먼저" "ROUTE: first | agent: A" "$O1"
+has "T22 추가는 맡은 에이전트 A 에게, 하던 뒤" "ROUTE: after | agent: A" "$O2"
+has "T22 다른 계획의 삭제는 에이전트 B 에게, 먼저" "ROUTE: first | agent: B" "$O3"
 c=0
 for o in "$O1" "$O2" "$O3"; do grep -q '^SAY: ' <<<"$o" && grep -q '^NEXT: ' <<<"$o" && c=$((c + 1)); done
 eq "T22 세 번 모두 전달할 글과 다음 할 일이 나온다" 3 "$c"
 has "T22 전달 줄에 갈래가 적힌다" "${T}change${T}-${T}색을 파랑으로" "$(ledger "$R")"
-eq "T22 지울 허가 줄은 일꾼 B 에게 1개" 1 "$(ledger "$R" | grep -c "^grant${T}[0-9]*${T}s1${T}B${T}.*${T}notes/c.txt${T}")"
-eq "T22 넘긴 뒤에도 도는 일꾼 2" 2 "$(lead "$R" state --session s1 | grep -c "^worker${T}.*${T}running$")"
+eq "T22 지울 허가 줄은 에이전트 B 에게 1개" 1 "$(ledger "$R" | grep -c "^grant${T}[0-9]*${T}s1${T}B${T}.*${T}notes/c.txt${T}")"
+eq "T22 넘긴 뒤에도 도는 에이전트 2" 2 "$(lead "$R" state --session s1 | grep -c "^worker${T}.*${T}running$")"
 O="$(lead "$R" route "$PD1" --session s1 --kind change --step 5 --note "다섯째 단계의 이름을 바꿔")"
 has "T22 아직 시작 전 단계는 계획 글만" "ROUTE: plan" "$O"
 hasnt "T22 계획 글만일 때는 전달할 글이 없다" "SAY:" "$O"
@@ -509,13 +509,13 @@ R2="$(new_repo t22b)"
 mkdir -p "$R2/scv/promote/20261215-demo-two"; printf '%s\n' "$PLAN_TEXT" > "$R2/scv/promote/20261215-demo-two/PLAN.md"
 lead "$R2" row launch --session s1 --agent A --plan 20261215-demo-lead --steps 1-3 --scope "계획 하나의 1-3단계" >/dev/null
 O="$(lead "$R2" route "$PD2" --session s1 --kind change --note "끝난 기능의 색을 바꿔")"
-has "T22 그 계획에 도는 일꾼이 없으면 새 일꾼" "ROUTE: launch" "$O"
-eq "T22 새 일꾼일 때는 일꾼 A 에게 보내지 않는다" 0 "$(ledger "$R2" | grep -c "^forward${T}")"
+has "T22 그 계획에 도는 에이전트가 없으면 새 에이전트" "ROUTE: launch" "$O"
+eq "T22 새 에이전트일 때는 에이전트 A 에게 보내지 않는다" 0 "$(ledger "$R2" | grep -c "^forward${T}")"
 O="$(lead "$R2" route "$PD1" --session s1 --kind rename --step 2 --note "x")"; rc=$?
 eq "T22 모르는 갈래는 종료 코드 3" 3 "$rc"
 has "T22 모르는 갈래는 까닭을 말한다" "넘기지 않음" "$O"
 
-# ---------- T23. 연관 일꾼에게 전달할 글 ----------
+# ---------- T23. 연관 에이전트에게 전달할 글 ----------
 W="색을 파랑으로"
 FA="$(scv_lead_forward_text add "$W" "" 2 2>/dev/null)"
 FC="$(scv_lead_forward_text change "$W" "" 2 2>/dev/null)"
@@ -544,7 +544,7 @@ grants() { lead "$R" state --session s1 | grep -c "^grant${T}"; }
 eq "T24 선택 창의 답 기록은 없다" 0 "$(find "$R/scv/journal" -name '.help-answered' 2>/dev/null | grep -c .)"
 eq "T24 무늬 · 윗 폴더 경로는 지울 허가가 되지 않는다(허가 1개)" 1 "$(grants)"
 tp=0; tr=0
-O="$(gc B 'rm notes/c.txt')"; [[ -n "$O" ]] && grep -qF "멈추고 보고하라" <<<"$O" && tr=$((tr + 1)) || echo "      (아) 다른 일꾼 B 의 지우기 → [$O]"
+O="$(gc B 'rm notes/c.txt')"; [[ -n "$O" ]] && grep -qF "멈추고 보고하라" <<<"$O" && tr=$((tr + 1)) || echo "      (아) 다른 에이전트 B 의 지우기 → [$O]"
 O="$(gc A 'rm notes/c.txt')"; [[ -z "$O" ]] && tp=$((tp + 1)) || echo "      (가) 허가받은 파일 → [$O]"
 eq "T24 (가) 뒤 — 허가를 썼다는 줄 1개" 1 "$(ledger "$R" | grep -c "^use${T}[0-9]*${T}s1${T}A${T}.*${T}grant${T}-${T}notes/c.txt$")"
 eq "T24 (가) 뒤 — 남은 지울 허가 0개" 0 "$(grants)"
@@ -559,7 +559,7 @@ eq "T24 통과 1" 1 "$tp"
 eq "T24 거절 7" 7 "$tr"
 eq "T24 거절된 명령은 허가를 쓰지 않는다(남은 허가 1개)" 1 "$(grants)"
 O="$(gc A 'bash /x/scripts/lead.sh route scv/promote/20261215-demo-lead --session s1 --kind delete --files notes/a.txt --note x')"
-has "T24 일꾼은 넘기는 명령을 스스로 실행하지 못한다" "지휘 세션만 실행한다" "$O"
+has "T24 에이전트는 넘기는 명령을 스스로 실행하지 못한다" "지휘 세션만 실행한다" "$O"
 O="$(lead "$R" row grant --session s1 --agent A --scope notes/a.txt)"; rc=$?
 eq "T24 줄 하나로는 지울 허가를 적지 못한다(종료 코드 3)" 3 "$rc"
 eq "T24 그 뒤에도 남은 허가 1개" 1 "$(grants)"
@@ -580,18 +580,18 @@ eq "T24 허가 경로 — 프로젝트 안의 절대 경로는 줄인다" "notes
 eq "T24 허가 경로 — 프로젝트 전체는 허가가 되지 않는다" "" "$(scv_lead_grant_path ./ /r 2>/dev/null)"
 eq "T24 허가 경로 — 프로젝트 밖은 허가가 되지 않는다" "" "$(scv_lead_grant_path /etc/hosts /r 2>/dev/null)"
 
-# ---------- T25. 매 턴 글과 일꾼의 글에 새 규칙이 실린다 ----------
+# ---------- T25. 매 턴 글과 에이전트의 글에 새 규칙이 실린다 ----------
 TX="$(scv_lead_turn_text "$S1" "/x/lead.sh" s1 2>/dev/null)"
 c=0
 grep -qF '"/x/lead.sh" route ' <<<"$TX" && c=$((c + 1)) || echo "      (1) 매 턴 글 — 넘기는 명령"
 grep -qF "추가 · 변경 · 삭제" <<<"$TX" && c=$((c + 1)) || echo "      (2) 매 턴 글 — 세 갈래의 이름"
-grep -qF "연관 일꾼 하나" <<<"$TX" && c=$((c + 1)) || echo "      (3) 매 턴 글 — 연관 일꾼 하나"
-grep -qF "[SCV 지휘 · 추가] 로 시작하는 말을 받으면: 하던 단계를 마친 뒤" <<<"$BA" && c=$((c + 1)) || echo "      (4) 일꾼의 글 — 추가는 하던 뒤"
-grep -qF "[SCV 지휘 · 변경] · [SCV 지휘 · 삭제] 로 시작하는 말을 받으면: 하던 일을 내려놓고" <<<"$BA" && c=$((c + 1)) || echo "      (5) 일꾼의 글 — 변경 · 삭제는 먼저"
-grep -qF "그 파일만 rm 으로" <<<"$BA" && c=$((c + 1)) || echo "      (6) 일꾼의 글 — 적힌 파일만"
+grep -qF "연관 에이전트 하나" <<<"$TX" && c=$((c + 1)) || echo "      (3) 매 턴 글 — 연관 에이전트 하나"
+grep -qF "[SCV 지휘 · 추가] 로 시작하는 말을 받으면: 하던 단계를 마친 뒤" <<<"$BA" && c=$((c + 1)) || echo "      (4) 에이전트의 글 — 추가는 하던 뒤"
+grep -qF "[SCV 지휘 · 변경] · [SCV 지휘 · 삭제] 로 시작하는 말을 받으면: 하던 일을 내려놓고" <<<"$BA" && c=$((c + 1)) || echo "      (5) 에이전트의 글 — 변경 · 삭제는 먼저"
+grep -qF "그 파일만 rm 으로" <<<"$BA" && c=$((c + 1)) || echo "      (6) 에이전트의 글 — 적힌 파일만"
 eq "T25 여섯 낱말이 모두 있다" 6 "$c"
 eq "T25 매 턴 글의 갈래는 3줄" 3 "$(grep -c '^- ' <<<"$TX")"
-eq "T25 일꾼의 글은 두 묻기 모드에 모두 새 규칙이 있다" 2 "$(printf '%s\n%s\n' "$BA" "$BE" | grep -c "SCV 지휘 · 추가")"
+eq "T25 에이전트의 글은 두 묻기 모드에 모두 새 규칙이 있다" 2 "$(printf '%s\n%s\n' "$BA" "$BE" | grep -c "SCV 지휘 · 추가")"
 
 # ---------- T28. 넘긴 일의 끝 줄 — 열린 전달이 있을 때 한 번만 ----------
 FR="forward${T}1${T}s1${T}A${T}P${T}1-3${T}delete${T}-${T}지워"
@@ -599,7 +599,7 @@ eq "T28 열린 삭제 전달 → delete" delete "$(scv_lead_forward_done "$FR" A
 eq "T28 끝 줄이 있으면 열린 것이 없다" "" "$(scv_lead_forward_done "$FR"$'\n'"finish${T}2${T}s1${T}A${T}P${T}1-3${T}delete${T}-${T}-" A delete 2>/dev/null)"
 eq "T28 갈래를 주지 않으면 가장 먼저 넘긴 것" add "$(scv_lead_forward_done "forward${T}1${T}s1${T}A${T}P${T}1-3${T}add${T}-${T}x"$'\n'"forward${T}2${T}s1${T}A${T}P${T}1-3${T}change${T}-${T}y" A "" 2>/dev/null)"
 eq "T28 갈래가 다르면 열린 것이 없다" "" "$(scv_lead_forward_done "$FR" A add 2>/dev/null)"
-eq "T28 다른 일꾼의 전달은 세지 않는다" "" "$(scv_lead_forward_done "$FR" B delete 2>/dev/null)"
+eq "T28 다른 에이전트의 전달은 세지 않는다" "" "$(scv_lead_forward_done "$FR" B delete 2>/dev/null)"
 eq "T28 같은 갈래 둘 가운데 하나만 끝나면 하나가 남는다" change "$(scv_lead_forward_done "forward${T}1${T}s1${T}A${T}P${T}1-3${T}change${T}-${T}x"$'\n'"forward${T}2${T}s1${T}A${T}P${T}1-3${T}change${T}-${T}y"$'\n'"finish${T}3${T}s1${T}A${T}P${T}1-3${T}change${T}-${T}-" A change 2>/dev/null)"
 eq "T28 끝 줄의 종류 이름" finish "$(scv_lead_kind "넘긴 일 끝" 2>/dev/null)"
 R="$(new_repo t28)"
@@ -613,11 +613,11 @@ has "T28 넘긴 일이 없으면 까닭을 말한다" "끝 줄을 적지 않음"
 eq "T28 넘긴 일이 없으면 끝 줄 0개" 0 "$(fins)"
 SAYD="$(lead "$R" route "$PD1" --session s1 --kind delete --step 2 --files notes/c.txt --note "메모 c 를 지워" | sed -n 's/^SAY: //p')"
 O="$(lead "$R" forward-done --session s1 --agent B --kind delete)"; rc=$?
-eq "T28 다른 일꾼 B 는 끝 줄을 적지 못한다(종료 코드 3)" 3 "$rc"
+eq "T28 다른 에이전트 B 는 끝 줄을 적지 못한다(종료 코드 3)" 3 "$rc"
 O="$(lead "$R" forward-done --session s1 --agent A --kind delete)"; rc=$?
 eq "T28 열린 삭제 전달 → 종료 코드 0" 0 "$rc"
 has "T28 적었다는 줄" "DONE: delete | agent: A" "$O"
-eq "T28 끝 줄 1개 — 일꾼 · 계획 · 묶음 · 갈래가 적힌다" 1 "$(ledger "$R" | grep -c "^finish${T}[0-9]*${T}s1${T}A${T}20261215-demo-lead${T}1-3${T}delete${T}-${T}-$")"
+eq "T28 끝 줄 1개 — 에이전트 · 계획 · 묶음 · 갈래가 적힌다" 1 "$(ledger "$R" | grep -c "^finish${T}[0-9]*${T}s1${T}A${T}20261215-demo-lead${T}1-3${T}delete${T}-${T}-$")"
 O="$(lead "$R" forward-done --session s1 --agent A --kind delete)"; rc=$?
 eq "T28 같은 일을 한 번 더 → 종료 코드 3" 3 "$rc"
 eq "T28 한 번 더 해도 끝 줄은 1개" 1 "$(fins)"
@@ -629,21 +629,21 @@ eq "T28 모르는 갈래는 종료 코드 3" 3 "$rc"
 eq "T28 거절된 뒤에도 끝 줄은 1개" 1 "$(fins)"
 O="$(cd "$R" && SCV_HOST_PROFILE="$WORK/nokey.env" bash "$LEAD" forward-done --session s1 --agent A 2>/dev/null)"; rc=$?
 eq "T28 갈래 없이 · 호스트 글에 열쇠가 없는 셸에서도 열린 추가를 끝낸다" "0 2" "$rc $(fins)"
-eq "T28 끝 줄 뒤에도 일꾼 둘은 도는 중이다" 2 "$(lead "$R" state --session s1 | grep -c "^worker${T}.*${T}running$")"
+eq "T28 끝 줄 뒤에도 에이전트 둘은 도는 중이다" 2 "$(lead "$R" state --session s1 | grep -c "^worker${T}.*${T}running$")"
 
-# ---------- T29. 넘기는 글의 끝 명령 · 일꾼 글의 규칙 · 끝 명령은 막히지 않는다 ----------
+# ---------- T29. 넘기는 글의 끝 명령 · 에이전트 글의 규칙 · 끝 명령은 막히지 않는다 ----------
 has "T29 넘기는 글에 끝 명령이 있다" "forward-done --session s1 --agent A --kind delete" "$SAYD"
 has "T29 끝 명령은 기록 폴더를 절대 경로로 싣는다" "/t28/scv/journal\" bash \"$LEAD\" forward-done" "$SAYD"
 eq "T29 끝 명령은 넘기는 글의 맨 끝에 한 번" 1 "$(grep -o "forward-done" <<<"$SAYD" | grep -c .)"
-hasnt "T29 경로 · 세션 · 일꾼을 주지 않으면 끝 명령을 붙이지 않는다" "forward-done" "$(scv_lead_forward_text add "$W" "" 2 2>/dev/null)"
-eq "T29 일꾼의 글은 두 묻기 모드에 모두 끝 명령 규칙이 있다" 2 "$(printf '%s\n%s\n' "$BA" "$BE" | grep -c "끝 명령을 그대로 한 번 실행한다")"
+hasnt "T29 경로 · 세션 · 에이전트를 주지 않으면 끝 명령을 붙이지 않는다" "forward-done" "$(scv_lead_forward_text add "$W" "" 2 2>/dev/null)"
+eq "T29 에이전트의 글은 두 묻기 모드에 모두 끝 명령 규칙이 있다" 2 "$(printf '%s\n%s\n' "$BA" "$BE" | grep -c "끝 명령을 그대로 한 번 실행한다")"
 R="$(new_repo t29)"
 mkdir -p "$R/notes" "$WORK/elsewhere"; printf 'c\n' > "$R/notes/c.txt"
 lead "$R" row launch --session s1 --agent A --plan 20261215-demo-lead --steps 1-3 --scope "계획 하나의 1-3단계" >/dev/null
 SAYD="$(lead "$R" route "$PD1" --session s1 --kind delete --step 2 --files notes/c.txt --note "메모 c 를 지워" | sed -n 's/^SAY: //p')"
 ENDCMD="${SAYD##*끝 명령을 한 번 실행한다: }"
 O="$(lead "$R" gate-cmd --session s1 --agent A --cwd "$R" --command "$ENDCMD")"
-eq "T29 끝 명령은 일꾼의 명령 판정에 막히지 않는다" "" "$O"
+eq "T29 끝 명령은 에이전트의 명령 판정에 막히지 않는다" "" "$O"
 O="$(gate_bash "$R" s1 "$ENDCMD" A)"
 ! denied "$O" && ok "T29 셸 판정 훅 — 끝 명령은 통과" || bad "T29 셸 판정 훅 — 끝 명령이 거절됨: [$O]"
 eq "T29 판정만으로는 끝 줄이 적히지 않는다" 0 "$(ledger "$R" | grep -c "^finish${T}")"

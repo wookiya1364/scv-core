@@ -1,20 +1,20 @@
 #!/usr/bin/env bash
-# lead.sh — 지휘 세션의 입구. 이 세션은 말을 받아 보내고, 계획의 단계는 뒤에서 도는 일꾼(하위 에이전트)이 한다.
+# lead.sh — 지휘 세션의 입구. 이 세션은 말을 받아 보내고, 계획의 단계는 뒤에서 도는 하위 에이전트가 한다.
 #
 #   lead.sh header <계획 폴더>                         action:work 머리말의 LEAD: 한 줄(맡길 때만)
-#   lead.sh brief <계획 폴더> --bundle <4-6>            일꾼에게 줄 글(지킬 것 · 끝 조건 · 맡은 단계 · 일하는 규칙)
-#   lead.sh turn --session <S>                         일꾼이 도는 동안 매 턴에 실을 글
+#   lead.sh brief <계획 폴더> --bundle <4-6>            에이전트에게 줄 글(지킬 것 · 끝 조건 · 맡은 단계 · 일하는 규칙)
+#   lead.sh turn --session <S>                         에이전트가 도는 동안 매 턴에 실을 글
 #   lead.sh row <종류> --session <S> [--agent · --plan · --steps · --scope · --act · --note · --answer · --evidence]
 #                                                      지휘 장부에 한 줄을 덧붙인다(launch · forward · report · stop · shown · permit · refuse · close)
 #   lead.sh report-check --session <S> --agent <A> <증거 파일…>   끝 보고의 증거를 판정한다 — ok 면 끝 보고 줄을 적는다
 #   lead.sh route <계획 폴더> --session <S> --kind <add|change|delete> [--step <번호>] [--files "<지울 파일들>"] --note "<받은 말>"
-#                                                      일하는 중에 온 추가 · 변경 · 삭제를 연관 일꾼 하나에게 넘긴다 — 전달 줄(삭제면 지울 허가도)을
-#                                                      적고 ROUTE: · SAY: · NEXT: 줄을 낸 뒤 바로 끝난다(일꾼을 기다리지 않는다)
+#                                                      일하는 중에 온 추가 · 변경 · 삭제를 연관 에이전트 하나에게 넘긴다 — 전달 줄(삭제면 지울 허가도)을
+#                                                      적고 ROUTE: · SAY: · NEXT: 줄을 낸 뒤 바로 끝난다(에이전트를 기다리지 않는다)
 #   lead.sh forward-done --session <S> --agent <A> [--kind <add|change|delete>]
-#                                                      일꾼이 넘겨받은 일을 마쳤다 — 그 일꾼의 열린 전달이 있으면 끝 줄(finish)을 한 번 적는다(없으면 종료 코드 3)
-#   lead.sh gate-cmd --session <S> --agent <A> [--transcript <T>] [--cwd <일꾼의 폴더>] --command <명령>
-#                                                      일꾼의 되돌릴 수 없는 명령 — 허가가 없으면 막는 까닭을 낸다(지우기는 받은 지울 허가로도 지나간다)
-#   lead.sh scope --session <S> --agent <A>            도는 일꾼의 범위(쓰기 판정이 읽는다)
+#                                                      에이전트가 넘겨받은 일을 마쳤다 — 그 에이전트의 열린 전달이 있으면 끝 줄(finish)을 한 번 적는다(없으면 종료 코드 3)
+#   lead.sh gate-cmd --session <S> --agent <A> [--transcript <T>] [--cwd <에이전트의 폴더>] --command <명령>
+#                                                      에이전트의 되돌릴 수 없는 명령 — 허가가 없으면 막는 까닭을 낸다(지우기는 받은 지울 허가로도 지나간다)
+#   lead.sh scope --session <S> --agent <A>            도는 에이전트의 범위(쓰기 판정이 읽는다)
 #   lead.sh recap --session <S> [--transcript <T>]     비운 뒤 · 줄인 뒤에 다시 실을 지휘 상태
 #   lead.sh state --session <S>                        장부에서 읽어 낸 지금 상태
 #   lead.sh ask-route <first|end|bundle|question|irreversible> [0|1]   지금 묻는가(ask · show · pick · defer)
@@ -187,7 +187,7 @@ case "$CMD" in
       exit 3
     fi
     state="$(scv_lead_ledger_state "$(lead_my_rows)")"
-    # 계획과 묶음을 주지 않았으면 그 일꾼이 맡은 것을 쓴다.
+    # 계획과 묶음을 주지 않았으면 그 에이전트가 맡은 것을 쓴다.
     if [[ "$kind" != "launch" && -n "$AGENT" ]]; then
       [[ -n "$PLAN" ]] || PLAN="$(scv_lead_agent_field "$state" "$AGENT" plan)"
       [[ -n "$STEPS" ]] || STEPS="$(scv_lead_agent_field "$state" "$AGENT" steps)"
@@ -196,17 +196,17 @@ case "$CMD" in
     case "$kind" in stop|permit|refuse|use) what="$ACT" ;; esac
     case "$kind" in
       permit)
-        # 허가는 사람의 답으로만 적힌다: 그 일꾼이 그 일로 멈춰 있고, 멈춘 뒤에 온 선택 창의 답이 있어야 한다.
+        # 허가는 사람의 답으로만 적힌다: 그 에이전트가 그 일로 멈춰 있고, 멈춘 뒤에 온 선택 창의 답이 있어야 한다.
         [[ -n "$AGENT" && -n "$ACT" && -n "$ANSWER" ]] || exit 0
-        # 적지 못했으면 까닭을 한 줄로 말하고 3으로 끝난다 — 조용히 끝나면 허가가 적힌 줄 알고 일꾼에게 전달하게 된다.
+        # 적지 못했으면 까닭을 한 줄로 말하고 3으로 끝난다 — 조용히 끝나면 허가가 적힌 줄 알고 에이전트에게 전달하게 된다.
         if [[ -z "$(scv_lead_wait_of "$state" "$AGENT" "$ACT")" ]]; then
-          printf '%s\n' "허가를 적지 않음 — 이 일꾼은 그 일($ACT)로 멈춰 있지 않다. 먼저 멈춤 줄(row stop)이 있어야 한다."
+          printf '%s\n' "허가를 적지 않음 — 이 에이전트는 그 일($ACT)로 멈춰 있지 않다. 먼저 멈춤 줄(row stop)이 있어야 한다."
           exit 3
         fi
         stopped="$(scv_lead_stop_time "$(lead_my_rows)" "$AGENT" "$ACT")"
         answered="$(lead_answer_time)"
         if ! [[ "$stopped" =~ ^[0-9]+$ && "$answered" =~ ^[0-9]+$ && "$answered" -ge "$stopped" ]]; then
-          printf '%s\n' "허가를 적지 않음 — 일꾼이 멈춘 뒤에 온 선택 창의 답이 없다. 사람에게 선택 창으로 묻고, 답이 온 뒤에 다시 실행한다."
+          printf '%s\n' "허가를 적지 않음 — 에이전트가 멈춘 뒤에 온 선택 창의 답이 없다. 사람에게 선택 창으로 묻고, 답이 온 뒤에 다시 실행한다."
           exit 3
         fi
         lead_append "$(scv_lead_ledger_row permit "$(lead_now)" "$SESSION" "$AGENT" "$PLAN" "$STEPS" "$ACT" "" "$ANSWER")"
@@ -257,21 +257,21 @@ case "$CMD" in
         jabs="$JOURNAL"; [[ "$jabs" == /* ]] || jabs="$(pwd -P)/$JOURNAL"
         printf 'SAY: %s\n' "$(scv_lead_forward_text "$kind" "$NOTE" "$granted" "$STEP" "$SCRIPT_DIR/lead.sh" "$jabs" "$SESSION" "$agent")"
         [[ -z "$skipped" ]] || printf 'SKIPPED: %s\n' "지울 허가로 적지 않은 경로: $skipped — 별표 같은 무늬 · 변수 · 프로젝트 밖 경로는 허가가 되지 않는다."
-        printf 'NEXT: %s\n' "SAY 글을 일꾼 $agent 에게만 그대로 전달하고 바로 돌아온다 — 다른 일꾼에게는 보내지 않고, 끝나기를 기다리지 않는다."
+        printf 'NEXT: %s\n' "SAY 글을 에이전트 $agent 에게만 그대로 전달하고 바로 돌아온다 — 다른 에이전트에게는 보내지 않고, 끝나기를 기다리지 않는다."
         ;;
       plan)
         printf 'ROUTE: plan | agent: - | plan: %s | steps: %s\n' "$slug" "${STEP:--}"
-        printf 'NEXT: %s\n' "아직 시작 전인 단계다 — 일꾼에게 보내지 않고 계획 글만 고친다. 그 단계를 맡을 일꾼이 고친 계획을 읽는다."
+        printf 'NEXT: %s\n' "아직 시작 전인 단계다 — 에이전트에게 보내지 않고 계획 글만 고친다. 그 단계를 맡을 에이전트가 고친 계획을 읽는다."
         ;;
       launch)
         printf 'ROUTE: launch | agent: - | plan: %s | steps: %s\n' "$slug" "${STEP:--}"
-        printf 'NEXT: %s\n' "이 계획에 도는 일꾼이 없다 — 새 일꾼을 뒤에서 띄우고 row launch 로 적은 뒤, 같은 route 명령을 한 번 더 실행해 나온 SAY 글을 전달한다. 끝나기를 기다리지 않는다."
+        printf 'NEXT: %s\n' "이 계획에 도는 에이전트가 없다 — 새 에이전트를 뒤에서 띄우고 row launch 로 적은 뒤, 같은 route 명령을 한 번 더 실행해 나온 SAY 글을 전달한다. 끝나기를 기다리지 않는다."
         ;;
     esac
     ;;
   forward-done)
     # 끝 줄은 열린 전달이 있을 때만 적힌다. 전달은 지휘 방식이 켜져 있을 때만 생기므로 스위치를 다시 읽지 않는다 —
-    # 일꾼의 셸에는 호스트 프로필이 없을 수 있고, 그때 조용히 끝나면 창의 그 줄이 끝나지 않는다. 끝 줄은 허가가 아니다(표시만 한다).
+    # 에이전트의 셸에는 호스트 프로필이 없을 수 있고, 그때 조용히 끝나면 창의 그 줄이 끝나지 않는다. 끝 줄은 허가가 아니다(표시만 한다).
     [[ -n "$SESSION" && -n "$AGENT" ]] || exit 0
     want=""
     if [[ -n "$KIND" ]]; then
@@ -284,7 +284,7 @@ case "$CMD" in
     rows="$(lead_my_rows)"
     kind="$(scv_lead_forward_done "$rows" "$AGENT" "$want")"
     if [[ -z "$kind" ]]; then
-      printf '%s\n' "끝 줄을 적지 않음 — 일꾼 $AGENT 에게 넘긴 일 가운데 아직 열린 것이 없다(이미 적혔거나 갈래가 다르다)."
+      printf '%s\n' "끝 줄을 적지 않음 — 에이전트 $AGENT 에게 넘긴 일 가운데 아직 열린 것이 없다(이미 적혔거나 갈래가 다르다)."
       exit 3
     fi
     state="$(scv_lead_ledger_state "$rows")"
@@ -317,16 +317,16 @@ case "$CMD" in
   gate-cmd)
     lead_on || exit 0
     [[ -n "$AGENT" && -n "$SESSION" && -n "$COMMAND" ]] || exit 0
-    # 지울 허가는 지휘 세션만 적는다 — 일꾼이 넘기는 명령을 스스로 실행해 자기 허가를 만들지 못한다.
+    # 지울 허가는 지휘 세션만 적는다 — 에이전트가 넘기는 명령을 스스로 실행해 자기 허가를 만들지 못한다.
     if [[ -n "$(scv_lead_writes_grant "$COMMAND")" ]]; then
-      printf '%s\n' "SCV 지휘: 넘기는 명령(route)은 지휘 세션만 실행한다 — 일꾼은 지울 허가를 스스로 적지 못한다. 이 명령은 하지 말고, 필요하면 멈추고 보고하라."
+      printf '%s\n' "SCV 지휘: 넘기는 명령(route)은 지휘 세션만 실행한다 — 에이전트는 지울 허가를 스스로 적지 못한다. 이 명령은 하지 말고, 필요하면 멈추고 보고하라."
       exit 0
     fi
     act="$(scv_lead_irreversible_kind "$COMMAND")"
     [[ -n "$act" ]] || exit 0
     rows="$(lead_my_rows)"
     if [[ -z "$rows" && -n "$TRANSCRIPT" ]]; then
-      # 비운 뒤의 새 세션 번호로 온 일꾼의 호출 — 대화 기록의 머리에서 앞 세션을 찾아 그 줄을 본다.
+      # 비운 뒤의 새 세션 번호로 온 에이전트의 호출 — 대화 기록의 머리에서 앞 세션을 찾아 그 줄을 본다.
       all="$(lead_rows)"
       rows="$(scv_lead_ledger_rows "$all" "$(lead_prev_sessions "$TRANSCRIPT" | tr '\n' ' ')" "")"
     fi

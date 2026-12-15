@@ -3,7 +3,7 @@
 > 생성물 — 원본은 각 함수 위 주석(역할 · 종류 · 예). 6개.
 
 ### scv_lead_agent_field
-- 역할: 장부 상태에서 한 일꾼의 것 하나를 꺼낸다 — 무엇(scope · start · plan · steps)을 주면 도는 그 일꾼의 범위 · 띄운 시각 · 계획 · 단계 묶음. 도는 일꾼이 아니면 빈 글
+- 역할: 장부 상태에서 한 에이전트의 것 하나를 꺼낸다 — 무엇(scope · start · plan · steps)을 주면 도는 그 에이전트의 범위 · 띄운 시각 · 계획 · 단계 묶음. 도는 에이전트가 아니면 빈 글
 - 위치: scripts/lib/lead.sh · @pure · sh
 - 예: `$'worker\tA\tP\t4-6\tsrc 를 고친다\t100\trunning' A scope → "src 를 고친다"`
 - 예: `$'worker\tA\tP\t4-6\tsrc 를 고친다\t100\trunning' A start → "100"`
@@ -11,7 +11,7 @@
 - 예: `"" A scope → ""`
 
 ### scv_lead_ledger_state
-- 역할: 지휘 장부의 줄들에서 지금 상태를 읽어 낸다 — 도는 일꾼(worker) · 답을 기다리는 일(wait) · 아직 쓰지 않은 허가(permit) · 계획마다 마지막으로 닫힌 단계(closed) · 아직 쓰지 않은 지울 허가(grant)
+- 역할: 지휘 장부의 줄들에서 지금 상태를 읽어 낸다 — 도는 에이전트(worker) · 답을 기다리는 일(wait) · 아직 쓰지 않은 허가(permit) · 계획마다 마지막으로 닫힌 단계(closed) · 아직 쓰지 않은 지울 허가(grant)
 - 위치: scripts/lib/lead.sh · @pure · sh
 - 예: `$'launch\t1\ts1\tA\tP\t1-3\t범위\t-\t-\ngrant\t2\ts1\tA\tP\t1-3\tnotes/c.txt\t-\t지워' → $'worker\tA\tP\t1-3\t범위\t1\trunning\ngrant\tA\tnotes/c.txt'`
 - 예: `$'launch\t1\ts1\tA\tP\t1-3\t범위\t-\t-\ngrant\t2\ts1\tA\tP\t1-3\tnotes/c.txt\t-\t지워\nuse\t3\ts1\tA\t-\t-\tgrant\t-\tnotes/c.txt' → $'worker\tA\tP\t1-3\t범위\t1\trunning'`
@@ -36,14 +36,14 @@
 - 예: `"" "" → ""`
 
 ### scv_lead_stop_time
-- 역할: 지휘 장부의 줄들에서 한 일꾼이 한 일로 마지막에 멈춘 시각(초)을 꺼낸다 — 그런 멈춤 보고가 없으면 빈 글(사람의 답이 멈춘 뒤에 왔는지 볼 때 쓴다)
+- 역할: 지휘 장부의 줄들에서 한 에이전트가 한 일로 마지막에 멈춘 시각(초)을 꺼낸다 — 그런 멈춤 보고가 없으면 빈 글(사람의 답이 멈춘 뒤에 왔는지 볼 때 쓴다)
 - 위치: scripts/lib/lead.sh · @pure · sh
 - 예: `$'stop\t120\ts1\tA\tP\t4-6\tpr\t-\t-\nstop\t150\ts1\tA\tP\t4-6\tpr\t-\t-' A pr → "150"`
 - 예: `$'stop\t120\ts1\tA\tP\t4-6\tpr\t-\t-' A push → ""`
 - 예: `"" A pr → ""`
 
 ### scv_lead_wait_of
-- 역할: 장부 상태에서 한 일꾼이 기다리는 일 하나의 계획과 단계 묶음을 "계획<탭>묶음"으로 꺼낸다 — 기다리는 일이 아니면 빈 글(허가를 적어도 되는지 볼 때 쓴다)
+- 역할: 장부 상태에서 한 에이전트가 기다리는 일 하나의 계획과 단계 묶음을 "계획<탭>묶음"으로 꺼낸다 — 기다리는 일이 아니면 빈 글(허가를 적어도 되는지 볼 때 쓴다)
 - 위치: scripts/lib/lead.sh · @pure · sh
 - 예: `$'wait\tA\tpr\tP\t4-6' A pr → $'P\t4-6'`
 - 예: `$'wait\tA\tpr\tP\t4-6' A push → ""`

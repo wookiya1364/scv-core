@@ -40,7 +40,7 @@
 - 예: `ends first-run → "recommend"`
 
 ### scv_lead_ask_route
-- 역할: 지휘 방식에서 지금 사람에게 물을지 정한다 — 매번 묻기면 늘 ask. 처음과 끝만이면 처음 · 끝은 ask, 묶음 끝은 show(보여 주기만), 일꾼의 물음은 pick(추천 보기로 계속), 되돌릴 수 없는 일은 미룰 수 있으면 defer(끝 물음에 싣는다) 없으면 ask
+- 역할: 지휘 방식에서 지금 사람에게 물을지 정한다 — 매번 묻기면 늘 ask. 처음과 끝만이면 처음 · 끝은 ask, 묶음 끝은 show(보여 주기만), 에이전트의 물음은 pick(추천 보기로 계속), 되돌릴 수 없는 일은 미룰 수 있으면 defer(끝 물음에 싣는다) 없으면 ask
 - 위치: scripts/lib/lead.sh · @pure · sh
 - 예: `all bundle 1 → "ask"`
 - 예: `ends bundle 1 → "show"`
