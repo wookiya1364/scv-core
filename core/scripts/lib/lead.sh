@@ -196,6 +196,27 @@ scv_lead_brief() {
 }
 
 # @pure
+# 역할: 에이전트를 띄운 글에서 맡긴 계획 이름과 단계 묶음을 찾아 낸다 — 계획 이름은 계획 목록 중 글에 있는 가장 긴 것, 단계는 "4~6단계" · "4-6단계" · "7단계" 모양(없으면 -), 계획이 없으면 아무것도 내지 않는다
+# 종류: 꺼내기/lead
+# 예: "계획 scv/promote/20261215-a-b 의 4~6단계를 끝까지" "20261215-a-b" → $'20261215-a-b\t4-6'
+# 예: "20261215-a-b 의 7단계" $'20261215-a\n20261215-a-b' → $'20261215-a-b\t7'
+# 예: "그림 경로를 찾아라" "20261215-a-b" → ""
+scv_lead_launch_guess() {
+  local text="${1:-}" slugs="${2:-}" s best="" steps="-"
+  [[ -n "$text" && -n "$slugs" ]] || return 0
+  while IFS= read -r s; do
+    [[ -n "$s" && "$text" == *"$s"* && ${#s} -gt ${#best} ]] && best="$s"
+  done <<< "$slugs"
+  [[ -n "$best" ]] || return 0
+  if [[ "$text" =~ ([0-9]+)[[:space:]]*[~-][[:space:]]*([0-9]+)[[:space:]]*단계 ]]; then
+    steps="${BASH_REMATCH[1]}-${BASH_REMATCH[2]}"
+  elif [[ "$text" =~ ([0-9]+)[[:space:]]*단계 ]]; then
+    steps="${BASH_REMATCH[1]}"
+  fi
+  printf '%s\t%s' "$best" "$steps"
+}
+
+# @pure
 # 역할: 지휘 장부의 줄 종류 이름을 장부에 쓰는 영문 이름으로 맞춘다 — 한글 이름도 받고, 모르는 이름이면 아무것도 내지 않는다
 # 종류: 변환/lead
 # 예: "띄움" → "launch"

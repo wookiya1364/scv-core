@@ -15,7 +15,7 @@
 | 꺼내기/dead | 글 · JSON · 표에서 값이나 필드를 뽑는다 | 1 | [extract-dead.md](extract-dead.md) |
 | 꺼내기/flow | 글 · JSON · 표에서 값이나 필드를 뽑는다 | 1 | [extract-flow.md](extract-flow.md) |
 | 꺼내기/gear | 글 · JSON · 표에서 값이나 필드를 뽑는다 | 14 | [extract-gear.md](extract-gear.md) |
-| 꺼내기/lead | 글 · JSON · 표에서 값이나 필드를 뽑는다 | 6 | [extract-lead.md](extract-lead.md) |
+| 꺼내기/lead | 글 · JSON · 표에서 값이나 필드를 뽑는다 | 7 | [extract-lead.md](extract-lead.md) |
 | 꺼내기/measure | 글 · JSON · 표에서 값이나 필드를 뽑는다 | 6 | [extract-measure.md](extract-measure.md) |
 | 꺼내기/register | 글 · JSON · 표에서 값이나 필드를 뽑는다 | 1 | [extract-register.md](extract-register.md) |
 | 꺼내기/words | 글 · JSON · 표에서 값이나 필드를 뽑는다 | 1 | [extract-words.md](extract-words.md) |
@@ -83,4 +83,4 @@
 | 변환 | 한 표기를 다른 표기로 바꾼다 — 경로 · 날짜 · 단위 · 인코딩 | 39 | [convert.md](convert.md) |
 | 지문 | 내용에서 짧은 식별값을 만든다 — 해시 · 키 · 이름 | 6 | [fingerprint.md](fingerprint.md) |
 
-전체 593개
+전체 594개

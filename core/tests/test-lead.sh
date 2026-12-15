@@ -652,6 +652,22 @@ eq "T29 넘기는 글의 끝 명령을 다른 폴더에서 그대로 실행 → 
 eq "T29 그 실행으로 이 저장소의 기록에 끝 줄 1개" 1 "$(ledger "$R" | grep -c "^finish${T}[0-9]*${T}s1${T}A${T}.*${T}delete${T}")"
 eq "T29 지울 허가는 끝 줄과 따로다(남은 허가 1개)" 1 "$(lead "$R" state --session s1 | grep -c "^grant${T}")"
 
+# T37 — 모델이 row launch 를 잊어도 에이전트를 띄운 훅이 띄움 줄을 적는다(SCV 창에 에이전트가 보이게)
+eq "T37 글에서 계획과 묶음을 찾는다" "20261215-a-b${T}4-6" "$(scv_lead_launch_guess "계획 scv/promote/20261215-a-b 의 4~6단계를 끝까지" "20261215-a-b")"
+eq "T37 가장 긴 계획 이름 · 단계 하나" "20261215-a-b${T}7" "$(scv_lead_launch_guess "20261215-a-b 의 7단계" $'20261215-a\n20261215-a-b')"
+eq "T37 계획이 없는 글이면 아무것도 내지 않는다" "" "$(scv_lead_launch_guess "그림 경로를 찾아라" "20261215-a-b")"
+AGENT_HOOK="$CORE/template/hooks/on-agent-launch.sh"
+agent_hook() { (cd "$1" && jq -cn --arg s "$2" --arg a "$3" --arg p "$4" --arg st "$5" \
+  '{session_id:$s,tool_name:"Agent",tool_input:{description:"배경 그림",prompt:$p},tool_response:{status:$st,agentId:$a}}' | bash "$AGENT_HOOK" 2>/dev/null); }
+rm -rf "$WORK/autolaunch"; R="$(new_repo autolaunch)"
+agent_hook "$R" s1 X "계획 20261215-demo-lead 의 2~3단계" async_launched
+agent_hook "$R" s1 X "계획 20261215-demo-lead 의 2~3단계" async_launched
+eq "T37 띄움 훅 → 띄움 줄 1개(두 번 불러도 한 번)" 1 "$(ledger "$R" | grep -c "^launch${T}[0-9]*${T}s1${T}X${T}20261215-demo-lead${T}2-3${T}배경 그림${T}")"
+agent_hook "$R" s1 Y "그림 경로를 찾아라" async_launched
+agent_hook "$R" s1 Z "20261215-demo-lead 4단계" completed
+eq "T37 계획 없는 에이전트 · 앞에서 끝난 에이전트는 적지 않는다" 0 "$(ledger "$R" | grep -cE "${T}(Y|Z)${T}")"
+eq "T37 적힌 에이전트가 상태에 도는 에이전트로 나온다" 1 "$(lead "$R" state --session s1 | grep -c "^worker${T}X${T}20261215-demo-lead${T}2-3${T}")"
+
 echo
 echo "PASS $pass · FAIL $failc"
 [[ "$failc" -eq 0 ]]

@@ -217,6 +217,22 @@ case "$CMD" in
         ;;
     esac
     ;;
+  auto-launch)
+    # 훅(on-agent-launch.sh)이 부른다: 뒤에서 도는 에이전트를 띄운 글(표준 입력)에서 계획과 단계를 찾아 띄움 줄을 적는다.
+    # 모델이 row launch 를 잊어도 SCV 창에 에이전트가 보이게 한다. 이미 적힌 에이전트면 다시 적지 않는다.
+    lead_on || exit 0
+    [[ -n "$SESSION" && -n "$AGENT" && -d scv/promote ]] || exit 0
+    prompt="$(head -c 65536 2>/dev/null || true)"
+    slugs=""
+    for d in scv/promote/*/; do
+      [[ -f "${d}PLAN.md" ]] || continue
+      d="${d%/}"; slugs="$slugs${d##*/}"$'\n'
+    done
+    guess="$(scv_lead_launch_guess "$prompt" "$slugs")"
+    [[ -n "$guess" ]] || exit 0
+    [[ -z "$(scv_lead_agent_field "$(scv_lead_ledger_state "$(lead_my_rows)")" "$AGENT" plan)" ]] || exit 0
+    lead_append "$(scv_lead_ledger_row launch "$(lead_now)" "$SESSION" "$AGENT" "${guess%%$'\t'*}" "${guess#*$'\t'}" "$SCOPE" "" "auto")"
+    ;;
   route)
     lead_on || exit 0
     [[ -n "$P1" && -f "$P1/PLAN.md" && -n "$SESSION" ]] || exit 0
