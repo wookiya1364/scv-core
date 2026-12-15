@@ -196,19 +196,24 @@ scv_lead_brief() {
 }
 
 # @pure
-# 역할: 에이전트를 띄운 글에서 맡긴 계획 이름과 단계 묶음을 찾아 낸다 — 계획 이름은 계획 목록 중 글에 있는 가장 긴 것, 단계는 "4~6단계" · "4-6단계" · "7단계" 모양(없으면 -), 계획이 없으면 아무것도 내지 않는다
+# 역할: 에이전트를 띄운 글에서 맡긴 계획 이름과 단계 묶음을 찾아 낸다 — 계획 이름은 계획 목록 중 글에 가장 먼저 나온 것(같은 자리면 긴 것: 맡긴 계획이 앞에 오고 참고 문서의 계획은 뒤에 온다), 단계는 "4~6단계" · "4-6단계" · "4 · 6단계" · "7단계" 모양(없으면 -), 계획이 없으면 아무것도 내지 않는다
 # 종류: 꺼내기/lead
 # 예: "계획 scv/promote/20261215-a-b 의 4~6단계를 끝까지" "20261215-a-b" → $'20261215-a-b\t4-6'
 # 예: "20261215-a-b 의 7단계" $'20261215-a\n20261215-a-b' → $'20261215-a-b\t7'
+# 예: "계획 20261215-c-d 의 4 · 6단계. 참고: 20261130-a-long-name/PROMPTS.md" $'20261130-a-long-name\n20261215-c-d' → $'20261215-c-d\t4,6'
 # 예: "그림 경로를 찾아라" "20261215-a-b" → ""
 scv_lead_launch_guess() {
-  local text="${1:-}" slugs="${2:-}" s best="" steps="-"
+  local text="${1:-}" slugs="${2:-}" s best="" at=-1 pre steps="-"
   [[ -n "$text" && -n "$slugs" ]] || return 0
   while IFS= read -r s; do
-    [[ -n "$s" && "$text" == *"$s"* && ${#s} -gt ${#best} ]] && best="$s"
+    [[ -n "$s" && "$text" == *"$s"* ]] || continue
+    pre="${text%%"$s"*}"
+    if (( at < 0 || ${#pre} < at || (${#pre} == at && ${#s} > ${#best}) )); then best="$s"; at=${#pre}; fi
   done <<< "$slugs"
   [[ -n "$best" ]] || return 0
-  if [[ "$text" =~ ([0-9]+)[[:space:]]*[~-][[:space:]]*([0-9]+)[[:space:]]*단계 ]]; then
+  if [[ "$text" =~ ([0-9]+([[:space:]]*[·,][[:space:]]*[0-9]+)+)[[:space:]]*단계 ]]; then
+    steps="${BASH_REMATCH[1]//[[:space:]]/}"; steps="${steps//·/,}"
+  elif [[ "$text" =~ ([0-9]+)[[:space:]]*[~-][[:space:]]*([0-9]+)[[:space:]]*단계 ]]; then
     steps="${BASH_REMATCH[1]}-${BASH_REMATCH[2]}"
   elif [[ "$text" =~ ([0-9]+)[[:space:]]*단계 ]]; then
     steps="${BASH_REMATCH[1]}"

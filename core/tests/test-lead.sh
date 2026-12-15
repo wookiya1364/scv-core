@@ -655,6 +655,7 @@ eq "T29 지울 허가는 끝 줄과 따로다(남은 허가 1개)" 1 "$(lead "$R
 # T37 — 모델이 row launch 를 잊어도 에이전트를 띄운 훅이 띄움 줄을 적는다(SCV 창에 에이전트가 보이게)
 eq "T37 글에서 계획과 묶음을 찾는다" "20261215-a-b${T}4-6" "$(scv_lead_launch_guess "계획 scv/promote/20261215-a-b 의 4~6단계를 끝까지" "20261215-a-b")"
 eq "T37 가장 긴 계획 이름 · 단계 하나" "20261215-a-b${T}7" "$(scv_lead_launch_guess "20261215-a-b 의 7단계" $'20261215-a\n20261215-a-b')"
+eq "T37 글에 먼저 나온 계획 · 4 · 6단계 꼴(뒤의 참고 계획이 더 길어도)" "20261215-c-d${T}4,6" "$(scv_lead_launch_guess $'너는 계획 scv/promote/20261215-c-d 의 4 · 6단계 그림을 받는다.\n참고: scv/promote/20261130-a-much-longer-name/PROMPTS.md' $'20261130-a-much-longer-name\n20261215-c-d')"
 eq "T37 계획이 없는 글이면 아무것도 내지 않는다" "" "$(scv_lead_launch_guess "그림 경로를 찾아라" "20261215-a-b")"
 AGENT_HOOK="$CORE/template/hooks/on-agent-launch.sh"
 agent_hook() { (cd "$1" && jq -cn --arg s "$2" --arg a "$3" --arg p "$4" --arg st "$5" \
