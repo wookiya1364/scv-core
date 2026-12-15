@@ -8,7 +8,7 @@
 # Contract: register for the event the host sends when a subagent stops (the wrapper names the event). stdin carries
 # ONE JSON object; session_id, agent_id and last_assistant_message are read.
 #
-# NON-BLOCKING GUARANTEE: exit 0 on every failure, nothing printed — the agent's stop is never held.
+# The agent's stop is never held: whatever goes wrong here, this hook prints nothing and leaves with code 0.
 set -u
 
 # >>> scv-project-root — keep these lines the same in every hook (tests/test-hooks-subfolder.sh checks it)

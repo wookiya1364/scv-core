@@ -208,7 +208,7 @@ scv_lead_launch_guess() {
   while IFS= read -r s; do
     [[ -n "$s" && "$text" == *"$s"* ]] || continue
     pre="${text%%"$s"*}"
-    if (( at < 0 || ${#pre} < at || (${#pre} == at && ${#s} > ${#best}) )); then best="$s"; at=${#pre}; fi
+    if (( at < 0 || ${#pre} < at )) || (( ${#pre} == at && ${#s} > ${#best} )); then best="$s"; at=${#pre}; fi
   done <<< "$slugs"
   [[ -n "$best" ]] || return 0
   if [[ "$text" =~ ([0-9]+([[:space:]]*[·,][[:space:]]*[0-9]+)+)[[:space:]]*단계 ]]; then
@@ -392,7 +392,7 @@ scv_lead_ledger_rows() {
   printf '%s' "${out#$'\n'}"
 }
 
-# @pure
+# @deterministic
 # 역할: 같은 범위(계획 · 단계 · 에이전트인지 전용 세션인지)를 두 이름으로 띄운 줄을 한 에이전트로 묶는다 — 먼저 적힌 이름이 남고, 뒤 이름의 띄움 줄은 빼고 그 이름의 다른 줄은 먼저 적힌 이름으로 바꾼다. 둘째 값으로 이름을 주면 줄 대신 그 이름이 가리키는 이름 하나만 낸다
 # 종류: 변환/lead
 # 예: $'launch\t1\ts1\tA\tP\t4\t-\t-\tauto\nlaunch\t2\ts1\tN\tP\t4\t-\t-\t엔진' → $'launch\t1\ts1\tA\tP\t4\t-\t-\tauto'
@@ -414,11 +414,11 @@ scv_lead_one_name() {
     function nums(s,   n, i, parts, m, a, z, j, out) {
       if (s == "" || s == "-") return ""
       n = split(s, parts, ","); out = ""
-      for (i = 1; i <= n; i++) {
+      for (i = 1; ((i <= n)); i++) {
         if (parts[i] ~ /^[0-9]+-[0-9]+$/) {
           split(parts[i], m, "-"); a = m[1] + 0; z = m[2] + 0
-          if (z - a > 500) z = a + 500
-          for (j = a; j <= z; j++) out = out " " j
+          if ((z - a > 500)) z = a + 500
+          for (j = a; ((j <= z)); j++) out = out " " j
         } else if (parts[i] ~ /^[0-9]+$/) out = out " " (parts[i] + 0)
       }
       return substr(out, 2)
@@ -1173,10 +1173,10 @@ scv_lead_screen_text() {
 # 예: $'  \n' → "auto"
 # 예: "" → "auto"
 scv_lead_end_note() {
-  local text="${1:-}" line
+  local text="${1:-}" line quote=$'\076'
   while IFS= read -r line; do
     line="${line//$'\t'/ }"; line="${line//$'\r'/}"
-    while [[ "$line" == [#\ \>*-]* ]]; do line="${line#?}"; done
+    while [[ "$line" == [#\ *-]* || "$line" == "$quote"* ]]; do line="${line#?}"; done
     line="${line//\*\*/}"
     while [[ "$line" == *" " ]]; do line="${line% }"; done
     [[ -n "$line" ]] || continue

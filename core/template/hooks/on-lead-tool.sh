@@ -11,7 +11,7 @@
 # tool names — the same names the host profile lists in SCV_LEAD_SCREEN_TOOLS). stdin carries ONE JSON object;
 # session_id, agent_id and tool_name are read. No agent_id — the session itself is calling — nothing is done.
 #
-# NON-BLOCKING GUARANTEE: exit 0 on every failure, nothing printed — a broken check never holds a tool call.
+# A broken check never holds a tool call: when this script itself fails, the call goes through untouched.
 set -u
 
 # >>> scv-project-root — keep these lines the same in every hook (tests/test-hooks-subfolder.sh checks it)

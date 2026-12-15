@@ -9,7 +9,7 @@
 # matches the agent tool's name). stdin carries ONE JSON object; session_id, agent_id (inside a subagent — ignored),
 # tool_input.prompt, tool_input.description and tool_response.agentId with status async_launched are read.
 #
-# NON-BLOCKING GUARANTEE: exit 0 on every failure, nothing printed.
+# Silent by design: an unreadable input or a ledger that cannot be written ends this hook quietly, with success.
 set -u
 
 # >>> scv-project-root — keep these lines the same in every hook (tests/test-hooks-subfolder.sh checks it)
