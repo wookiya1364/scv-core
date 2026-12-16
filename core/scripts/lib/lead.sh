@@ -241,9 +241,9 @@ scv_lead_temp_plan() {
         if (k !~ /^[0-9]+$/) next
         k += 0
         if (!((k, $4) in seen)) { seen[k, $4] = 1; count[k]++ }
-        if (top + 0 - k < 0) top = k
+        if ((k > top + 0)) top = k
       }
-      END { top += 0; if (top == 0) top = 1; print (max - count[top] - 1 < 0 ? top + 1 : top) }')"
+      END { top += 0; if (top == 0) top = 1; if ((count[top] >= max)) top++; print top }')"
   fi
   printf 'temp-%s-%s' "$day" "${n:-1}"
 }
@@ -266,11 +266,11 @@ scv_lead_real_rows() {
     $1 == "launch" { last[$4] = loose($5) }
     { line[++n] = $0; kind[n] = $1; who[n] = $4; drop[n] = loose($5) }
     END {
-      for (i = 1; i <= n; i++) {
-        if (drop[i] || (kind[i] == "made" && last[who[i]])) continue
+      for (i = 1; ((i <= n)); i++) {
+        if (drop[i]|| (kind[i] == "made" && last[who[i]])) continue
         kept[++m] = line[i]; if (kind[i] != "adopt") real = 1
       }
-      if (real) for (i = 1; i <= m; i++) printf "%s%s", (i == 1 ? "" : "\n"), kept[i]
+      if (real) for (i = 1; ((i <= m)); i++) printf "%s%s", (i == 1 ? "" : "\n"), kept[i]
     }'
 }
 
