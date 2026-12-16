@@ -34,7 +34,7 @@
 | 판정/flow | 입력을 보고 예/아니오나 판정 이름 하나를 낸다 | 5 | [judge-flow.md](judge-flow.md) |
 | 판정/gate | 훅이 막을지 · 넘길지 · 다시 물을지를 정한다 | 35 | [judge-gate.md](judge-gate.md) |
 | 판정/gear | 입력을 보고 예/아니오나 판정 이름 하나를 낸다 | 19 | [judge-gear.md](judge-gear.md) |
-| 판정/lead | 입력을 보고 예/아니오나 판정 이름 하나를 낸다 | 7 | [judge-lead.md](judge-lead.md) |
+| 판정/lead | 입력을 보고 예/아니오나 판정 이름 하나를 낸다 | 8 | [judge-lead.md](judge-lead.md) |
 | 판정/plan | 입력을 보고 예/아니오나 판정 이름 하나를 낸다 | 1 | [judge-plan.md](judge-plan.md) |
 | 판정/release | 입력을 보고 예/아니오나 판정 이름 하나를 낸다 | 3 | [judge-release.md](judge-release.md) |
 | 판정/turn | 입력을 보고 예/아니오나 판정 이름 하나를 낸다 | 8 | [judge-turn.md](judge-turn.md) |
@@ -83,4 +83,4 @@
 | 변환 | 한 표기를 다른 표기로 바꾼다 — 경로 · 날짜 · 단위 · 인코딩 | 41 | [convert.md](convert.md) |
 | 지문 | 내용에서 짧은 식별값을 만든다 — 해시 · 키 · 이름 | 6 | [fingerprint.md](fingerprint.md) |
 
-전체 605개
+전체 606개

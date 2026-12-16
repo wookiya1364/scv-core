@@ -47,6 +47,7 @@
 - 예: `"넘긴 일 끝" → "finish"`
 - 예: `"에이전트 끝남" → "end"`
 - 예: `"화면 조작 막음" → "block"`
+- 예: `"새 계획" → "made"`
 - 예: `whatever → ""`
 
 ### scv_lead_one_name
