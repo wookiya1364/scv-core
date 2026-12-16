@@ -265,8 +265,7 @@ case "$CMD" in
     mine="$(lead_all_rows)"
     [[ -z "$(scv_lead_agent_field "$(scv_lead_ledger_state "$mine")" "$AGENT" plan)" ]] || exit 0
     if [[ -z "$guess" ]]; then
-      day="${SCV_TODAY:-$(date +%Y-%m-%d 2>/dev/null)}"
-      guess="$(scv_lead_temp_plan "$mine" "${day//-/}" 10)"
+      guess="$(scv_lead_temp_plan "$mine" "${SCV_TODAY:-$(date +%Y-%m-%d 2>/dev/null)}" 10)"
       [[ -n "$guess" ]] || exit 0
       guess="$guess"$'\t'"-"
     fi

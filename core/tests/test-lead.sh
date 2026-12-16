@@ -909,13 +909,13 @@ eq "T51 에이전트의 셸 명령으로 쓰는 새 계획 글도 적힌다" 2 "
 temp_row() { printf 'launch\t%s\ts1\t%s\t%s\t-\t일\t-\tauto' "$1" "$2" "$3"; }  # 시각 에이전트 임시계획
 NINE=""; for i in 1 2 3 4 5 6 7 8 9; do NINE="$NINE$(temp_row "$i" "a$i" temp-20261215-1)"$'\n'; done
 TEN="$NINE$(temp_row 10 a10 temp-20261215-1)"$'\n'
-eq "T53 첫 일은 1번" temp-20261215-1 "$(scv_lead_temp_plan "" 20261215 10)"
-eq "T53 9개면 그 번호에" temp-20261215-1 "$(scv_lead_temp_plan "$NINE" 20261215 10)"
-eq "T53 10개가 차면 다음 번호" temp-20261215-2 "$(scv_lead_temp_plan "$TEN" 20261215 10)"
-eq "T53 가장 큰 번호를 본다" temp-20261215-2 "$(scv_lead_temp_plan "$TEN$(temp_row 11 b1 temp-20261215-2)" 20261215 10)"
-eq "T53 같은 에이전트를 두 번 적어도 일 하나" temp-20261215-1 "$(scv_lead_temp_plan "$NINE$(temp_row 12 a1 temp-20261215-1)" 20261215 10)"
-eq "T53 날이 바뀌면 새 날의 1번" temp-20261216-1 "$(scv_lead_temp_plan "$TEN" 20261216 10)"
-eq "T53 날짜가 날짜 모양이 아니면 아무것도 내지 않는다" "" "$(scv_lead_temp_plan "$TEN" "" 10)"
+eq "T53 첫 일은 1번" temp-20261215-1 "$(scv_lead_temp_plan "" 2026-12-15 10)"
+eq "T53 9개면 그 번호에" temp-20261215-1 "$(scv_lead_temp_plan "$NINE" 2026-12-15 10)"
+eq "T53 10개가 차면 다음 번호" temp-20261215-2 "$(scv_lead_temp_plan "$TEN" 2026-12-15 10)"
+eq "T53 가장 큰 번호를 본다" temp-20261215-2 "$(scv_lead_temp_plan "$TEN$(temp_row 11 b1 temp-20261215-2)" 2026-12-15 10)"
+eq "T53 같은 에이전트를 두 번 적어도 일 하나" temp-20261215-1 "$(scv_lead_temp_plan "$NINE$(temp_row 12 a1 temp-20261215-1)" 2026-12-15 10)"
+eq "T53 날이 바뀌면 새 날의 1번" temp-20261216-1 "$(scv_lead_temp_plan "$TEN" 2026-12-16 10)"
+eq "T53 날짜가 날짜 모양이 아니면 아무것도 내지 않는다" "" "$(scv_lead_temp_plan "$TEN" "" 10)$(scv_lead_temp_plan "$TEN" 20261216 10)"
 
 R="$(new_repo t52)"; BEFORE="$(ls "$R/scv/promote")"
 agent_hook "$R" s1 L1 "그림 경로를 찾아라" async_launched
