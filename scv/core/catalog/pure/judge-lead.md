@@ -1,6 +1,6 @@
 # 판정/lead — 입력을 보고 예/아니오나 판정 이름 하나를 낸다
 
-> 생성물 — 원본은 각 함수 위 주석(역할 · 종류 · 예). 7개.
+> 생성물 — 원본은 각 함수 위 주석(역할 · 종류 · 예). 8개.
 
 ### scv_lead_forward_done
 - 역할: 에이전트가 넘겨받은 일 가운데 아직 끝 줄이 없는 것을 고른다 — 갈래를 주면 그 갈래의 열린 전달이 있을 때만 그 갈래를, 주지 않으면 가장 먼저 넘겨받은 열린 전달의 갈래를 낸다. 없으면 아무것도 내지 않는다(끝 줄을 두 번 적지 않게 한다)
@@ -23,6 +23,14 @@
 - 예: `'git stash push -m wip' → ""`
 - 예: `'echo "git push 는 나중에"' → ""`
 - 예: `'git branch -D old-work' → "delete"`
+
+### scv_lead_made_seen
+- 역할: 지휘 장부에 그 에이전트가 그 계획을 만들었다는 줄(made)이 이미 있는지 본다 — 있으면 "yes", 없으면 아무것도 내지 않는다
+- 위치: scripts/lib/lead.sh · @pure · sh
+- 예: `$'launch\t1\ts1\tA\tP\t1-3\t-\t-\t-\nmade\t2\ts1\tA\tp-new\t-\t-\t-\t-' A p-new → "yes"`
+- 예: `$'made\t2\ts1\tA\tp-new\t-\t-\t-\t-' B p-new → ""`
+- 예: `$'made\t2\ts1\tA\tp-new\t-\t-\t-\t-' A p-other → ""`
+- 예: `"" A p-new → ""`
 
 ### scv_lead_report_check
 - 역할: 에이전트의 끝 보고에 딸린 증거 파일들을 판정한다 — 모두 있고, 사람이 볼 수 있는 종류이고, 묶음을 띄운 뒤에 만든 것이면 ok, 아니면 "back:이유"(사람에게 묻기 전에 에이전트에게 돌려보낸다)
