@@ -149,7 +149,8 @@ CODEX_CORE="$TMP/codex/vendor/scv-core/core"
 grep -qF 'scv=' "$CODEX_CORE/scripts/help.sh"
 grep -qF '$scv' "$CODEX_CORE/scripts/help.sh"
 grep -qF -- '--with-context' "$CODEX_CORE/protocols/help.md"
-if rg -n 'unbound variable' "$TMP/codex" >/dev/null 2>&1; then
+# The vendored code may name the phrase in a comment; only what the run wrote counts.
+if grep -rq --exclude-dir=vendor 'unbound variable' "$TMP/codex" 2>/dev/null; then
   echo "Codex materialized runtime produced an unbound variable" >&2
   exit 1
 fi
