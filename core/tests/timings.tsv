@@ -68,7 +68,7 @@ core/tests/test-pr-base.sh	3
 core/tests/test-pr-notify.sh	2
 core/tests/test-project-pure-catalog.sh	2
 core/tests/test-provenance-gates.sh	1
-core/tests/test-pure-bench-a.sh	15
+core/tests/test-pure-bench-a.sh	45
 core/tests/test-pure-bench-b.sh	51
 core/tests/test-pure-bench-c.sh	48
 core/tests/test-pure-bench-d.sh	127

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# test-pure-bench-a.sh — 재는 명령(계획 20261111-wookiya1364-pure-bench-and-gate)의 시험, 넷 가운데 순수 함수와 가벼운 실행(S1 ~ S14).
+# test-pure-bench-a.sh — 재는 명령(계획 20261111-wookiya1364-pure-bench-and-gate)의 시험, 넷 가운데 순수 함수와 가벼운 실행(S1 ~ S14 · S24).
 # 한 파일이던 것을 넷으로 나눴다(계획 20261112-wookiya1364-small-fixes-bundle) — 조각 실행기가 넷을 서로 다른
 # 러너에 나눠 함께 돌릴 수 있게. 구간 번호(S1 ~ S23)는 나누기 전 그대로다.
 #
@@ -286,5 +286,30 @@ eq "S14 baseline: the same stays" $'a\nb' "$(pb_baseline_next $'a\nb' $'a\nb')"
 eq "S14 baseline: one fewer → the list shrinks" "a" "$(pb_baseline_next $'a\nb' $'a')"
 eq "S14 baseline: a new one is named, not added" $'a\nb\n@@new c' "$(pb_baseline_next $'a\nb' $'a\nb\nc')"
 eq "S14 the line a person reads" "f — 시간 1.25배 · 다른 프로그램을 부른 횟수 1번 → 100번 · 메모리 1.9MB → 37.0MB" "$(pb_fail_lines $'f\tfail\ttime=1.25 calls=1:100 mem=1.9:37.0\ng\tpass\t-')"
+
+echo "S24. 여섯 쌍으로 재어 시간만 조금 넘었으면 한 번 더 재서 확인한다 — 컴퓨터가 잠깐 느려진 것과 정말 느려진 것을 가린다"
+# 2026-12-17 맥 러너: 앞뒤가 같은 코드인데 여섯 쌍에서 한도를 넘어 릴리스가 멈췄다(test-pure-bench-b 의 S15).
+# v_spell 은 첫 번째로 잴 때만 1.5배 느리다(쌍 기록이 아직 비어 있다). v_worse 는 늘 1.5배 느리다.
+eq "S24 confirm: the quick check with six pairs, six pairs with as many" "6 6 6 8" "$(pb_confirm_pairs "time=1.35" 3) $(pb_confirm_pairs "time=9.00 calls=1:2" 3) $(pb_confirm_pairs "time=1.35" 6) $(pb_confirm_pairs "time=1.35" 8)"
+eq "S24 no confirm: twice as slow, another excess too, no time excess, nothing over" "0 0 0 0" "$(pb_confirm_pairs "time=2.00" 6) $(pb_confirm_pairs "time=1.35 calls=1:2" 6) $(pb_confirm_pairs "mem=1.9:37.0" 3) $(pb_confirm_pairs "" 6)"
+B3="$TMP/b3"; A3="$TMP/a3"; mkdir -p "$B3/lib" "$B3/cat" "$A3/lib"
+cat > "$B3/lib/v.sh" <<'LIB'
+v_spell() { local i n=600 x=0; for (( i = 0; i != n; i++ )); do x=$((x + i)); done; printf '%s' "$1"; }
+v_worse() { local i n=600 x=0; for (( i = 0; i != n; i++ )); do x=$((x + i)); done; printf '%s' "$1"; }
+LIB
+cat > "$A3/lib/v.sh" <<'LIB'
+v_spell() { local i n=400 x=0; [[ -s "$SCV_PB_PAIRS_LOG" ]] || n=900; for (( i = 0; i != n; i++ )); do x=$((x + i)); done; printf '%s' "$1"; }
+v_worse() { local i n=900 x=0; for (( i = 0; i != n; i++ )); do x=$((x + i)); done; printf '%s' "$1"; }
+LIB
+printf '# 시험\n\n### v_spell\n- 역할: 처음 잴 때만 느리다\n- 위치: lib/v.sh · @pure · sh\n- 예: `"1.2.3" → "1.2.3"`\n\n### v_worse\n- 역할: 늘 느리다\n- 위치: lib/v.sh · @pure · sh\n- 예: `"1.2.3" → "1.2.3"`\n' > "$B3/cat/a.md"
+for how in "--pairs 6" "--full"; do
+  : > "$TMP/pairs.log"
+  # shellcheck disable=SC2086
+  SCV_PB_PAIRS_LOG="$TMP/pairs.log" SCV_PB_GPU_TOOL=none "$BASH" "$PB" compare --before "$B3" --base "$A3" --catalog "$B3/cat" --only v_spell $how > "$TMP/spell.md"; st=$?
+  [[ $st -eq 0 ]] && grep -q '^| v_spell | 통과 |' "$TMP/spell.md" && [[ "$(grep -c . "$TMP/pairs.log")" -eq 2 ]] && ok "OK [S24 $how] a slow moment is measured once more and passes" || fail "[S24 $how] st=$st $(grep '^| v_spell' "$TMP/spell.md") · $(tr '\t\n' '= ' < "$TMP/pairs.log")"
+done
+: > "$TMP/pairs.log"
+SCV_PB_PAIRS_LOG="$TMP/pairs.log" SCV_PB_GPU_TOOL=none "$BASH" "$PB" compare --before "$B3" --base "$A3" --catalog "$B3/cat" --only v_worse --pairs 6 > "$TMP/worse.md"; st=$?
+[[ $st -eq 1 ]] && grep -q '^| v_worse | 한도 넘음 |' "$TMP/worse.md" && ok "OK [S24] a really slower function is still over the limit" || fail "[S24] st=$st $(grep '^| v_worse' "$TMP/worse.md") · $(tr '\t\n' '= ' < "$TMP/pairs.log")"
 
 pbt_finish
