@@ -1,6 +1,20 @@
 # 판정/lead — 입력을 보고 예/아니오나 판정 이름 하나를 낸다
 
-> 생성물 — 원본은 각 함수 위 주석(역할 · 종류 · 예). 9개.
+> 생성물 — 원본은 각 함수 위 주석(역할 · 종류 · 예). 12개.
+
+### scv_lead_call_kind
+- 역할: 본 세션의 이 도구 사용이 무엇인지 가른다 — 맡김(handed: 에이전트나 세션을 뒤에서 띄움 · 이어 말함. 끝까지 기다리는 부름 foreground 는 맡김이 아니다), 쓰기(wrote: 파일 내용을 바꿈), 명령(shell), 그 밖의 일(call: 파일 · 찾기 · 주소를 봄). SCV 자신의 스크립트 · 장부 도구(| 로 이은 이름들) · 화면 조작 도구 · 일하는 칸이 없는 도구면 아무것도 내지 않는다. 종류는 도구 이름이 아니라 입력 칸의 이름들로 본다(이름은 호스트마다 다르다)
+- 위치: scripts/lib/lead.sh · @pure · sh
+- 예: `Agent "description,prompt" "" "Agent,start" "" "" → "handed"`
+- 예: `SendMessage "message,to" "" "Agent" "" "" → "handed"`
+- 예: `Agent "description,prompt,foreground" "" "Agent" "" "" → ""`
+- 예: `Edit "file_path,new_string,old_string" "" "Agent" "" "" → "wrote"`
+- 예: `Read "file_path" "" "Agent" "" "" → "call"`
+- 예: `Bash "command" "ls -la" "Agent" "" "" → "shell"`
+- 예: `Bash "command" 'bash "/p/scv/0.127.0/vendor/scv-core/core/scripts/lead.sh" state' "Agent" "" "" → ""`
+- 예: `ToolSearch "query" "" "Agent" "ToolSearch|TodoWrite" "" → ""`
+- 예: `ScreenTap "app,path" "" "Agent" "" "Screen*" → ""`
+- 예: `PickTool "questions""" "Agent" "" "" → ""`
 
 ### scv_lead_forward_done
 - 역할: 에이전트가 넘겨받은 일 가운데 아직 끝 줄이 없는 것을 고른다 — 갈래를 주면 그 갈래의 열린 전달이 있을 때만 그 갈래를, 주지 않으면 가장 먼저 넘겨받은 열린 전달의 갈래를 낸다. 없으면 아무것도 내지 않는다(끝 줄을 두 번 적지 않게 한다)
@@ -11,6 +25,16 @@
 - 예: `$'forward\t1\ts1\tA\tP\t1-3\tadd\t-\tx' A delete → ""`
 - 예: `$'forward\t1\ts1\tA\tP\t1-3\tadd\t-\tx' B add → ""`
 - 예: `"" A add → ""`
+
+### scv_lead_handed_turn
+- 역할: 이 턴이 맡기고 끝나는 턴인지 본다 — 맡긴 표시가 있고, 본 세션이 파일을 쓰거나 명령을 돌렸다면 바뀐 파일이 0개일 때만 1, 아니면 0(그때는 턴 끝 검사가 그대로 돈다)
+- 위치: scripts/lib/lead.sh · @pure · sh
+- 예: `$'call\nhanded' 2 → "1"`
+- 예: `$'shell\nhanded' 0 → "1"`
+- 예: `$'shell\nhanded' 1 → "0"`
+- 예: `$'wrote\nhanded' 1 → "0"`
+- 예: `"call" 0 → "0"`
+- 예: `"" "" → "0"`
 
 ### scv_lead_irreversible_kind
 - 역할: 셸 명령이 되돌릴 수 없는 일인지 본다 — 릴리스(release) · PR(pr) · 푸시(push) · 지우기(delete) 중 가장 무거운 것 하나, 아니면 빈 글. 따옴표 안의 글과 임시 폴더만 지우는 명령은 세지 않는다
@@ -77,6 +101,15 @@
 - 예: `$'1\t\tA\n2\tdoing\tB' "" P 2 → "todo"`
 - 예: `$'1\t\tA' "" P 9 → ""`
 - 예: `"" "" P "" → ""`
+
+### scv_lead_stop_at
+- 역할: 맡기지 않고 도구를 쓰는 본 세션을 지금 멈춰 세울지 정하고 그때 줄 글을 만든다 — 이 턴의 표시 줄들(call · shell · wrote · handed · stopped)에서 일한 횟수가 기준에 닿았고, 아직 맡기지도 멈춘 적도 없을 때만. 기준이 0이거나 숫자가 아니면 멈추지 않는다
+- 위치: scripts/lib/lead.sh · @pure · sh
+- 예: `$'call\nshell' 3 → ""`
+- 예: `$'call\nwrote\nshell' 3 → "[SCV 지휘] 이 세션이 맡기지 않고 도구를 3번째 쓰려 한다 — 사람은 이 세션이 풀려나기를 기다린다. 지금 에이전트를 뒤에서 띄워 받은 말과 여기까지 알아낸 것을 넘기고, 한 줄로 답하고 턴을 끝내라. 이번 한 번으로 끝나거나 화면 조작 · 사람의 답이 있어야 하는 일 · 사람이 직접 하라고 한 일이면 같은 것을 다시 부르면 지나간다(한 턴에 한 번만 멈춘다)."`
+- 예: `$'handed\ncall\ncall\ncall' 3 → ""`
+- 예: `$'call\ncall\ncall\nstopped\ncall' 3 → ""`
+- 예: `$'call\ncall\ncall' 0 → ""`
 
 ### scv_lead_temp_plan
 - 역할: 계획 이름 없이 띄운 에이전트를 넣을 임시 계획의 이름(temp-<날짜>-<번호>)을 정한다 — 장부에서 그날의 가장 큰 번호를 보고, 그 번호에 든 에이전트가 한도보다 적으면 그 번호, 한도에 닿았으면 다음 번호, 그날의 것이 없으면 1번. 날짜(2026-12-16 모양)가 그 모양이 아니면 아무것도 내지 않는다
