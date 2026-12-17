@@ -1,6 +1,6 @@
 # 판정 — 입력을 보고 예/아니오나 판정 이름 하나를 낸다
 
-> 생성물 — 원본은 각 함수 위 주석(역할 · 종류 · 예). 45개.
+> 생성물 — 원본은 각 함수 위 주석(역할 · 종류 · 예). 46개.
 
 ### cs_next
 - 역할: 지금 값과 명령 인자로 바꿀 값을 고른다 — 인자가 on · off 면 그 값, 비었으면 뒤집기, 그 밖은 빈 값(잘못된 인자)
@@ -192,6 +192,15 @@
 - 예: `$'## Suggested path\n1. 문서' "x.sh" $'x.sh\ny.sh' → "겹침 · 두 일이 함께 고침 · x.sh"`
 - 예: `$'## Suggested path\n1. 문서' "" "" → "알 수 없음 · 새 일이 고칠 파일 목록이 비어 있다"`
 - 예: `$'## Suggested path\n1. 문서' "a.sh" "b.sh" → ""`
+
+### scv_pr_merge_fail_kind
+- 역할: PR 합치기 명령이 실패하며 낸 글을 보고 다시 해 볼지 정한다 — GitHub 서버의 잠깐 오류 · 5xx · 끊긴 연결이면 "again", 충돌 · 초안 · 필수 검사 같은 거절이거나 모르는 글이면 "stop"
+- 위치: scripts/lib/pr-flow.sh · @pure · sh
+- 예: `'GraphQL: Something went wrong while executing your query on 2026-12-17T16:03:49Z.' → "again"`
+- 예: `'HTTP 502: Bad Gateway (https://api.github.com/graphql)' → "again"`
+- 예: `'GraphQL: Pull request is not mergeable: the merge commit cannot be cleanly created. (mergePullRequest)' → "stop"`
+- 예: `'GraphQL: Pull request is in draft state. Something went wrong? No. (mergePullRequest)' → "stop"`
+- 예: `'' → "stop"`
 
 ### scv_privacy_email_ok
 - 역할: 공개해도 되는 메일 주소(GitHub noreply · 봇)면 참

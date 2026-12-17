@@ -43,7 +43,7 @@
 | 판정/variants | 입력을 보고 예/아니오나 판정 이름 하나를 낸다 | 2 | [judge-variants.md](judge-variants.md) |
 | 판정/words | 입력을 보고 예/아니오나 판정 이름 하나를 낸다 | 3 | [judge-words.md](judge-words.md) |
 | 판정/wrapup | 입력을 보고 예/아니오나 판정 이름 하나를 낸다 | 2 | [judge-wrapup.md](judge-wrapup.md) |
-| 판정 | 입력을 보고 예/아니오나 판정 이름 하나를 낸다 | 45 | [judge.md](judge.md) |
+| 판정 | 입력을 보고 예/아니오나 판정 이름 하나를 낸다 | 46 | [judge.md](judge.md) |
 | 고르기/arrange | 여럿 중 일부를 골라내거나 순서를 매긴다 | 2 | [select-arrange.md](select-arrange.md) |
 | 고르기/dead | 여럿 중 일부를 골라내거나 순서를 매긴다 | 1 | [select-dead.md](select-dead.md) |
 | 고르기/fanout | 여럿 중 일부를 골라내거나 순서를 매긴다 | 1 | [select-fanout.md](select-fanout.md) |
@@ -85,4 +85,4 @@
 | 변환 | 한 표기를 다른 표기로 바꾼다 — 경로 · 날짜 · 단위 · 인코딩 | 41 | [convert.md](convert.md) |
 | 지문 | 내용에서 짧은 식별값을 만든다 — 해시 · 키 · 이름 | 6 | [fingerprint.md](fingerprint.md) |
 
-전체 624개
+전체 625개

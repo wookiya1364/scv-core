@@ -144,6 +144,14 @@ is not a failure: the script re-runs it when its run has ended and keeps
 waiting. Checks that run get 30 minutes; time spent waiting for a machine does
 not count toward that, and the whole wait ends after 90 minutes.
 
+The merge call itself is tried up to four times (15, 30 and 60 seconds apart)
+when GitHub answers with a short server error: a 5xx answer, a dropped
+connection, or "Something went wrong while executing your query". Before each
+new try the script reads the pull request's state, so a merge that went through
+is not started twice. A refusal — a conflict, a draft, a required check — and
+an answer the script does not know fail at the first call
+(`scv_pr_merge_fail_kind` in `core/scripts/lib/pr-flow.sh`).
+
 ## Wrapper dispatch
 
 The repository secret `SCV_WRAPPER_SYNC_TOKEN` sends an immediate

@@ -61,6 +61,8 @@ case "$1 $2" in
     # The script's own first question (which branches is this?) is not a state of the
     # PR: answer it without moving the cursor.
     case "$*" in *headRefName*) echo "${PR_REFS:-}"; exit 0 ;; esac
+    # Whether the PR is merged — asked after a merge call that ended in an error.
+    case "$*" in *"--json state"*) echo "{\"state\":\"$(cat "${PR_STATE_FILE:-/nonexistent}" 2>/dev/null || echo OPEN)\"}"; exit 0 ;; esac
     n=$(cat "$FIXTURE_CURSOR" 2>/dev/null || echo 1)
     total=$(wc -l <"$FIXTURE_FILE")
     [ "$n" -gt "$total" ] && n="$total"          # hold on the last state
@@ -68,7 +70,17 @@ case "$1 $2" in
     echo $((n + 1)) >"$FIXTURE_CURSOR"
     ;;
   "pr update-branch") echo "update-branch" >>"$CALL_LOG" ;;
-  "pr merge") echo "merge $3 $4" >>"$CALL_LOG"; exit "${MERGE_RC:-0}" ;;
+  "pr merge") echo "merge $3 $4" >>"$CALL_LOG"
+    # MERGE_SAYS_FILE: what each merge call answers, one line a call, "exit code|what gh prints". The last line repeats.
+    if [ -n "${MERGE_SAYS_FILE:-}" ]; then
+      n="$(grep -c '^merge ' "$CALL_LOG")"
+      line="$(sed -n "${n}p" "$MERGE_SAYS_FILE")"; [ -n "$line" ] || line="$(tail -n 1 "$MERGE_SAYS_FILE")"
+      [ -z "${line#*|}" ] || echo "${line#*|}" >&2
+      # MERGE_LANDS=1: GitHub answers with an error, but the merge went through.
+      if [ "${line%%|*}" = 0 ] || [ "${MERGE_LANDS:-0}" = 1 ]; then echo MERGED >"$PR_STATE_FILE"; fi
+      exit "${line%%|*}"
+    fi
+    exit "${MERGE_RC:-0}" ;;
   # check-run annotations: the job id → how many "not acquired" messages (the real call
   # filters with --jq; the stub answers with the filtered count)
   "api "*) j="${2%/annotations}"; j="${j##*/}"; sed -n "s/^$j //p" "$ANN_FILE" | head -n 1 ;;
@@ -264,6 +276,35 @@ rc="$(script_case "$CLEAN" "$REFS" 1 7)"
 [[ "$rc" == 1 ]] && pass "[23] a merge GitHub refuses ends in exit 1" || fail "[23] exit $rc"
 rc="$(script_case "$CLEAN" "" 0 7)"
 if [[ "$rc" == 1 ]] && ! grep -q '^merge' "$TMP/calls"; then pass "[24] a PR that cannot be read is not waited on"; else fail "[24] exit $rc"; fi
+
+# [26]–[32] The merge call itself (0.130.0). On 2026-12-17 every check of a wrapper's sync PR had passed and the one
+# merge call got GitHub's server error; the run failed and nothing was released. A short server error is tried again;
+# a real refusal still fails at the first answer.
+SERVER_ERROR='GraphQL: Something went wrong while executing your query on 2026-12-17T16:03:49Z. Please include `AAAA:BBBBB:1111111:2222222:33333333` when reporting this issue.'
+merge_case() {  # merge_case <what each merge call answers, a line a call> [MERGE_LANDS] → the script's exit code
+  printf '%s\n' "$1" >"$TMP/merge-says"; echo OPEN >"$TMP/pr-state"
+  MERGE_SAYS_FILE="$TMP/merge-says" PR_STATE_FILE="$TMP/pr-state" MERGE_LANDS="${2:-0}" script_case "$CLEAN" "$REFS" 0 7
+}
+merges() { grep -c '^merge ' "$TMP/calls"; }
+rc="$(merge_case "1|$SERVER_ERROR${NL}0|")"
+if [[ "$rc" == 0 && "$(merges)" == 2 ]]; then pass "[26] one server error at the merge is tried again and the PR is merged"; else fail "[26] exit $rc, merge calls $(merges)" "$(cat "$TMP/stdout")"; fi
+if grep -q '^Merged #7' "$TMP/stdout"; then pass "[26b] it says the PR was merged"; else fail "[26b] no merged line" "$(cat "$TMP/stdout")"; fi
+rc="$(merge_case "1|HTTP 502: Bad Gateway (https://api.github.com/graphql)${NL}1|$SERVER_ERROR${NL}0|")"
+if [[ "$rc" == 0 && "$(merges)" == 3 ]]; then pass "[27] two server errors in a row are still tried again"; else fail "[27] exit $rc, merge calls $(merges)" "$(cat "$TMP/stdout")"; fi
+rc="$(merge_case "1|$SERVER_ERROR")"
+n="$(merges)"
+if [[ "$rc" == 1 && "$n" -ge 3 && "$n" -le 6 ]]; then pass "[28] a server error that stays ends in exit 1 after a few tries ($n)"; else fail "[28] exit $rc, merge calls $n" "$(cat "$TMP/stdout")"; fi
+if grep -q "^::error::Could not merge #7.*$n" "$TMP/stdout"; then pass "[28b] the reason says how many times it tried"; else fail "[28b] the reason does not say the tries" "$(tail -2 "$TMP/stdout")"; fi
+rc="$(merge_case "1|GraphQL: Pull request is not mergeable: the merge commit cannot be cleanly created. (mergePullRequest)${NL}0|")"
+if [[ "$rc" == 1 && "$(merges)" == 1 ]]; then pass "[29] a conflict GitHub reports at the merge fails at once"; else fail "[29] exit $rc, merge calls $(merges)" "$(cat "$TMP/stdout")"; fi
+rc="$(merge_case "1|GraphQL: Required status check \"Contract (macos-latest)\" is failing. (mergePullRequest)${NL}0|")"
+if [[ "$rc" == 1 && "$(merges)" == 1 ]]; then pass "[30] a failed required check reported at the merge fails at once"; else fail "[30] exit $rc, merge calls $(merges)" "$(cat "$TMP/stdout")"; fi
+rc="$(merge_case "1|GraphQL: Pull request is in draft state and cannot be merged. Something went wrong? No. (mergePullRequest)${NL}0|")"
+if [[ "$rc" == 1 && "$(merges)" == 1 ]]; then pass "[31] a draft reported at the merge fails at once"; else fail "[31] exit $rc, merge calls $(merges)" "$(cat "$TMP/stdout")"; fi
+rc="$(merge_case "1|$SERVER_ERROR" 1)"
+if [[ "$rc" == 0 && "$(merges)" == 1 ]]; then pass "[32] an error answer to a merge that went through is not merged again"; else fail "[32] exit $rc, merge calls $(merges)" "$(cat "$TMP/stdout")"; fi
+rc="$(merge_case "1|some answer nobody has seen before${NL}0|")"
+if [[ "$rc" == 1 && "$(merges)" == 1 ]]; then pass "[33] an answer it does not know fails at once"; else fail "[33] exit $rc, merge calls $(merges)" "$(cat "$TMP/stdout")"; fi
 rc="$(script_case "$CLEAN" "$REFS" 0 not-a-number)"
 [[ "$rc" == 2 ]] && pass "[25] a bad PR number is a usage error (exit 2)" || fail "[25] exit $rc"
 
