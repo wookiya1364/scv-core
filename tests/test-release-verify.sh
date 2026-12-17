@@ -83,7 +83,7 @@ t_mac="$(job_block "$CI" shards-macos | sed -n -E 's/^[[:space:]]+timeout-minute
 mac_mut() {  # <이름> <sed 식> — 바꿔 본 설정에서 "조각 수가 어긋난다"가 나와야 한다
   sed -E "$2" "$CI" > "$TMP/mac.yml"
   if cmp -s "$CI" "$TMP/mac.yml"; then fail "$1 — 바꿔 본 것이 원본과 같다(시험이 낡았다)"; return; fi
-  if mac_problems "$TMP/mac.yml" | grep -q "조각 수가 어긋난다"; then ok "$1 → 잡음"; else fail "$1 → 못 잡음: [$(mac_problems "$TMP/mac.yml" | tr '\n' ';')]"; fi
+  if grep -q "조각 수가 어긋난다" <<<"$(mac_problems "$TMP/mac.yml")"; then ok "$1 → 잡음"; else fail "$1 → 못 잡음: [$(mac_problems "$TMP/mac.yml" | tr '\n' ';')]"; fi
 }
 mac_mut "맥 조각 목록을 다섯으로"   's/shard: \[1, 2, 3, 4, 5, 6, 7\]/shard: [1, 2, 3, 4, 5]/'
 mac_mut "맥 명령의 조각 수를 5로"   's#(matrix\.shard \}\})/7 --timings#\1/5 --timings#'
@@ -93,7 +93,7 @@ echo "T4b. 틀어진 설정은 잡는다"
 mut() {  # <이름> <sed 식> <나와야 할 글>
   sed -E "$2" "$REL" > "$TMP/$1.yml"
   if cmp -s "$REL" "$TMP/$1.yml"; then fail "$1 — 바꿔 본 것이 원본과 같다(시험이 낡았다)"; return; fi
-  if rv_problems "$TMP/$1.yml" "$CI" | grep -q "$3"; then ok "$1 → 잡음"; else fail "$1 → 못 잡음: [$(rv_problems "$TMP/$1.yml" "$CI" | tr '\n' ';')]"; fi
+  if grep -q "$3" <<<"$(rv_problems "$TMP/$1.yml" "$CI")"; then ok "$1 → 잡음"; else fail "$1 → 못 잡음: [$(rv_problems "$TMP/$1.yml" "$CI" | tr '\n' ';')]"; fi
 }
 mut "조각 목록을 다섯으로"     's/shard: \[1, 2, 3, 4, 5, 6, 7, 8\]/shard: [1, 2, 3, 4, 5]/'  "조각 수가 어긋난다"
 mut "기다림을 지움"            '/^    needs: \[plan, verify\]$/d'                     "조각을 기다리지 않는다"
@@ -102,7 +102,7 @@ mut "합치면 릴리스가 시작됨"   's/^  workflow_dispatch:$/  push:/'    
 mut "도는 폴더를 줄임"         's/--dir tests --dir core\/tests --also/--dir core\/tests --also/' "PR 검사와 다르다"
 mut "기획서 도구를 뺌"         '/pnpm\/action-setup@v4/d'                              "기획서 도구"
 { cat "$REL"; printf '          for test_file in core/tests/test-*.sh; do bash "$test_file"; done\n'; } > "$TMP/loop.yml"
-rv_problems "$TMP/loop.yml" "$CI" | grep -q "반복이 다시 생겼다" && ok "하나씩 도는 반복을 다시 넣음 → 잡음" || fail "반복을 못 잡음"
+grep -q "반복이 다시 생겼다" <<<"$(rv_problems "$TMP/loop.yml" "$CI")" && ok "하나씩 도는 반복을 다시 넣음 → 잡음" || fail "반복을 못 잡음"
 
 echo "T4c · T3. 여섯 조각이 모든 시험을 한 번씩 돈다 — 시간표에 빠진 시험이 없고 조각이 고르다"
 # shellcheck source=../core/tests/run-focused.sh

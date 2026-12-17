@@ -585,9 +585,11 @@ transcript), the registration check keeps the earlier rule while continuing.
   `SCV_CHOICE_TOOL` name). The next editor write is refused until the model registers again —
   `register --keep` when the scope is unchanged. A host without a choice tool registers nothing.
 - *The guide counts as read only when its text reached the model (v0.111.0+).* Where the session's transcript
-  is a JSONL file of `assistant` / `user` lines (tool calls carry an `id`, results a `tool_use_id`), "read" is
-  decided from it: after the last compaction boundary, the results of the tool calls that name a guide file must
-  add up to 90% of that file's size. A mark command alone no longer makes a guide read. With no such record, `mark`
+  is a JSONL file of `assistant` / `user` lines (results carry a `tool_use_id`), "read" is decided from it: the
+  guide's own lines found in the tool results the model received must cover 90% of the guide's text. Since v0.129.0
+  the text is matched line by line, so it counts whatever file it was read from (a saved long output too), and a
+  compaction boundary drops only the messages it does not list in `compactMetadata.preservedMessages.uuids` (a
+  boundary without that list drops all). A mark command alone no longer makes a guide read. With no such record, `mark`
   and `register` are refused — the last line of the refusal names the files to read — and the next turn's text
   carries the guide notice again. A host whose transcript has another shape keeps the earlier rule (the mark
   decides); nothing changes for it and no wrapper change is needed.

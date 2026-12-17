@@ -107,7 +107,7 @@ stale_anchors() {
     n="$(grep -cF -- "$phrase" "$root/$rel" || true)"
     case "$n" in
       0) printf '%s (the excused phrase is no longer there)\n' "$loc" ;;
-      1) grep -F -- "$phrase" "$root/$rel" | grep -qEi "$PHRASES" \
+      1) grep -qEi "$PHRASES" <<<"$(grep -F -- "$phrase" "$root/$rel")" \
            || printf '%s (the line no longer needs an exception)\n' "$loc" ;;
       *) printf '%s (ambiguous — the phrase matches %s lines)\n' "$loc" "$n" ;;
     esac
@@ -147,10 +147,10 @@ if (( ${#ANCHORS[@]} > 0 )); then
     fail "[3b] a line shift broke an anchor" "$(stale_anchors "$TMP")"
   fi
   grep -vF -- "$fphrase" "$ROOT/$frel" > "$TMP/$frel"
-  stale_anchors "$TMP" | grep -q 'no longer there' \
+  grep -q 'no longer there' <<<"$(stale_anchors "$TMP")" \
     && pass "[3b] a vanished phrase is reported" || fail "[3b] a vanished phrase went unnoticed"
   { cat "$ROOT/$frel"; grep -F -- "$fphrase" "$ROOT/$frel"; } > "$TMP/$frel"
-  stale_anchors "$TMP" | grep -q 'ambiguous' \
+  grep -q 'ambiguous' <<<"$(stale_anchors "$TMP")" \
     && pass "[3b] a duplicated phrase is reported as ambiguous" || fail "[3b] a duplicated phrase went unnoticed"
 fi
 

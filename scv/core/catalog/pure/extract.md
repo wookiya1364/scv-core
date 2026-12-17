@@ -152,18 +152,18 @@
 - 예: `$'m-1\tk1\tf1.md\tu\t2026-01-01\nm-2\tk2\tf2.md\tu\t2026-02-02' → ""`
 
 ### scv_mp_guide_fold
-- 역할: 대화 기록의 사건 줄들을 접어 가이드 파일마다 모델에게 간 바이트를 쌓는다(경계 "B" 는 모두 비운다)
+- 역할: 대화 기록의 사건 줄들을 접어, 모델에게 간 원문 줄을 그 줄을 실은 메시지마다 쌓는다(요약 경계는 남긴 메시지의 것만 둔다)
 - 위치: scripts/lib/model-prompting.sh · @pure · sh
-- 예: `'' $'C\x1ft1\x1fg.md\nO\x1ft1\x1f900' 'g.md=1000' → 'r:g.md:900'`
-- 예: `'r:g.md:900' 'B' 'g.md=1000' → ""`
-- 예: `'' $'C\x1ft1\x1fg.md' 'g.md=1000' → 'p:t1:g.md'`
+- 예: `'' $'O\x1fu1\x1fg.md=1-9' → 'm:u1:g.md=1-9'`
+- 예: `'m:u1:g.md=1-9 m:u2:c.md=1-5' $'B\x1fu2+u7' → 'm:u2:c.md=1-5'`
+- 예: `'m:u1:g.md=1-9' 'B' → ""`
 
 ### scv_mp_guide_missing
-- 역할: 필요한 가이드 파일 중 모델에게 간 글이 크기의 90% 에 못 미친 것의 이름을 고른다
+- 역할: 필요한 가이드 파일 중 모델에게 간 칸이 원문 칸의 90% 에 못 미친 것의 이름을 고른다
 - 위치: scripts/lib/model-prompting.sh · @pure · sh
-- 예: `'r:g.md:900' 'g.md=1000 c.md=500' → 'c.md'`
-- 예: `'r:g.md:899' 'g.md=1000' → 'g.md'`
-- 예: `'r:g.md:900 r:c.md:450' 'g.md=1000 c.md=500' → ""`
+- 예: `'m:u1:g.md=1-9' 'g.md=10 c.md=5' → 'c.md'`
+- 예: `'m:u1:g.md=1-8' 'g.md=10' → 'g.md'`
+- 예: `'m:u1:g.md=1-5 m:u2:g.md=4-8+10' 'g.md=10' → ""`
 
 ### scv_mp_harm_line
 - 역할: 구역에서 통로(choice|text|none)에 맞는 "harm-" 줄의 값을 꺼낸다

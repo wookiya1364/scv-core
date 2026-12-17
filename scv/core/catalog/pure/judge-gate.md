@@ -1,6 +1,6 @@
 # 판정/gate — 훅이 막을지 · 넘길지 · 다시 물을지를 정한다
 
-> 생성물 — 원본은 각 함수 위 주석(역할 · 종류 · 예). 35개.
+> 생성물 — 원본은 각 함수 위 주석(역할 · 종류 · 예). 36개.
 
 ### scv_choice_gate
 - 역할: 묻는지 · 도구 이름 · 이미 전달 여부로 ok | block | warn 중 하나를 정한다 (도구가 없으면 늘 ok)
@@ -76,6 +76,14 @@
 - 예: `"로그인 버그 고쳐 줘" → "0"`
 - 예: `"" → "0"`
 
+### scv_lead_agent_registers
+- 역할: 에이전트의 셸 명령이 요청 등록이나 가이드 읽음 표시를 부르는지 1|0 으로 정한다
+- 위치: scripts/lib/lead.sh · @pure · sh
+- 예: `'bash "/p/scripts/model-prompting.sh" mark --model m' → "1"`
+- 예: `'S=/p/scripts/model-prompting.sh; printf x | bash "$S" register --model m' → "1"`
+- 예: `'bash /p/scripts/model-prompting.sh status --model m' → "0"`
+- 예: `'grep -n "model-prompting.sh register" a.md' → "0"`
+
 ### scv_lead_delete_covered
 - 역할: 에이전트의 지우기 명령이 받은 지울 허가로 모두 덮이는지 본다 — rm 으로 지우는 프로젝트 안의 파일 하나하나가 그 에이전트가 받은 허가(같은 파일, 또는 / 로 끝나는 허가의 그 폴더와 그 아래)에 들 때만, 쓰인 허가를 한 줄에 하나씩 낸다. 폴더를 옮기는 토막 · 무늬 · 변수 · 프로젝트 밖 경로 · 다른 되돌릴 수 없는 일이 섞였거나 허가에 없는 파일이 하나라도 있으면 아무것도 내지 않는다
 - 위치: scripts/lib/lead.sh · @pure · sh
@@ -115,9 +123,9 @@
 ### scv_mp_guide_decide
 - 역할: 필요한 가이드 파일을 모두 읽었으면 loaded, 덜 읽은 것이 있으면 load 로 정한다
 - 위치: scripts/lib/model-prompting.sh · @pure · sh
-- 예: `'r:g.md:950' 'g.md=1000' → "loaded"`
-- 예: `'' 'g.md=1000' → "load"`
-- 예: `N 'g.md=1000' → ""`
+- 예: `'m:u1:g.md=1-10' 'g.md=10' → "loaded"`
+- 예: `'' 'g.md=10' → "load"`
+- 예: `N 'g.md=10' → ""`
 
 ### scv_mp_not_asked
 - 역할: 등록 글의 '요청에 없는 일' 줄에서 보탠 일이 있는지 본다 — 비었거나 없음을 뜻하는 말이면 none, 그 밖은 added
