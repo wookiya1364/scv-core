@@ -1,6 +1,6 @@
 # 변환/lead — 한 표기를 다른 표기로 바꾼다 — 경로 · 날짜 · 단위 · 인코딩
 
-> 생성물 — 원본은 각 함수 위 주석(역할 · 종류 · 예). 6개.
+> 생성물 — 원본은 각 함수 위 주석(역할 · 종류 · 예). 7개.
 
 ### scv_lead_bundle_name
 - 역할: 쉼표로 이은 단계 번호들을 묶음 이름으로 줄인다 — 하나씩 이어진 번호면 "처음-끝", 아니면 받은 그대로
@@ -48,6 +48,7 @@
 - 예: `"에이전트 끝남" → "end"`
 - 예: `"화면 조작 막음" → "block"`
 - 예: `"새 계획" → "made"`
+- 예: `"다시 맡김" → "resume"`
 - 예: `whatever → ""`
 
 ### scv_lead_one_name
@@ -60,3 +61,13 @@
 - 예: `$'launch\t1\ts1\tA\tP\t4\t-\t-\tauto\nend\t2\ts1\tA\tP\t4\t-\t-\tauto\nlaunch\t3\ts1\tB\tP\t4\t-\t-\tauto' → $'launch\t1\ts1\tA\tP\t4\t-\t-\tauto\nend\t2\ts1\tA\tP\t4\t-\t-\tauto\nlaunch\t3\ts1\tB\tP\t4\t-\t-\tauto'`
 - 예: `$'launch\t1\ts1\tA\tP\t4\t-\t-\tauto\nlaunch\t2\ts1\tS\tP\t4\t-\t-\tsession' → $'launch\t1\ts1\tA\tP\t4\t-\t-\tauto\nlaunch\t2\ts1\tS\tP\t4\t-\t-\tsession'`
 - 예: `"" → ""`
+
+### scv_lead_sure_path
+- 역할: 경로 앞의 변수를 값으로 바꾼다 — 그 이름이 명령에 한 번만 나오고(곧 그 대입), 대입이 조건 · 반복 · 괄호보다 앞에서 홀로 선 문장이며 값이 글자 그대로일 때만. 다른 값일 수 있으면 "?", 변수로 시작하지 않으면 그대로 낸다(지울 곳을 볼 때 쓴다 — 틀리게 풀면 밖을 지우게 된다)
+- 위치: scripts/lib/lead.sh · @pure · sh
+- 예: `'$S/a' 'S=/tmp/w; rm -rf "$S/a"' → "/tmp/w/a"`
+- 예: `'$D' $'S=/tmp/w\nD="$S/a"\nrm -rf "$D"' → "/tmp/w/a"`
+- 예: `'$S/a' 'S=/tmp/w; S=/r; rm -rf "$S/a"' → "?"`
+- 예: `'$S/a' 'S=/tmp/w ls; rm -rf "$S/a"' → "?"`
+- 예: `'$S/a' 'rm -rf "$S/a"' → "?"`
+- 예: `'src/a' 'rm src/a' → "src/a"`
