@@ -3187,3 +3187,11 @@ merge_policy: preserve
 - discarded alternatives: 새로 그리기만 고치기 — 원인 추정이 틀리면 아무것도 나아지지 않는다 / 새로 고침 간격을 늘리기 — 바뀐 계획이 늦게 보인다
 - refs: scv/promote/20261217-wookiya1364-pane-draws-and-rests/PLAN.md
 - conversation: scv/conversations/20261130-173417-feat-help-rewrite-only.md
+
+## [2026-12-18 08:50] wookiya1364 — 읽은 가이드는 읽음으로 세고, 시험은 헛되이 실패하지 않는다 archived
+
+- verdict: archived
+- why: 읽었다는 증거를 파일 이름과 크기가 아니라 받은 글로 센다 — 실제 기록의 잘못된 거절 101번이 0번이 됐고 정당한 거절 110번은 그대로다. 파이프 끝의 grep -q 는 본체의 시험 115줄과 제품 39줄에서 없앴고, 다시 들어오면 test-pipe-grep 이 실패한다. 0.129.0 으로 나왔다(2026-12-18). 릴리스가 네 번 멈추며 배운 것: 시간을 재는 새 시험은 정해진 시계로 재고, 같은 모양을 없앨 때는 래퍼의 자체 파일도 범위에 넣고, 맥에서 통과한 것은 리눅스의 증거가 아니다
+- path delta: 일곱 단계는 계획대로 갔다. 계획에 없던 일 넷을 더했다 — 맥 기본 셸에서만 실패하던 시험 2개(사용자가 고름), 재는 검사의 흔들림 확인, 한도에 가깝던 시간 시험 4개의 다시 재기, Codex 래퍼 자체 시험 2개. 뒤의 셋은 릴리스가 그 자리에서 멈춰서 고쳤다
+- refs: scv/archive/20261217-wookiya1364-guide-read-and-pipe-checks/PLAN.md
+- conversation: scv/conversations/20261130-173417-feat-help-rewrite-only.md

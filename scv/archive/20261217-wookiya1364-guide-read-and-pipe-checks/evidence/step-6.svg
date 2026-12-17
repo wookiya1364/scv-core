@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="860" height="266" viewBox="0 0 860 266" font-family="-apple-system, 'Apple SD Gothic Neo', sans-serif">
+<rect width="860" height="266" fill="#fcfcfb"/>
+<text x="24" y="36" font-size="19" font-weight="600" fill="#0b0b0b">제품 코드의 같은 모양도 없앴다</text>
+<rect x="24" y="54" width="12" height="12" rx="2" fill="#c9c8c4"/><text x="42" y="64" font-size="12" fill="#52514e">고치기 전</text>
+<rect x="116" y="54" width="12" height="12" rx="2" fill="#2a78d6"/><text x="134" y="64" font-size="12" fill="#52514e">고친 뒤</text>
+<line x1="24" x2="836" y1="84" y2="84" stroke="#e7e6e2"/>
+<text x="24" y="110" font-size="14" fill="#0b0b0b">판정이 틀릴 수 있는 제품 줄</text><text x="24" y="129" font-size="12" fill="#52514e">처음 센 26줄 + 라이브러리 · 도구 13줄</text>
+<rect x="420" y="96" width="300" height="15" rx="3" fill="#c9c8c4"/><text x="728" y="108" font-size="13" font-weight="400" fill="#0b0b0b">39줄</text>
+<rect x="420" y="118" width="2" height="15" rx="3" fill="#2a78d6"/><text x="430" y="130" font-size="13" font-weight="600" fill="#0b0b0b">0줄</text>
+<line x1="24" x2="836" y1="148" y2="148" stroke="#e7e6e2"/>
+<text x="24" y="174" font-size="14" fill="#0b0b0b">200KB 명령에서 남지 않은 쓰기 허가</text><text x="24" y="193" font-size="12" fill="#52514e">같은 명령 5번 (맥)</text>
+<rect x="420" y="160" width="300" height="15" rx="3" fill="#c9c8c4"/><text x="728" y="172" font-size="13" font-weight="400" fill="#0b0b0b">5번</text>
+<rect x="420" y="182" width="2" height="15" rx="3" fill="#2a78d6"/><text x="430" y="194" font-size="13" font-weight="600" fill="#0b0b0b">0번</text>
+<text x="24" y="250" font-size="12" fill="#52514e">맥에서 잰 값이다. 리눅스는 돌리지 않았다.</text></svg>
