@@ -289,27 +289,48 @@ eq "S14 the line a person reads" "f — 시간 1.25배 · 다른 프로그램을
 
 echo "S24. 여섯 쌍으로 재어 시간만 조금 넘었으면 한 번 더 재서 확인한다 — 컴퓨터가 잠깐 느려진 것과 정말 느려진 것을 가린다"
 # 2026-12-17 맥 러너: 앞뒤가 같은 코드인데 여섯 쌍에서 한도를 넘어 릴리스가 멈췄다(test-pure-bench-b 의 S15).
-# v_spell 은 첫 번째로 잴 때만 1.5배 느리다(쌍 기록이 아직 비어 있다). v_worse 는 늘 1.5배 느리다.
-eq "S24 confirm: the quick check with six pairs, six pairs with as many" "6 6 6 8" "$(pb_confirm_pairs "time=1.35" 3) $(pb_confirm_pairs "time=9.00 calls=1:2" 3) $(pb_confirm_pairs "time=1.35" 6) $(pb_confirm_pairs "time=1.35" 8)"
+# 시계는 가짜다 — 진짜로 1.5배 느린 함수를 돌리던 첫 판은 바쁜 맥 러너에서 1.19배로 재져 실패했다(같은 날). 함수는 한 번씩 진짜로
+# 부르고, 걸린 CPU 시간만 정해 준다: 앞 0.30초 · 뒤는 slow 면 늘 0.45초, spell 이면 첫 번째로 잴 때만 0.45초이고 그 뒤 0.30초.
+eq "S24 confirm: the quick check with six pairs, six or more with twice as many" "6 6 12 16" "$(pb_confirm_pairs "time=1.35" 3) $(pb_confirm_pairs "time=9.00 calls=1:2" 3) $(pb_confirm_pairs "time=1.35" 6) $(pb_confirm_pairs "time=1.35" 8)"
 eq "S24 no confirm: twice as slow, another excess too, no time excess, nothing over" "0 0 0 0" "$(pb_confirm_pairs "time=2.00" 6) $(pb_confirm_pairs "time=1.35 calls=1:2" 6) $(pb_confirm_pairs "mem=1.9:37.0" 3) $(pb_confirm_pairs "" 6)"
 B3="$TMP/b3"; A3="$TMP/a3"; mkdir -p "$B3/lib" "$B3/cat" "$A3/lib"
-cat > "$B3/lib/v.sh" <<'LIB'
-v_spell() { local i n=600 x=0; for (( i = 0; i != n; i++ )); do x=$((x + i)); done; printf '%s' "$1"; }
-v_worse() { local i n=600 x=0; for (( i = 0; i != n; i++ )); do x=$((x + i)); done; printf '%s' "$1"; }
-LIB
-cat > "$A3/lib/v.sh" <<'LIB'
-v_spell() { local i n=400 x=0; [[ -s "$SCV_PB_PAIRS_LOG" ]] || n=900; for (( i = 0; i != n; i++ )); do x=$((x + i)); done; printf '%s' "$1"; }
-v_worse() { local i n=900 x=0; for (( i = 0; i != n; i++ )); do x=$((x + i)); done; printf '%s' "$1"; }
-LIB
-printf '# 시험\n\n### v_spell\n- 역할: 처음 잴 때만 느리다\n- 위치: lib/v.sh · @pure · sh\n- 예: `"1.2.3" → "1.2.3"`\n\n### v_worse\n- 역할: 늘 느리다\n- 위치: lib/v.sh · @pure · sh\n- 예: `"1.2.3" → "1.2.3"`\n' > "$B3/cat/a.md"
-for how in "--pairs 6" "--full"; do
-  : > "$TMP/pairs.log"
-  # shellcheck disable=SC2086
-  SCV_PB_PAIRS_LOG="$TMP/pairs.log" SCV_PB_GPU_TOOL=none "$BASH" "$PB" compare --before "$B3" --base "$A3" --catalog "$B3/cat" --only v_spell $how > "$TMP/spell.md"; st=$?
-  [[ $st -eq 0 ]] && grep -q '^| v_spell | 통과 |' "$TMP/spell.md" && [[ "$(grep -c . "$TMP/pairs.log")" -eq 2 ]] && ok "OK [S24 $how] a slow moment is measured once more and passes" || fail "[S24 $how] st=$st $(grep '^| v_spell' "$TMP/spell.md") · $(tr '\t\n' '= ' < "$TMP/pairs.log")"
+printf 'v_say() { printf "%%s" "$1"; }\n' | tee "$B3/lib/v.sh" > "$A3/lib/v.sh"
+printf '# 시험\n\n### v_say\n- 역할: 그대로 낸다\n- 위치: lib/v.sh · @pure · sh\n- 예: `"1.2.3" → "1.2.3"`\n' > "$B3/cat/a.md"
+cat > "$TMP/fakeclock" <<'FK'
+#!/usr/bin/env bash
+report=""
+while [[ $# -gt 0 ]]; do case "$1" in -l|-p) shift ;; -o) report="$2"; shift 2 ;; *) break ;; esac; done
+"$@"; rc=$?
+a=("$@"); i=0
+while [[ $i -lt ${#a[@]} ]]; do
+  if [[ "${a[$i]}" == _drive ]]; then
+    cpu=0.300; out="${a[$((i + 6))]}"
+    if [[ "${a[$((i + 1))]}" == "$FAKE_AFTER" ]]; then
+      case "$FAKE_MODE" in slow) cpu=0.450 ;; spell) [[ -s "$SCV_PB_PAIRS_LOG" ]] || cpu=0.450 ;; esac
+    fi
+    printf '0m0.000s 0m0.000s\n0m0.000s 0m0.000s\n' > "$out.a"
+    printf '0m%ss 0m0.000s\n0m0.000s 0m0.000s\n' "$cpu" > "$out.b"
+    break
+  fi
+  i=$((i + 1))
 done
-: > "$TMP/pairs.log"
-SCV_PB_PAIRS_LOG="$TMP/pairs.log" SCV_PB_GPU_TOOL=none "$BASH" "$PB" compare --before "$B3" --base "$A3" --catalog "$B3/cat" --only v_worse --pairs 6 > "$TMP/worse.md"; st=$?
-[[ $st -eq 1 ]] && grep -q '^| v_worse | 한도 넘음 |' "$TMP/worse.md" && ok "OK [S24] a really slower function is still over the limit" || fail "[S24] st=$st $(grep '^| v_worse' "$TMP/worse.md") · $(tr '\t\n' '= ' < "$TMP/pairs.log")"
+printf 'real 0.31\nuser 0.20\nsys 0.10\n  8388608  maximum resident set size\n' > "$report"
+exit $rc
+FK
+chmod +x "$TMP/fakeclock"
+# @effect fc
+# 이유: 가짜 시계를 끼워 앞뒤를 견준다 — <방식 same|spell|slow> <견주는 방식…>. "끝 코드 판정 잰 쌍들" 한 줄을 낸다
+fc() {
+  local mode="$1" st; shift; : > "$TMP/pairs.log"
+  FAKE_MODE="$mode" FAKE_AFTER="$A3" SCV_PB_TIME_TOOL="$TMP/fakeclock" SCV_PB_PAIRS_LOG="$TMP/pairs.log" SCV_PB_GPU_TOOL=none \
+    "$BASH" "$PB" compare --before "$B3" --base "$A3" --catalog "$B3/cat" --only v_say "$@" > "$TMP/fc.md"; st=$?
+  printf '%s %s %s' "$st" "$(sed -n 's/^| v_say | \([^|]*\) |.*/\1/p' "$TMP/fc.md")" "$(cut -f2 "$TMP/pairs.log" | tr '\n' ' ' | sed 's/ $//')"
+}
+eq "S24 the same speed: measured once, passes"                     "0 통과 6"         "$(fc same --pairs 6)"
+eq "S24 a slow moment: measured once more and passes"              "0 통과 6 12"      "$(fc spell --pairs 6)"
+eq "S24 the same in the thorough check"                            "0 통과 6 12"      "$(fc spell --full)"
+eq "S24 the quick check confirms with six pairs, as before"        "0 통과 3 6"       "$(fc spell)"
+eq "S24 a really slower function is over the limit both times"     "1 한도 넘음 6 12" "$(fc slow --pairs 6)"
+eq "S24 and in the thorough check"                                 "1 한도 넘음 6 12" "$(fc slow --full)"
 
 pbt_finish

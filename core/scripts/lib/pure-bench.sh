@@ -574,8 +574,8 @@ pb_compare() {
 # 종류: 판정/measure
 # 예: "time=1.35" 3 → "6"
 # 예: "time=9.00 calls=1:2" 3 → "6"
-# 예: "time=1.35" 6 → "6"
-# 예: "time=1.35" 8 → "8"
+# 예: "time=1.35" 6 → "12"
+# 예: "time=1.35" 8 → "16"
 # 예: "time=2.00" 6 → "0"
 # 예: "time=1.35 calls=1:2" 6 → "0"
 # 예: "mem=1.9:37.0" 3 → "0"
@@ -586,7 +586,7 @@ pb_confirm_pairs() {
   local why="${1:-}" pairs="${2:-}" x
   [[ "$pairs" =~ ^[0-9]+$ && " $why" == *" time="* ]] || { printf 0; return 0; }
   if [[ $pairs -lt 6 ]]; then printf 6; return 0; fi
-  if [[ "$why" != *" "* ]] && x="$(pb_to_milli "${why#time=}")" && [[ $x -lt 2000 ]]; then printf '%s' "$pairs"; else printf 0; fi
+  if [[ "$why" != *" "* ]] && x="$(pb_to_milli "${why#time=}")" && [[ $x -lt 2000 ]]; then printf '%s' "$((pairs * 2))"; else printf 0; fi
 }
 
 # @pure
