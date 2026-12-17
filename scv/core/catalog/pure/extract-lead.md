@@ -1,6 +1,6 @@
 # 꺼내기/lead — 글 · JSON · 표에서 값이나 필드를 뽑는다
 
-> 생성물 — 원본은 각 함수 위 주석(역할 · 종류 · 예). 9개.
+> 생성물 — 원본은 각 함수 위 주석(역할 · 종류 · 예). 10개.
 
 ### scv_lead_agent_field
 - 역할: 장부 상태에서 한 에이전트의 것 하나를 꺼낸다 — 무엇(scope · start · plan · steps)을 주면 도는 그 에이전트의 범위 · 띄운 시각 · 계획 · 단계 묶음. 도는 에이전트가 아니면 빈 글
@@ -56,6 +56,15 @@
 - 예: `$'## A\n\n- x\n\n- y\n\n## B\n- z' "A" → $'- x\n\n- y'`
 - 예: `$'## A\n- x' "C" → ""`
 - 예: `"" "A" → ""`
+
+### scv_lead_script_calls
+- 역할: 셸 명령이 이름 붙은 스크립트를 부르는 곳마다, 그 스크립트에 넘긴 첫 낱말(무엇을 하라는 말)을 한 줄에 하나씩 낸다 — 스크립트 경로가 변수에 담겼으면 같은 명령 글의 대입 값으로 본다. 따옴표 안의 글과 다른 명령의 인자는 부르는 것이 아니다. 셋째 인자로 찾는 말들(공백 구분)을 주면 그중 처음 나온 말 하나만 낸다
+- 위치: scripts/lib/lead.sh · @pure · sh
+- 예: `'cd /x && bash "/p/scripts/lead.sh" route a --kind add' lead.sh → $'route\n'`
+- 예: `'S=/p/scripts/lead.sh; echo x | bash "$S" brief a; bash "$S" row b' lead.sh → $'brief\nrow\n'`
+- 예: `'bash /p/scripts/lead.sh brief a; bash /p/scripts/lead.sh row b' lead.sh 'route row' → "row"`
+- 예: `'grep -n "lead.sh route" docs/a.md' lead.sh → ""`
+- 예: `'cat /p/scripts/lead.sh' lead.sh → ""`
 
 ### scv_lead_sessions
 - 역할: 이 세션과, 비우기를 거치며 이 세션이 이어받은 앞 세션들의 이름을 빈칸으로 이어 낸다 — 장부의 adopt 줄을 따라간다

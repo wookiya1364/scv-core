@@ -113,7 +113,7 @@ n_rows="$(printf '%s\n' "$GOT" | awk -F'\t' 'NF == 18 && $1 ~ /^[0-9]+$/' | wc -
 [[ "$n_rows" == 3 ]] && ok "턴별 줄 3개 — 도구 없는 턴 2개는 빠짐" || fail "턴별 줄 $n_rows 개"
 AGAIN="$(bash "$TOOL" "$T" 2>&1)"
 [[ "$GOT" == "$AGAIN" ]] && ok "같은 입력에 두 번 돌려 출력이 같다" || fail "두 번째 출력이 다르다"
-printf '%s' "$GOT" | grep -q 'SECRETWORD' && fail "기록의 글이 출력에 나왔다" || ok "기록의 글은 출력에 없다(수만 낸다)"
+grep -q 'SECRETWORD' <<<"$GOT" && fail "기록의 글이 출력에 나왔다" || ok "기록의 글은 출력에 없다(수만 낸다)"
 
 echo "── 순수 함수 ──"
 rows="$( (source "$TOOL"; scv_cost_rows < "$T") )"

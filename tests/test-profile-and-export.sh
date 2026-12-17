@@ -109,9 +109,9 @@ grep -qF "\"artifact_sha256\": \"$ARTIFACT_HASH\"" \
 ln -s "$TMP/source-repo" "$TMP/source-repo-alias"
 "$TMP/source-repo/tools/verify-core.sh" \
   --root "$TMP/source-repo-alias" >/dev/null
-if find "$TMP/source-repo" -type d \
+if [[ -n "$(find "$TMP/source-repo" -type d \
   \( -name node_modules -o -name dist -o -name dist-deck -o -name coverage -o -name .vite -o -name .cache \) \
-  -print -quit | grep -q .; then
+  -print -quit)" ]]; then
   echo "export leaked a development directory" >&2
   exit 1
 fi
@@ -119,12 +119,12 @@ fi
 [[ -f "$TMP/source-repo/core/DeckUI/src/deck/decks/refund/deck.json" ]]
 [[ ! -e "$TMP/source-repo/core/DeckUI/src/deck/decks/ai-tm-center-deck/deck.json" ]]
 [[ ! -e "$TMP/source-repo/core/DeckUI/src/deck/decks/fidelity-probe/deck.json" ]]
-if find "$TMP/source-repo/core/DeckUI/src/deck/decks" \
-  -mindepth 1 -type d -empty -print -quit | grep -q .; then
+if [[ -n "$(find "$TMP/source-repo/core/DeckUI/src/deck/decks" \
+  -mindepth 1 -type d -empty -print -quit)" ]]; then
   echo "export retained an empty generated Deck directory" >&2
   exit 1
 fi
-if find "$TMP/source-repo" ! -type f ! -type d -print -quit | grep -q .; then
+if [[ -n "$(find "$TMP/source-repo" ! -type f ! -type d -print -quit)" ]]; then
   echo "export contains a link or special file" >&2
   exit 1
 fi
@@ -153,14 +153,14 @@ ln -s pkg "$TMP/worktree/core/DeckUI/node_modules/pkg-link"
   --profile "$PROFILE" >/dev/null
 "$TMP/from-worktree/scv-core/tools/verify-core.sh" \
   --root "$TMP/from-worktree/scv-core" >/dev/null
-if find "$TMP/from-worktree/scv-core" -type d \
+if [[ -n "$(find "$TMP/from-worktree/scv-core" -type d \
   \( -name node_modules -o -name dist -o -name dist-deck -o -name coverage -o -name .vite -o -name .cache \) \
-  -print -quit | grep -q .; then
+  -print -quit)" ]]; then
   echo "vendored payload leaked a development directory" >&2
   exit 1
 fi
 [[ ! -e "$TMP/from-worktree/scv-core/core/DeckUI/src/deck/decks/generated-fixture/deck.json" ]]
-if find "$TMP/from-worktree/scv-core" ! -type f ! -type d -print -quit | grep -q .; then
+if [[ -n "$(find "$TMP/from-worktree/scv-core" ! -type f ! -type d -print -quit)" ]]; then
   echo "vendored payload contains a link or special file" >&2
   exit 1
 fi
