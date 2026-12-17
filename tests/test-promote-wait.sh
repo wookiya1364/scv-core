@@ -72,7 +72,7 @@ case "$1 $2" in
   # check-run annotations: the job id → how many "not acquired" messages (the real call
   # filters with --jq; the stub answers with the filtered count)
   "api "*) j="${2%/annotations}"; j="${j##*/}"; sed -n "s/^$j //p" "$ANN_FILE" | head -n 1 ;;
-  "run rerun") echo "rerun $3" >>"$CALL_LOG" ;;
+  "run rerun") echo "rerun $3" >>"$CALL_LOG"; exit "${RERUN_RC:-0}" ;;
   *) : ;;
 esac
 exit 0
@@ -104,7 +104,8 @@ run_case() {
   #
   # Its stdout goes to stderr: the block narrates progress, and that narration
   # would otherwise be indistinguishable from the verdict.
-  printf '222 1\n333 0\n' >"$TMP/ann"
+  # 222 · 333: annotations that say "not acquired"; 444 · 555: the names of the steps that failed
+  printf '222 1\n333 0\n444 Verdict\n555 Contracts, shared regression and focused suites (this shard)\n' >"$TMP/ann"
   FIXTURE_FILE="$TMP/fixture.jsonl" FIXTURE_CURSOR="$TMP/cursor" CALL_LOG="$TMP/calls" \
   ANN_FILE="$TMP/ann" GITHUB_REPOSITORY=o/r \
   bash -c '
@@ -213,10 +214,34 @@ check "[13] a cancelled job that did start still stops the chain" STOP \
 check "[14] a never-started job next to a real failure stops — no re-run hides the failure" STOP \
   "{\"mergeStateStatus\":\"BLOCKED\",\"statusCheckRollup\":[$NEVER,$BAD]}"
 if grep -q rerun "$TMP/calls"; then fail "[14b] re-ran despite a real failure" "$(cat "$TMP/calls")"; else pass "[14b] nothing was re-run"; fi
-check "[15] a pool that never comes back stops after three re-runs" STOP \
+# [15]–[15f] The wait ends by time, not by a number of re-runs (0.127.0). GitHub refuses a re-run while the run is
+# still going; counting those refusals made the wait give up after two minutes.
+check "[15] a pool that never comes back still ends the wait" STOP \
   "{\"mergeStateStatus\":\"BLOCKED\",\"statusCheckRollup\":[$NEVER,$OK]}"
 n="$(grep -c '^rerun ' "$TMP/calls")"
-if [[ "$n" == 3 ]]; then pass "[15b] exactly three re-runs"; else fail "[15b] re-runs: $n"; fi
+if [[ "$n" -gt 3 && "$n" -le 50 ]]; then pass "[15b] re-runs go on past three and stay under GitHub's limit of 50 ($n)"; else fail "[15b] re-runs: $n"; fi
+if grep -q '^::error::.*no runner' "$TMP/stderr"; then pass "[15c] the reason says that no runner came"; else fail "[15c] the reason is missing" "$(tail -2 "$TMP/stderr")"; fi
+STILL="{\"mergeStateStatus\":\"BLOCKED\",\"statusCheckRollup\":[$NEVER,$RUNNING]}"
+check "[15d] a never-started job beside a running one waits for the run to end" MERGE "$STILL$NL$STILL$NL$STILL$NL$STILL$NL$STILL$NL$L2"
+if grep -q rerun "$TMP/calls"; then fail "[15d] re-ran while the run was still going" "$(cat "$TMP/calls")"; else pass "[15d] nothing was re-run meanwhile"; fi
+export RERUN_RC=1
+check "[15e] re-runs GitHub refuses are not counted" MERGE "$L1$NL$L1$NL$L1$NL$L1$NL$L1$NL$L1$NL$L2"
+unset RERUN_RC
+QUEUED='{"name":"Shard (macos 1/5)","status":"QUEUED","conclusion":null}'
+LONG=""
+for _ in $(seq 1 200); do LONG="$LONG{\"mergeStateStatus\":\"BLOCKED\",\"statusCheckRollup\":[$QUEUED,$OK]}$NL"; done
+check "[15f] a job queued for more than 30 minutes is still waited for" MERGE "$LONG$L2"
+# [15g]–[15i] How core's own run ends when the pool is dry (run 49827137609, 2026-12-17): the shards no runner picked
+# up, and beside them the result job that failed because of them — it did get a runner, so it looks like a real failure.
+VERDICT='{"name":"Contracts (macos-latest)","status":"COMPLETED","conclusion":"FAILURE","detailsUrl":"https://github.com/o/r/actions/runs/111/job/444"}'
+BROKEN='{"name":"Shard (macos 3/7)","status":"COMPLETED","conclusion":"FAILURE","detailsUrl":"https://github.com/o/r/actions/runs/111/job/555"}'
+check "[15g] the result job of a run whose shards never started is not a failure of its own" MERGE \
+  "{\"mergeStateStatus\":\"BLOCKED\",\"statusCheckRollup\":[$NEVER,$VERDICT,$OK]}$NL$L2"
+if grep -qx 'rerun 111' "$TMP/calls"; then pass "[15g] the run was re-run"; else fail "[15g] no re-run" "$(cat "$TMP/calls")"; fi
+check "[15h] a shard that ran and failed still stops, whatever stands beside it" STOP \
+  "{\"mergeStateStatus\":\"BLOCKED\",\"statusCheckRollup\":[$NEVER,$VERDICT,$BROKEN]}"
+check "[15i] a failed result job alone still stops" STOP \
+  "{\"mergeStateStatus\":\"BLOCKED\",\"statusCheckRollup\":[$VERDICT,$OK]}"
 
 # [20]–[25] The script as the wrappers call it: wait, then merge — or only wait.
 REFS='{"headRefName":"chore/core-v1.2.3","baseRefName":"main"}'

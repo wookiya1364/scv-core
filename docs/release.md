@@ -139,6 +139,11 @@ name before the real jobs exist, so the count reached one immediately and the
 merge was attempted against required checks that had not started.
 `tests/test-promote-wait.sh` replays that exact rollup against the live block.
 
+A check that ran and failed stops the wait at once. A job no machine picked up
+is not a failure: the script re-runs it when its run has ended and keeps
+waiting. Checks that run get 30 minutes; time spent waiting for a machine does
+not count toward that, and the whole wait ends after 90 minutes.
+
 ## Wrapper dispatch
 
 The repository secret `SCV_WRAPPER_SYNC_TOKEN` sends an immediate
