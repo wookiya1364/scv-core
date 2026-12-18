@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # clipboard.sh — 글 · 이미지 · 영상 여러 개를 macOS 클립보드에 한 번에 올린다(NSPasteboard writeObjects, JXA).
-# Gemini 같은 앱에 한 번 붙여 넣기용. 계획 20261218-wookiya1364-agent-screen-control-clipboard.
+# 사람이 앱의 입력창에서 우클릭 붙여넣기(또는 ⌘V)로 한 번에 붙일 때용 — 에이전트의 백그라운드 조작은
+# 클립보드 붙여넣기가 막히니, 에이전트는 글을 app_type 으로, 파일을 첨부 단추나 폴더로 넣는다. 계획 20261218-wookiya1364-agent-screen-control-clipboard.
 #
 #   clipboard.sh [--text <글>] [<파일>…]     인자 순서대로 한 번에 올린다(이전 클립보드 내용은 지워진다)
 #   clipboard.sh --print [--text <글>] [<파일>…]   올리지 않고 만들 JXA 글만 보인다

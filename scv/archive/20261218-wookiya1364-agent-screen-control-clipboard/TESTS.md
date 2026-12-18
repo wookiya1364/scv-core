@@ -90,6 +90,18 @@
 - **Expected**: (a) "macOS 전용" 한 줄 · 종료 2 · osascript 부르지 않음, (b) 그 경로를 이름 짓는 한 줄 · 종료 1 · 클립보드 그대로.
 - **Pass criterion**: 종료 코드와 글 일치.
 
+### T14. 맡기는 글에 조작 규칙이 실린다 (11단계)
+
+- **Run**: `lead.sh brief` (SCV_LEAD_SCREEN_TOOLS 가 있는 호스트).
+- **Expected**: 화면 조작 줄 하나에 "요소 번호(element_index)로 누른다 — 좌표 · 창 번호(window_id)로 누르지 않는다", "글은 입력 도구(app_type)로 넣고", "파일은 앱의 첨부 단추나 작업 폴더 경로로 넣는다", "붙여넣기(⌘V · 우클릭 메뉴)는 막히니 사람에게 맡긴다".
+- **Pass criterion**: 네 글이 모두 있고 "화면 조작 도구" 줄은 1개 (test-lead.sh T42).
+
+### T15. Gemini 입력창에 요소 번호 + app_type 으로 글을 넣는다 (실제, 11단계)
+
+- **Run**: app_screenshot → 입력창 요소 번호로 app_click → app_type "SCV 시험 글" → 입력창만 찍기 → 글 지우기 → app_release. 보내지 않는다.
+- **Expected**: "사용자 중단" 없이 입력창에 글이 보이고, 지운 뒤 비어 있다.
+- **Pass criterion**: 입력창 그림에 "SCV 시험 글".
+
 ## How to run
 
 ```bash
