@@ -30,6 +30,7 @@
 | 비교 | 둘을 비교해 순서나 같음을 낸다 — 버전 · 숫자 · 집합 | 4 | [compare.md](compare.md) |
 | 판정/answer | 답 · 메시지 글을 보고 판정한다 — 표가 있나, 묻는 글인가, 확인인가 | 29 | [judge-answer.md](judge-answer.md) |
 | 판정/ask | 입력을 보고 예/아니오나 판정 이름 하나를 낸다 | 5 | [judge-ask.md](judge-ask.md) |
+| 판정/clipboard | 입력을 보고 예/아니오나 판정 이름 하나를 낸다 | 1 | [judge-clipboard.md](judge-clipboard.md) |
 | 판정/dead | 입력을 보고 예/아니오나 판정 이름 하나를 낸다 | 1 | [judge-dead.md](judge-dead.md) |
 | 판정/fanout | 입력을 보고 예/아니오나 판정 이름 하나를 낸다 | 1 | [judge-fanout.md](judge-fanout.md) |
 | 판정/flow | 입력을 보고 예/아니오나 판정 이름 하나를 낸다 | 5 | [judge-flow.md](judge-flow.md) |
@@ -60,6 +61,7 @@
 | 조립/arrange | 조각을 받아 정해진 모양의 글을 만든다 — 줄 · 표 · 메시지 | 4 | [build-arrange.md](build-arrange.md) |
 | 조립/ask | 조각을 받아 정해진 모양의 글을 만든다 — 줄 · 표 · 메시지 | 1 | [build-ask.md](build-ask.md) |
 | 조립/choice | 조각을 받아 정해진 모양의 글을 만든다 — 줄 · 표 · 메시지 | 1 | [build-choice.md](build-choice.md) |
+| 조립/clipboard | 조각을 받아 정해진 모양의 글을 만든다 — 줄 · 표 · 메시지 | 1 | [build-clipboard.md](build-clipboard.md) |
 | 조립/fanout | 조각을 받아 정해진 모양의 글을 만든다 — 줄 · 표 · 메시지 | 6 | [build-fanout.md](build-fanout.md) |
 | 조립/flow | 조각을 받아 정해진 모양의 글을 만든다 — 줄 · 표 · 메시지 | 3 | [build-flow.md](build-flow.md) |
 | 조립/gate | 조각을 받아 정해진 모양의 글을 만든다 — 줄 · 표 · 메시지 | 2 | [build-gate.md](build-gate.md) |
@@ -78,6 +80,7 @@
 | 조립/wrapup | 조각을 받아 정해진 모양의 글을 만든다 — 줄 · 표 · 메시지 | 3 | [build-wrapup.md](build-wrapup.md) |
 | 조립 | 조각을 받아 정해진 모양의 글을 만든다 — 줄 · 표 · 메시지 | 59 | [build.md](build.md) |
 | 변환/ask | 한 표기를 다른 표기로 바꾼다 — 경로 · 날짜 · 단위 · 인코딩 | 1 | [convert-ask.md](convert-ask.md) |
+| 변환/clipboard | 한 표기를 다른 표기로 바꾼다 — 경로 · 날짜 · 단위 · 인코딩 | 2 | [convert-clipboard.md](convert-clipboard.md) |
 | 변환/flow | 한 표기를 다른 표기로 바꾼다 — 경로 · 날짜 · 단위 · 인코딩 | 2 | [convert-flow.md](convert-flow.md) |
 | 변환/gear | 한 표기를 다른 표기로 바꾼다 — 경로 · 날짜 · 단위 · 인코딩 | 3 | [convert-gear.md](convert-gear.md) |
 | 변환/lead | 한 표기를 다른 표기로 바꾼다 — 경로 · 날짜 · 단위 · 인코딩 | 7 | [convert-lead.md](convert-lead.md) |
@@ -85,4 +88,4 @@
 | 변환 | 한 표기를 다른 표기로 바꾼다 — 경로 · 날짜 · 단위 · 인코딩 | 41 | [convert.md](convert.md) |
 | 지문 | 내용에서 짧은 식별값을 만든다 — 해시 · 키 · 이름 | 6 | [fingerprint.md](fingerprint.md) |
 
-전체 625개
+전체 629개
