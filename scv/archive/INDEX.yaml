@@ -1,6 +1,6 @@
-# scv/archive/INDEX.yaml — auto-managed by /scv:work --archive and scripts/archive-index.sh (v0.11.0+).
+# scv/archive/INDEX.yaml — auto-managed by action:work --archive and scripts/archive-index.sh (v0.11.0+).
 # Do not edit manually. Regenerated on every archive and on every obsolete marking.
-generated_at: 2026-12-18T01:16:41Z
+generated_at: 2026-12-18T06:22:49Z
 archives:
   - slug: 20260804-wookiya1364-team-journal
     title: "전면 기록화 — 작성자 귀속 journal + DECISIONS + TODO + 호스트 훅"
@@ -744,5 +744,9 @@ archives:
     status: testing
   - slug: 20261217-wookiya1364-pane-draws-and-rests
     title: "대시보드는 치면 그려지고, 못 그리면 이유를 말하고, 바뀐 것이 없으면 쉰다"
+    kind: feature
+    status: testing
+  - slug: 20261218-wookiya1364-agent-screen-control-clipboard
+    title: "에이전트가 화면 조작을 하고, 지휘 세션은 사람에게 묻는 일만 한다"
     kind: feature
     status: testing

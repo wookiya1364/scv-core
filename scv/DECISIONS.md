@@ -3218,3 +3218,10 @@ merge_policy: preserve
 - why: 기록상 에이전트 화면 조작 73회 중 71회 정상, 막힌 2회는 SCV 훅. 거절을 풀고 허가 목록 먼저 · 요청은 없을 때 한 번으로 바꾼다.
 - discarded alternatives: 전용 세션에 맡기기 유지 — 사람이 권한 요청을 거듭 봄; 항상 허용 설정 변경 — 사람이 허가 카드에서 고를 일; 클립보드 저장·되돌리기 — 범위 밖
 - refs: scv/promote/20261218-wookiya1364-agent-screen-control-clipboard/PLAN.md
+
+## [2026-12-18 15:23] wookiya1364 — 에이전트가 화면 조작을 하고, 지휘 세션은 사람에게 묻는 일만 한다 archived
+
+- verdict: archived
+- why: 에이전트의 화면 조작 거절을 풀었다(gate-tool 은 아무것도 안 함, 열쇠 SCV_LEAD_SCREEN_TOOLS 는 그대로). 맡기는 글은 허가 목록 먼저 · 없을 때만 요청 한 번. 지휘 세션의 화면 호출은 일로 센다. 새 clipboard.sh 가 글 · 이미지 · 영상을 한 번에 올린다. 에이전트가 지휘 세션의 앱 허가를 본다는 것을 실제로 확인했다.
+- path delta: CHANGELOG 는 릴리스 커밋에서 씀. TESTS.md 실행 명령을 두 시험 파일을 직접 부르게 고침(run-focused 는 파일 인자를 받지 않음). 글의 줄바꿈을 항목 단계에서 표기로 바꿈(scv_clip_esc).
+- refs: scv/archive/20261218-wookiya1364-agent-screen-control-clipboard/PLAN.md
