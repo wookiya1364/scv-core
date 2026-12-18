@@ -1,6 +1,6 @@
 # 꺼내기/lead — 글 · JSON · 표에서 값이나 필드를 뽑는다
 
-> 생성물 — 원본은 각 함수 위 주석(역할 · 종류 · 예). 10개.
+> 생성물 — 원본은 각 함수 위 주석(역할 · 종류 · 예). 12개.
 
 ### scv_lead_agent_field
 - 역할: 장부 상태에서 한 에이전트의 것 하나를 꺼낸다 — 무엇(scope · start · plan · steps)을 주면 도는 그 에이전트의 범위 · 띄운 시각 · 계획 · 단계 묶음. 도는 에이전트가 아니면 빈 글
@@ -11,12 +11,14 @@
 - 예: `"" A scope → ""`
 
 ### scv_lead_dedicated
-- 역할: 지휘 장부의 줄들에서 전용 세션에 맡겨야 할 범위를 "계획<탭>단계 묶음<탭>까닭"으로 낸다 — 에이전트의 화면 조작이 막힌 범위(screen), 에이전트가 끝 보고 없이 두 번 끝난 범위(retry). 닫힌 범위와 이미 전용 세션에 맡긴 범위(띄움 줄의 메모가 session)는 내지 않는다
+- 역할: 지휘 장부의 줄들에서 전용 세션에 맡겨야 할 범위를 "계획<탭>단계 묶음<탭>까닭"으로 낸다 — 에이전트의 화면 조작이 막힌 범위(screen), 에이전트 둘이 끝 보고 없이 끝난 범위(retry). 에이전트마다 마지막 끝만 보고, 결과를 말하고 끝났거나 다시 깨워 도는 에이전트는 세지 않는다. 닫힌 범위와 이미 전용 세션에 맡긴 범위(띄움 줄의 메모가 session)는 내지 않는다
 - 위치: scripts/lib/lead.sh · @pure · sh
 - 예: `$'launch\t1\ts1\tA\tP\t4-6\t범위\t-\tauto\nblock\t2\ts1\tA\tP\t4-6\tscreen\t-\tClickTool' → $'P\t4-6\tscreen'`
 - 예: `$'launch\t1\ts1\tA\tP\t4\t-\t-\t-\nend\t2\ts1\tA\tP\t4\t-\t-\tauto\nlaunch\t3\ts1\tB\tP\t4\t-\t-\t-\nend\t4\ts1\tB\tP\t4\t-\t-\tauto' → $'P\t4\tretry'`
 - 예: `$'launch\t1\ts1\tA\tP\t4\t-\t-\t-\nend\t2\ts1\tA\tP\t4\t-\t-\tauto' → ""`
 - 예: `$'end\t2\ts1\tA\tP\t4\t-\t-\tauto\nreport\t3\ts1\tA\tP\t4\t-\te.png\t-\nend\t4\ts1\tB\tP\t4\t-\t-\tauto' → ""`
+- 예: `$'end\t2\ts1\tA\tP\t4\tauto\t-\t원인을 찾았습니다.\nend\t4\ts1\tB\tP\t4\tauto\t-\tauto' → ""`
+- 예: `$'end\t2\ts1\tA\tP\t4\tauto\t-\tauto\nend\t4\ts1\tB\tP\t4\tauto\t-\tauto\nresume\t5\ts1\tA\tP\t4\tresumed\t-\t이어서' → ""`
 - 예: `$'block\t2\ts1\tA\tP\t4-6\tscreen\t-\tClickTool\nlaunch\t3\ts1\tS\tP\t4-6\t-\t-\tsession' → ""`
 - 예: `$'block\t2\ts1\tA\tP\t4-6\tscreen\t-\tClickTool\nclose\t3\ts1\tA\tP\t4-6\t-\t-\t-' → ""`
 - 예: `"" → ""`
@@ -30,25 +32,44 @@
 - 예: `$'  \n' → "auto"`
 - 예: `"" → "auto"`
 
+### scv_lead_given
+- 역할: 장부의 줄들에서 한 에이전트가 마지막으로 띄워질 때 맡은 계획과 단계 묶음을 "계획<탭>묶음"으로 꺼낸다 — 지금 돌지 않아도 낸다. 띄움 줄이 없으면 빈 글
+- 위치: scripts/lib/lead.sh · @pure · sh
+- 예: `$'launch\t1\ts1\tA\tP\t4-6\t일\t-\tauto\nend\t2\ts1\tA\tP\t4-6\tauto\t-\t끝' A → $'P\t4-6'`
+- 예: `$'launch\t1\ts1\tA\tP\t4-6\t일\t-\tauto' B → ""`
+- 예: `"" A → ""`
+
 ### scv_lead_launch_guess
-- 역할: 에이전트를 띄운 글에서 맡긴 계획 이름과 단계 묶음을 찾아 낸다 — 계획 이름은 계획 목록 중 글에 가장 먼저 나온 것(같은 자리면 긴 것: 맡긴 계획이 앞에 오고 참고 문서의 계획은 뒤에 온다), 단계는 "4~6단계" · "4-6단계" · "4 · 6단계" · "7단계" 모양(없으면 -), 계획이 없으면 아무것도 내지 않는다
+- 역할: 에이전트를 띄운 글에서 맡긴 계획 이름과 단계 묶음을 찾아 낸다 — 계획 목록의 이름이 맡긴 꼴로 적힌 첫 자리만 본다: "계획 이름" · "계획: 이름" · "scv/promote/이름" 이거나, 이름 바로 뒤에 "의 4~6단계"가 온다. 단계는 그 이름 바로 뒤의 것만("4~6단계" · "4 · 6단계" · "7단계", 없으면 -). 스쳐 나온 이름과 다른 자리의 "N단계"는 맡은 것이 아니다 — 맡긴 꼴이 없으면 아무것도 내지 않는다
 - 위치: scripts/lib/lead.sh · @pure · sh
 - 예: `"계획 scv/promote/20261215-a-b 의 4~6단계를 끝까지" "20261215-a-b" → $'20261215-a-b\t4-6'`
 - 예: `"20261215-a-b 의 7단계" $'20261215-a\n20261215-a-b' → $'20261215-a-b\t7'`
 - 예: `"계획 20261215-c-d 의 4 · 6단계. 참고: 20261130-a-long-name/PROMPTS.md" $'20261130-a-long-name\n20261215-c-d' → $'20261215-c-d\t4,6'`
+- 예: `"계획: 20261215-a-b. 끝나면 7단계를 알린다" "20261215-a-b" → $'20261215-a-b\t-'`
+- 예: `"장부에 made(20261215-a-b) 줄이 있고 화면에는 7단계라고 나온다" "20261215-a-b" → ""`
 - 예: `"그림 경로를 찾아라" "20261215-a-b" → ""`
 
 ### scv_lead_ledger_state
-- 역할: 지휘 장부의 줄들에서 지금 상태를 읽어 낸다 — 도는 에이전트(worker) · 답을 기다리는 일(wait) · 아직 쓰지 않은 허가(permit) · 계획마다 마지막으로 닫힌 단계(closed) · 아직 쓰지 않은 지울 허가(grant)
+- 역할: 지휘 장부의 줄들에서 지금 상태를 읽어 낸다 — 도는 에이전트(worker, 끝난 뒤 다시 맡긴 것도 처음 맡은 계획 · 단계 · 시각으로) · 답을 기다리는 일(wait) · 아직 쓰지 않은 허가(permit) · 계획마다 마지막으로 닫힌 단계(closed) · 아직 쓰지 않은 지울 허가(grant)
 - 위치: scripts/lib/lead.sh · @pure · sh
 - 예: `$'launch\t1\ts1\tA\tP\t1-3\t범위\t-\t-\ngrant\t2\ts1\tA\tP\t1-3\tnotes/c.txt\t-\t지워' → $'worker\tA\tP\t1-3\t범위\t1\trunning\ngrant\tA\tnotes/c.txt'`
 - 예: `$'launch\t1\ts1\tA\tP\t1-3\t범위\t-\t-\ngrant\t2\ts1\tA\tP\t1-3\tnotes/c.txt\t-\t지워\nuse\t3\ts1\tA\t-\t-\tgrant\t-\tnotes/c.txt' → $'worker\tA\tP\t1-3\t범위\t1\trunning'`
 - 예: `$'launch\t100\ts1\tA\tP\t4-6\t범위\t-\t-' → $'worker\tA\tP\t4-6\t범위\t100\trunning'`
 - 예: `$'launch\t100\ts1\tA\tP\t4-6\t범위\t-\t-\nend\t130\ts1\tA\tP\t4-6\t-\t-\tauto' → ""`
+- 예: `$'launch\t100\ts1\tA\tP\t4-6\t범위\t-\t-\nend\t130\ts1\tA\tP\t4-6\tauto\t-\t끝\nresume\t140\ts1\tA\tP\t4-6\tresumed\t-\t말' → $'worker\tA\tP\t4-6\t범위\t100\trunning'`
 - 예: `$'launch\t100\ts1\tA\tP\t4-6\t범위\t-\t-\nreport\t120\ts1\tA\tP\t4-6\t-\te.png\t-' → $'worker\tA\tP\t4-6\t범위\t100\trunning\nwait\tA\tlook\tP\t4-6'`
 - 예: `$'launch\t100\ts1\tA\tP\t4-6\t범위\t-\t-\nclose\t140\ts1\tA\tP\t4-6\t-\t-\t-' → $'closed\tP\t6'`
 - 예: `$'launch\t1\ts1\tA\tP\t4-6\t범위\t-\t-\nstop\t2\ts1\tA\tP\t4-6\tpr\t-\t-\npermit\t3\ts1\tA\tP\t4-6\tpr\t-\t됨' → $'worker\tA\tP\t4-6\t범위\t1\trunning\npermit\tA\tpr'`
 - 예: `"" → ""`
+
+### scv_lead_message_fact
+- 역할: 본 세션이 에이전트에게 보낸 말에서 장부에 적을 것을 꺼낸다 — "에이전트<탭>갈래<탭>제목". 갈래는 넘기는 명령 · 허가를 전하는 글이면 routed(이미 적힌 말이다), 끝난 에이전트를 깨웠으면 resumed, 도는 에이전트에게 갔으면 queued. 제목이 없으면 글의 첫 줄. 보내지 못했거나 받은 에이전트를 모르면 아무것도 내지 않는다
+- 위치: scripts/lib/lead.sh · @pure · sh
+- 예: `true A1 builder yes "시험도 고쳐라" "시험까지" → $'A1\tresumed\t시험까지'`
+- 예: `true "" A1 "" $'- 시험도 고쳐라\n둘째 줄' "" → $'A1\tqueued\t시험도 고쳐라'`
+- 예: `true A1 A1 yes "[SCV 지휘 · 추가] 하던 단계를 마친 뒤 이어서 한다: 색" "색" → $'A1\trouted\t색'`
+- 예: `false A1 A1 yes "말" "제목" → ""`
+- 예: `true "" "" "" "말" "제목" → ""`
 
 ### scv_lead_plan_section
 - 역할: 계획 글에서 "## 이름" 절의 본문만 꺼낸다 — 다음 "## " 줄 앞까지, 앞뒤의 빈 줄은 뺀다

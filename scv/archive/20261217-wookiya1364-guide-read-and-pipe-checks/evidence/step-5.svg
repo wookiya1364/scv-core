@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="860" height="330" viewBox="0 0 860 330" font-family="-apple-system, 'Apple SD Gothic Neo', sans-serif">
+<rect width="860" height="330" fill="#fcfcfb"/>
+<text x="24" y="36" font-size="19" font-weight="600" fill="#0b0b0b">시험의 헛된 실패가 사라졌다</text>
+<rect x="24" y="54" width="12" height="12" rx="2" fill="#c9c8c4"/><text x="42" y="64" font-size="12" fill="#52514e">고치기 전</text>
+<rect x="116" y="54" width="12" height="12" rx="2" fill="#2a78d6"/><text x="134" y="64" font-size="12" fill="#52514e">고친 뒤</text>
+<line x1="24" x2="836" y1="84" y2="84" stroke="#e7e6e2"/>
+<text x="24" y="110" font-size="14" fill="#0b0b0b">헛되이 실패할 수 있는 시험 줄</text><text x="24" y="129" font-size="12" fill="#52514e">121곳이 든 줄</text>
+<rect x="420" y="96" width="300" height="15" rx="3" fill="#c9c8c4"/><text x="728" y="108" font-size="13" font-weight="400" fill="#0b0b0b">115줄</text>
+<rect x="420" y="118" width="2" height="15" rx="3" fill="#2a78d6"/><text x="430" y="130" font-size="13" font-weight="600" fill="#0b0b0b">0줄</text>
+<line x1="24" x2="836" y1="148" y2="148" stroke="#e7e6e2"/>
+<text x="24" y="174" font-size="14" fill="#0b0b0b">160KB 글에서 헛된 실패</text><text x="24" y="193" font-size="12" fill="#52514e">300번 찾음 (맥)</text>
+<rect x="420" y="160" width="300" height="15" rx="3" fill="#c9c8c4"/><text x="728" y="172" font-size="13" font-weight="400" fill="#0b0b0b">300번</text>
+<rect x="420" y="182" width="2" height="15" rx="3" fill="#2a78d6"/><text x="430" y="194" font-size="13" font-weight="600" fill="#0b0b0b">0번</text>
+<line x1="24" x2="836" y1="212" y2="212" stroke="#e7e6e2"/>
+<text x="24" y="238" font-size="14" fill="#0b0b0b">21KB 글에서 헛된 실패</text><text x="24" y="257" font-size="12" fill="#52514e">300번 찾음 (맥)</text>
+<rect x="420" y="224" width="300" height="15" rx="3" fill="#c9c8c4"/><text x="728" y="236" font-size="13" font-weight="400" fill="#0b0b0b">227번</text>
+<rect x="420" y="246" width="2" height="15" rx="3" fill="#2a78d6"/><text x="430" y="258" font-size="13" font-weight="600" fill="#0b0b0b">0번</text>
+<text x="24" y="314" font-size="12" fill="#52514e">맥에서 잰 값이다. 리눅스는 돌리지 않았다.</text></svg>

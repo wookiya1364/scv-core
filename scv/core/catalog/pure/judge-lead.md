@@ -1,6 +1,6 @@
 # 판정/lead — 입력을 보고 예/아니오나 판정 이름 하나를 낸다
 
-> 생성물 — 원본은 각 함수 위 주석(역할 · 종류 · 예). 12개.
+> 생성물 — 원본은 각 함수 위 주석(역할 · 종류 · 예). 14개.
 
 ### scv_lead_call_kind
 - 역할: 본 세션의 이 도구 사용이 무엇인지 가른다 — 맡김(handed: 에이전트나 세션을 뒤에서 띄움 · 이어 말함. 끝까지 기다리는 부름 foreground 는 맡김이 아니다), 쓰기(wrote: 파일 내용을 바꿈), 명령(shell), 그 밖의 일(call: 파일 · 찾기 · 주소를 봄). SCV 자신의 스크립트 · 장부 도구(| 로 이은 이름들) · 화면 조작 도구 · 일하는 칸이 없는 도구면 아무것도 내지 않는다. 종류는 도구 이름이 아니라 입력 칸의 이름들로 본다(이름은 호스트마다 다르다)
@@ -15,6 +15,16 @@
 - 예: `ToolSearch "query" "" "Agent" "ToolSearch|TodoWrite" "" → ""`
 - 예: `ScreenTap "app,path" "" "Agent" "" "Screen*" → ""`
 - 예: `PickTool "questions""" "Agent" "" "" → ""`
+
+### scv_lead_end_fact
+- 역할: 에이전트가 방금 끝났을 때 장부에 적을 끝을 "계획<탭>묶음<탭>까닭"으로 정한다 — 띄움 줄이 있는 에이전트면 끝날 때마다 적는다(다시 맡긴 뒤의 끝도). 바로 앞의 끝 뒤로 아무 일이 없고 까닭도 같으면 같은 끝이 두 번 온 것이고, 이미 닫힌 에이전트의 끝도 적지 않는다
+- 위치: scripts/lib/lead.sh · @pure · sh
+- 예: `$'launch\t1\ts1\tA\tP\t4\t일\t-\tauto' A "- 끝냄" → $'P\t4\t끝냄'`
+- 예: `$'launch\t1\ts1\tA\tP\t4\t일\t-\tauto\nend\t2\ts1\tA\tP\t4\tauto\t-\t끝냄' A "끝냄" → ""`
+- 예: `$'launch\t1\ts1\tA\tP\t4\t일\t-\tauto\nend\t2\ts1\tA\tP\t4\tauto\t-\t끝냄' A "또 끝냄" → $'P\t4\t또 끝냄'`
+- 예: `$'launch\t1\ts1\tA\tP\t4\t일\t-\tauto\nend\t2\ts1\tA\tP\t4\tauto\t-\t끝냄\nresume\t3\ts1\tA\tP\t4\tresumed\t-\t말' A "끝냄" → $'P\t4\t끝냄'`
+- 예: `$'launch\t1\ts1\tA\tP\t4\t일\t-\tauto\nclose\t2\ts1\tA\tP\t4\t-\t-\t-' A "끝냄" → ""`
+- 예: `"" A "끝냄" → ""`
 
 ### scv_lead_forward_done
 - 역할: 에이전트가 넘겨받은 일 가운데 아직 끝 줄이 없는 것을 고른다 — 갈래를 주면 그 갈래의 열린 전달이 있을 때만 그 갈래를, 주지 않으면 가장 먼저 넘겨받은 열린 전달의 갈래를 낸다. 없으면 아무것도 내지 않는다(끝 줄을 두 번 적지 않게 한다)
@@ -37,8 +47,10 @@
 - 예: `"" "" → "0"`
 
 ### scv_lead_irreversible_kind
-- 역할: 셸 명령이 되돌릴 수 없는 일인지 본다 — 릴리스(release) · PR(pr) · 푸시(push) · 지우기(delete) 중 가장 무거운 것 하나, 아니면 빈 글. 따옴표 안의 글과 임시 폴더만 지우는 명령은 세지 않는다
+- 역할: 셸 명령이 되돌릴 수 없는 일인지 본다 — 릴리스(release) · PR(pr) · 푸시(push) · 지우기(delete) 중 가장 무거운 것 하나, 아니면 빈 글. 따옴표 안의 글과 임시 폴더만 지우는 명령은 세지 않는다. 둘째 값으로 rest 를 주면 rm 은 세지 않는다(rm 이 지울 곳은 scv_lead_rm_targets 로 따로 본다)
 - 위치: scripts/lib/lead.sh · @pure · sh
+- 예: `'rm -rf src/old && git clean -fd' rest → "delete"`
+- 예: `'rm -rf src/old' rest → ""`
 - 예: `'gh pr create --title "x" --body "y"' → "pr"`
 - 예: `'cd /x && git -C /x push origin main' → "push"`
 - 예: `'git push origin main && gh release create v2' → "release"`
@@ -119,3 +131,12 @@
 - 예: `$'launch\t1\ts1\tA\ttemp-20261216-1\t-\t일\t-\tauto' 2026-12-16 1 → "temp-20261216-2"`
 - 예: `$'launch\t1\ts1\tA\ttemp-20261216-3\t-\t일\t-\tauto' 2026-12-17 1 → "temp-20261217-1"`
 - 예: `"" "" 10 → ""`
+
+### scv_lead_told_result
+- 역할: 끝남 줄의 까닭이 결과를 말한 글인지 본다 — 글이 있고, 멈췄다 · 막혔다 · 못 끝냈다로 시작하거나 끝나지 않으면 "yes", 아니면 아무것도 내지 않는다. 글 가운데의 그 말은 세지 않는다(고친 것을 말한 글이다)
+- 위치: scripts/lib/lead.sh · @pure · sh
+- 예: `"실패하던 시험 둘을 고쳤습니다." → "yes"`
+- 예: `"화면 조작이 필요해 멈춤" → ""`
+- 예: `"멈춤. 도구가 끊겼습니다." → ""`
+- 예: `"auto" → ""`
+- 예: `"" → ""`

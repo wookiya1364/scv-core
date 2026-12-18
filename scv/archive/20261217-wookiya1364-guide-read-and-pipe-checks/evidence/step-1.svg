@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="96" viewBox="0 0 720 96" font-family="-apple-system, sans-serif">
+<rect width="720" height="96" fill="#fcfcfb"/>
+<text x="20" y="34" font-size="17" font-weight="500" fill="#0b0b0b">고치기 전: 새 시험이 실패한다</text>
+<text x="290" y="70" font-size="12" text-anchor="end" fill="#52514e">헛된 실패가 날 수 있는 줄</text>
+<rect x="300" y="56" width="300" height="16" rx="3" fill="#2a78d6"/>
+<text x="608" y="69" font-size="12" fill="#0b0b0b">154</text>
+</svg>

@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>흐름 그림 — 읽은 글은 읽음으로 세고, 시험은 헛되이 실패하지 않는다</title>
+<style>:root{--bg:#f4f6f8;--panel:#fff;--ink:#17222d;--muted:#5d6b79;--line:#cfd8e0;--accent:#0b6bcb;--accent-ink:#fff;--seen:#1f8a5b;--seen-bg:#e3f4ec;--stop:#b4472b;--stop-bg:#fbe9e3;--body:"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",system-ui,sans-serif;--mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#10161c;--panel:#18212a;--ink:#e6edf3;--muted:#94a3b1;--line:#33414e;--accent:#4da3ff;--accent-ink:#06121f;--seen:#4cc38a;--seen-bg:#153326;--stop:#f08a6c;--stop-bg:#3a1f17}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#10161c;--panel:#18212a;--ink:#e6edf3;--muted:#94a3b1;--line:#33414e;--accent:#4da3ff;--accent-ink:#06121f;--seen:#4cc38a;--seen-bg:#153326;--stop:#f08a6c;--stop-bg:#3a1f17}
+*{box-sizing:border-box}html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.55}
+main{max-width:1040px;margin:0 auto;padding:24px 16px 48px;display:flex;flex-direction:column;gap:16px}
+h1{font-size:21px;font-weight:600;margin:0}p{margin:0}.lead{color:var(--muted)}.note{font-size:13px;color:var(--muted)}
+.player{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.bar-top{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding:10px 14px;border-bottom:1px solid var(--line)}
+.bar-top .title{font-weight:600;margin-right:auto}
+.bar-top button{font:inherit;font-size:14px;padding:5px 12px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+.bar-top button.main{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600}
+.bar-top button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.bar-top .count{font-variant-numeric:tabular-nums;color:var(--muted);font-size:13px;min-width:5ch;text-align:right}
+.split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr)}
+.pane{padding:14px;min-width:0}.pane + .pane{border-left:1px solid var(--line)}
+.pane h2{margin:0 0 10px;font-size:12px;font-weight:600;color:var(--muted);letter-spacing:.04em}
+.log{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px;max-height:72vh;overflow:auto}
+.log li{border:1px solid var(--line);border-radius:8px;padding:8px 10px;display:flex;flex-direction:column;gap:4px;cursor:pointer}
+.log li.later{opacity:.38}.log li.now{border-color:var(--accent);box-shadow:inset 3px 0 0 var(--accent)}
+.log .head{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:13px;font-weight:600}
+.log .pill{font-size:12px;font-weight:600;border-radius:999px;padding:0 8px}
+.log .pill.pass{color:var(--seen);background:var(--seen-bg)}.log .pill.stop{color:var(--stop);background:var(--stop-bg)}
+.log .to{font-weight:400;color:var(--muted)}
+.log code{font-family:var(--mono);font-size:12px;overflow-wrap:anywhere;white-space:pre-wrap;color:var(--ink)}
+.log code.out{color:var(--muted)}.log li.later code{display:none}
+figure{margin:0;display:flex;flex-direction:column;gap:8px}
+.flowbox{overflow-x:auto}figure svg{max-width:100%;height:auto;min-width:260px}
+figcaption{font-size:13px;color:var(--muted)}.sum{font-weight:500;color:var(--ink)}
+.node .shape{fill:var(--panel);stroke:var(--line);stroke-width:1.5}
+.node text{fill:var(--muted);font-family:var(--body);font-size:12px;text-anchor:middle}
+.plain .node .shape{stroke:var(--muted)}.plain .node text{fill:var(--ink)}.plain .edge .ln{stroke:var(--muted)}.plain .edge .hd{fill:var(--muted)}
+.plain .node.k-decision .shape{stroke:var(--accent)}
+.node.seen .shape{fill:var(--seen-bg);stroke:var(--seen)}.node.seen text{fill:var(--ink)}
+.node.now .shape{fill:var(--accent);stroke:var(--accent)}.node.now text{fill:var(--accent-ink);font-weight:600}
+.edge .ln{fill:none;stroke:var(--line);stroke-width:1.5}.edge .hd{fill:var(--line)}
+.edge text{fill:var(--muted);font-family:var(--body);font-size:11px}
+.edge.seen .ln{stroke:var(--seen)}.edge.seen .hd{fill:var(--seen)}
+.edge.now .ln{stroke:var(--accent);stroke-width:2.5}.edge.now .hd{fill:var(--accent)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:var(--muted)}
+.legend span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px;border:1.5px solid var(--line);background:var(--panel)}
+.legend .l-now::before{background:var(--accent);border-color:var(--accent)}.legend .l-seen::before{background:var(--seen-bg);border-color:var(--seen)}
+@media (max-width:720px){.split{grid-template-columns:minmax(0,1fr)}.pane.flow{order:-1;border-bottom:1px solid var(--line)}.pane + .pane{border-left:0}.log{max-height:none}}
+@media (prefers-reduced-motion:no-preference){.node .shape,.edge .ln,.log li{transition:fill .25s,stroke .25s,opacity .25s,border-color .25s}}</style>
+</head>
+<body>
+<main>
+<h1>읽은 글은 읽음으로 세고, 시험은 헛되이 실패하지 않는다</h1>
+<p class="lead">만들기 전에 보는 흐름 그림입니다. 이 순서대로 만들고, 만든 뒤에는 같은 그림 위에서 실제 로그를 재생해 보입니다.</p>
+<figure class="plain"><div class="flowbox">
+<svg viewBox="0 0 556 892" role="img" aria-label="읽은 글은 읽음으로 세고, 시험은 헛되이 실패하지 않는다">
+<g class="edge" id="e-start--which"><polyline class="ln" points="102,86 102,124"/><polygon class="hd" points="98,117 106,117 102,124"/></g>
+<g class="edge" id="e-which--shape"><polyline class="ln" points="102,192 102,230"/><polygon class="hd" points="98,223 106,223 102,230"/><text x="110" y="206" text-anchor="start">시험</text></g>
+<g class="edge" id="e-which--agent"><polyline class="ln" points="184,158 278,158 278,220"/><polygon class="hd" points="274,213 282,213 278,220"/><text x="190" y="152" text-anchor="start">등록</text></g>
+<g class="edge" id="e-shape--here"><polyline class="ln" points="102,278 102,326"/><polygon class="hd" points="98,319 106,319 102,326"/></g>
+<g class="edge" id="e-here--result"><polyline class="ln" points="102,374 102,422"/><polygon class="hd" points="98,415 106,415 102,422"/></g>
+<g class="edge" id="e-agent--read"><polyline class="ln" points="278,288 278,326"/><polygon class="hd" points="274,319 282,319 278,326"/><text x="286" y="302" text-anchor="start">아니오</text></g>
+<g class="edge" id="e-agent--noreg"><polyline class="ln" points="360,254 454,254 454,326"/><polygon class="hd" points="450,319 458,319 454,326"/><text x="366" y="248" text-anchor="start">예</text></g>
+<g class="edge" id="e-read--cut"><polyline class="ln" points="278,374 278,412"/><polygon class="hd" points="274,405 282,405 278,412"/></g>
+<g class="edge" id="e-cut--keep"><polyline class="ln" points="278,480 278,518"/><polygon class="hd" points="274,511 282,511 278,518"/><text x="286" y="494" text-anchor="start">예</text></g>
+<g class="edge" id="e-cut--match"><polyline class="ln" points="360,446 364,446 364,638 352,638"/><polygon class="hd" points="359,634 359,642 352,638"/><text x="364" y="440" text-anchor="start">아니오</text></g>
+<g class="edge" id="e-keep--match"><polyline class="ln" points="278,566 278,614"/><polygon class="hd" points="274,607 282,607 278,614"/></g>
+<g class="edge" id="e-match--enough"><polyline class="ln" points="278,662 278,700"/><polygon class="hd" points="274,693 282,693 278,700"/></g>
+<g class="edge" id="e-enough--ok"><polyline class="ln" points="278,768 278,806"/><polygon class="hd" points="274,799 282,799 278,806"/><text x="286" y="782" text-anchor="start">예</text></g>
+<g class="edge" id="e-enough--refuse"><polyline class="ln" points="360,734 454,734 454,806"/><polygon class="hd" points="450,799 458,799 454,806"/><text x="366" y="728" text-anchor="start">아니오</text></g>
+<g class="node k-start" id="n-start"><rect class="shape" x="28" y="38" width="148" height="48" rx="24"/><text x="102" y="66">명령이 옴</text></g>
+<g class="node k-decision" id="n-which"><polygon class="shape" points="102,124 184,158 102,192 20,158"/><text x="102" y="154">시험인가,</text><text x="102" y="170">등록인가?</text></g>
+<g class="node k-step" id="n-shape"><rect class="shape" x="28" y="230" width="148" height="48" rx="6"/><text x="102" y="250">헛되이 실패할</text><text x="102" y="266">줄이 없나 봄</text></g>
+<g class="node k-step" id="n-here"><rect class="shape" x="28" y="326" width="148" height="48" rx="6"/><text x="102" y="346">파이프 없이</text><text x="102" y="362">글을 넘겨 찾음</text></g>
+<g class="node k-end" id="n-result"><rect class="shape" x="28" y="422" width="148" height="48" rx="24"/><text x="102" y="450">글이 있을 때만 통과</text></g>
+<g class="node k-decision" id="n-agent"><polygon class="shape" points="278,220 360,254 278,288 196,254"/><text x="278" y="250">에이전트가</text><text x="278" y="266">부른 등록?</text></g>
+<g class="node k-end" id="n-noreg"><rect class="shape" x="380" y="326" width="148" height="48" rx="24"/><text x="454" y="346">등록 없이 이어</text><text x="454" y="362">하라고 답함</text></g>
+<g class="node k-step" id="n-read"><rect class="shape" x="204" y="326" width="148" height="48" rx="6"/><text x="278" y="346">대화 기록의</text><text x="278" y="362">새 부분을 읽음</text></g>
+<g class="node k-decision" id="n-cut"><polygon class="shape" points="278,412 360,446 278,480 196,446"/><text x="278" y="442">그 사이 대화가</text><text x="278" y="458">압축됐나?</text></g>
+<g class="node k-step" id="n-keep"><rect class="shape" x="204" y="518" width="148" height="48" rx="6"/><text x="278" y="538">남은 메시지의</text><text x="278" y="554">읽음만 둠</text></g>
+<g class="node k-step" id="n-match"><rect class="shape" x="204" y="614" width="148" height="48" rx="6"/><text x="278" y="634">받은 글을</text><text x="278" y="650">원문 줄과 맞춤</text></g>
+<g class="node k-decision" id="n-enough"><polygon class="shape" points="278,700 360,734 278,768 196,734"/><text x="278" y="730">원문의 90%를</text><text x="278" y="746">받았나?</text></g>
+<g class="node k-end" id="n-ok"><rect class="shape" x="204" y="806" width="148" height="48" rx="24"/><text x="278" y="834">등록됨</text></g>
+<g class="node k-end" id="n-refuse"><rect class="shape" x="380" y="806" width="148" height="48" rx="24"/><text x="454" y="826">거절하고 읽을</text><text x="454" y="842">파일을 알림</text></g>
+</svg>
+</div>
+<figcaption>칸 14개 · 화살표 14개. 마름모는 갈림입니다.</figcaption></figure>
+</main>
+</body>
+</html>

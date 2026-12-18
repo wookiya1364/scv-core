@@ -105,4 +105,5 @@
 - 예: `$'worker\tA\tP\t4-6\t범위\t100\trunning' → "도는 에이전트: A · 계획 P · 4-6단계 · 맡은 일: 범위"`
 - 예: `$'worker\tA\tP\t4-6\t-\t100\tshown\nwait\tA\tlook\tP\t4-6\nwait\tA\tpr\tP\t4-6' → $'도는 에이전트: A · 계획 P · 4-6단계(결과를 보여 줌)\n허가를 기다리는 일: A · 결과 확인(계획 P 4-6단계)\n허가를 기다리는 일: A · pr(계획 P 4-6단계)'`
 - 예: `$'worker\tA\ttemp-2026-12-17-1\t-\t색 고치기\t100\trunning' $'A\ta.css\nB\tb.css\nA\tc.css' → "도는 에이전트: A · 맡은 일: 색 고치기 · 고치는 파일: a.css, c.css"`
+- 예: `$'wait\tA\tpush\t-\t-' → "허가를 기다리는 일: A · push"`
 - 예: `$'closed\tP\t6' → ""`

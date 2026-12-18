@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>흐름 그림 — 창이 그려지고, 못 그리면 이유를 말하고, 쉴 때 쉰다</title>
+<style>:root{--bg:#f4f6f8;--panel:#fff;--ink:#17222d;--muted:#5d6b79;--line:#cfd8e0;--accent:#0b6bcb;--accent-ink:#fff;--seen:#1f8a5b;--seen-bg:#e3f4ec;--stop:#b4472b;--stop-bg:#fbe9e3;--body:"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",system-ui,sans-serif;--mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#10161c;--panel:#18212a;--ink:#e6edf3;--muted:#94a3b1;--line:#33414e;--accent:#4da3ff;--accent-ink:#06121f;--seen:#4cc38a;--seen-bg:#153326;--stop:#f08a6c;--stop-bg:#3a1f17}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#10161c;--panel:#18212a;--ink:#e6edf3;--muted:#94a3b1;--line:#33414e;--accent:#4da3ff;--accent-ink:#06121f;--seen:#4cc38a;--seen-bg:#153326;--stop:#f08a6c;--stop-bg:#3a1f17}
+*{box-sizing:border-box}html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.55}
+main{max-width:1040px;margin:0 auto;padding:24px 16px 48px;display:flex;flex-direction:column;gap:16px}
+h1{font-size:21px;font-weight:600;margin:0}p{margin:0}.lead{color:var(--muted)}.note{font-size:13px;color:var(--muted)}
+.player{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.bar-top{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding:10px 14px;border-bottom:1px solid var(--line)}
+.bar-top .title{font-weight:600;margin-right:auto}
+.bar-top button{font:inherit;font-size:14px;padding:5px 12px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+.bar-top button.main{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600}
+.bar-top button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.bar-top .count{font-variant-numeric:tabular-nums;color:var(--muted);font-size:13px;min-width:5ch;text-align:right}
+.split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr)}
+.pane{padding:14px;min-width:0}.pane + .pane{border-left:1px solid var(--line)}
+.pane h2{margin:0 0 10px;font-size:12px;font-weight:600;color:var(--muted);letter-spacing:.04em}
+.log{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px;max-height:72vh;overflow:auto}
+.log li{border:1px solid var(--line);border-radius:8px;padding:8px 10px;display:flex;flex-direction:column;gap:4px;cursor:pointer}
+.log li.later{opacity:.38}.log li.now{border-color:var(--accent);box-shadow:inset 3px 0 0 var(--accent)}
+.log .head{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:13px;font-weight:600}
+.log .pill{font-size:12px;font-weight:600;border-radius:999px;padding:0 8px}
+.log .pill.pass{color:var(--seen);background:var(--seen-bg)}.log .pill.stop{color:var(--stop);background:var(--stop-bg)}
+.log .to{font-weight:400;color:var(--muted)}
+.log code{font-family:var(--mono);font-size:12px;overflow-wrap:anywhere;white-space:pre-wrap;color:var(--ink)}
+.log code.out{color:var(--muted)}.log li.later code{display:none}
+figure{margin:0;display:flex;flex-direction:column;gap:8px}
+.flowbox{overflow-x:auto}figure svg{max-width:100%;height:auto;min-width:260px}
+figcaption{font-size:13px;color:var(--muted)}.sum{font-weight:500;color:var(--ink)}
+.node .shape{fill:var(--panel);stroke:var(--line);stroke-width:1.5}
+.node text{fill:var(--muted);font-family:var(--body);font-size:12px;text-anchor:middle}
+.plain .node .shape{stroke:var(--muted)}.plain .node text{fill:var(--ink)}.plain .edge .ln{stroke:var(--muted)}.plain .edge .hd{fill:var(--muted)}
+.plain .node.k-decision .shape{stroke:var(--accent)}
+.node.seen .shape{fill:var(--seen-bg);stroke:var(--seen)}.node.seen text{fill:var(--ink)}
+.node.now .shape{fill:var(--accent);stroke:var(--accent)}.node.now text{fill:var(--accent-ink);font-weight:600}
+.edge .ln{fill:none;stroke:var(--line);stroke-width:1.5}.edge .hd{fill:var(--line)}
+.edge text{fill:var(--muted);font-family:var(--body);font-size:11px}
+.edge.seen .ln{stroke:var(--seen)}.edge.seen .hd{fill:var(--seen)}
+.edge.now .ln{stroke:var(--accent);stroke-width:2.5}.edge.now .hd{fill:var(--accent)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:var(--muted)}
+.legend span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px;border:1.5px solid var(--line);background:var(--panel)}
+.legend .l-now::before{background:var(--accent);border-color:var(--accent)}.legend .l-seen::before{background:var(--seen-bg);border-color:var(--seen)}
+@media (max-width:720px){.split{grid-template-columns:minmax(0,1fr)}.pane.flow{order:-1;border-bottom:1px solid var(--line)}.pane + .pane{border-left:0}.log{max-height:none}}
+@media (prefers-reduced-motion:no-preference){.node .shape,.edge .ln,.log li{transition:fill .25s,stroke .25s,opacity .25s,border-color .25s}}</style>
+</head>
+<body>
+<main>
+<h1>창이 그려지고, 못 그리면 이유를 말하고, 쉴 때 쉰다</h1>
+<p class="lead">만들기 전에 보는 흐름 그림입니다. 이 순서대로 만들고, 만든 뒤에는 같은 그림 위에서 실제 로그를 재생해 보입니다.</p>
+<figure class="plain"><div class="flowbox">
+<svg viewBox="0 0 908 700" role="img" aria-label="창이 그려지고, 못 그리면 이유를 말하고, 쉴 때 쉰다">
+<g class="edge" id="e-beat--busy"><polyline class="ln" points="102,86 102,124"/><polygon class="hd" points="98,117 106,117 102,124"/></g>
+<g class="edge" id="e-busy--skip"><polyline class="ln" points="102,192 102,230"/><polygon class="hd" points="98,223 106,223 102,230"/><text x="110" y="206" text-anchor="start">예</text></g>
+<g class="edge" id="e-busy--list"><polyline class="ln" points="184,158 278,158 278,230"/><polygon class="hd" points="274,223 282,223 278,230"/><text x="190" y="152" text-anchor="start">아니오</text></g>
+<g class="edge" id="e-list--moved"><polyline class="ln" points="278,278 278,316"/><polygon class="hd" points="274,309 282,309 278,316"/></g>
+<g class="edge" id="e-moved--read"><polyline class="ln" points="278,384 278,422"/><polygon class="hd" points="274,415 282,415 278,422"/><text x="286" y="398" text-anchor="start">예</text></g>
+<g class="edge" id="e-moved--keep"><polyline class="ln" points="360,350 454,350 454,422"/><polygon class="hd" points="450,415 458,415 454,422"/><text x="366" y="344" text-anchor="start">아니오</text></g>
+<g class="edge" id="e-read--differs"><polyline class="ln" points="278,470 278,508"/><polygon class="hd" points="274,501 282,501 278,508"/></g>
+<g class="edge" id="e-keep--differs"><polyline class="ln" points="380,446 278,446 278,508"/><polygon class="hd" points="274,501 282,501 278,508"/></g>
+<g class="edge" id="e-differs--write"><polyline class="ln" points="278,576 278,614"/><polygon class="hd" points="274,607 282,607 278,614"/><text x="286" y="590" text-anchor="start">예</text></g>
+<g class="edge" id="e-differs--rest"><polyline class="ln" points="360,542 454,542 454,614"/><polygon class="hd" points="450,607 458,607 454,614"/><text x="366" y="536" text-anchor="start">아니오</text></g>
+<g class="edge" id="e-cmd--open"><polyline class="ln" points="278,86 278,134"/><polygon class="hd" points="274,127 282,127 278,134"/></g>
+<g class="edge" id="e-join--open"><polyline class="ln" points="380,62 278,62 278,134"/><polygon class="hd" points="274,127 282,127 278,134"/></g>
+<g class="edge" id="e-open--draw"><polyline class="ln" points="352,158 454,158 454,220"/><polygon class="hd" points="450,213 458,213 454,220"/></g>
+<g class="edge" id="e-draw--why"><polyline class="ln" points="454,288 454,326"/><polygon class="hd" points="450,319 458,319 454,326"/><text x="462" y="302" text-anchor="start">예</text></g>
+<g class="edge" id="e-why--tell"><polyline class="ln" points="528,350 630,350 630,422"/><polygon class="hd" points="626,415 634,415 630,422"/></g>
+<g class="edge" id="e-draw--done"><polyline class="ln" points="536,254 630,254 630,316"/><polygon class="hd" points="626,309 634,309 630,316"/><text x="542" y="248" text-anchor="start">아니오</text></g>
+<g class="edge" id="e-done--ok"><polyline class="ln" points="712,350 806,350 806,422"/><polygon class="hd" points="802,415 810,415 806,422"/><text x="718" y="344" text-anchor="start">예</text></g>
+<g class="edge" id="e-done--tell"><polyline class="ln" points="630,384 630,422"/><polygon class="hd" points="626,415 634,415 630,422"/><text x="638" y="398" text-anchor="start">아니오</text></g>
+<g class="node k-start" id="n-beat"><rect class="shape" x="28" y="38" width="148" height="48" rx="24"/><text x="102" y="58">3초마다 창을</text><text x="102" y="74">새로 고침</text></g>
+<g class="node k-decision" id="n-busy"><polygon class="shape" points="102,124 184,158 102,192 20,158"/><text x="102" y="154">앞 회차가</text><text x="102" y="170">아직 도나?</text></g>
+<g class="node k-end" id="n-skip"><rect class="shape" x="28" y="230" width="148" height="48" rx="24"/><text x="102" y="258">이번 회차는 건너뜀</text></g>
+<g class="node k-step" id="n-list"><rect class="shape" x="204" y="230" width="148" height="48" rx="6"/><text x="278" y="250">계획 폴더의</text><text x="278" y="266">시각과 크기를 봄</text></g>
+<g class="node k-decision" id="n-moved"><polygon class="shape" points="278,316 360,350 278,384 196,350"/><text x="278" y="346">계획 글이</text><text x="278" y="362">바뀌었나?</text></g>
+<g class="node k-step" id="n-read"><rect class="shape" x="204" y="422" width="148" height="48" rx="6"/><text x="278" y="442">그 계획만</text><text x="278" y="458">다시 읽고 풂</text></g>
+<g class="node k-step" id="n-keep"><rect class="shape" x="380" y="422" width="148" height="48" rx="6"/><text x="454" y="442">읽어 둔 것을</text><text x="454" y="458">그대로 씀</text></g>
+<g class="node k-decision" id="n-differs"><polygon class="shape" points="278,508 360,542 278,576 196,542"/><text x="278" y="538">보일 값이</text><text x="278" y="554">달라졌나?</text></g>
+<g class="node k-end" id="n-write"><rect class="shape" x="204" y="614" width="148" height="48" rx="24"/><text x="278" y="634">값을 쓰고</text><text x="278" y="650">창을 다시 그림</text></g>
+<g class="node k-end" id="n-rest"><rect class="shape" x="380" y="614" width="148" height="48" rx="24"/><text x="454" y="642">쓰지 않고 쉼</text></g>
+<g class="node k-start" id="n-cmd"><rect class="shape" x="204" y="38" width="148" height="48" rx="24"/><text x="278" y="66">대시보드 명령을 침</text></g>
+<g class="node k-start" id="n-join"><rect class="shape" x="380" y="38" width="148" height="48" rx="24"/><text x="454" y="66">화면이 다시 붙음</text></g>
+<g class="node k-step" id="n-open"><rect class="shape" x="204" y="134" width="148" height="48" rx="6"/><text x="278" y="154">창을 열고</text><text x="278" y="170">새로 그리라 함</text></g>
+<g class="node k-decision" id="n-draw"><polygon class="shape" points="454,220 536,254 454,288 372,254"/><text x="454" y="250">그리다</text><text x="454" y="266">실패했나?</text></g>
+<g class="node k-step" id="n-why"><rect class="shape" x="380" y="326" width="148" height="48" rx="6"/><text x="454" y="346">창에 이유와</text><text x="454" y="362">다시 그리기</text></g>
+<g class="node k-decision" id="n-done"><polygon class="shape" points="630,316 712,350 630,384 548,350"/><text x="630" y="346">3초 안에</text><text x="630" y="362">그렸나?</text></g>
+<g class="node k-end" id="n-ok"><rect class="shape" x="732" y="422" width="148" height="48" rx="24"/><text x="806" y="450">열렸다고 답함</text></g>
+<g class="node k-end" id="n-tell"><rect class="shape" x="556" y="422" width="148" height="48" rx="24"/><text x="630" y="450">못 그린 이유를 답함</text></g>
+</svg>
+</div>
+<figcaption>칸 18개 · 화살표 18개. 마름모는 갈림입니다.</figcaption></figure>
+</main>
+</body>
+</html>

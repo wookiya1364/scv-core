@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="860" height="650" viewBox="0 0 860 650" font-family="-apple-system, 'Apple SD Gothic Neo', sans-serif">
+<rect width="860" height="650" fill="#fcfcfb"/>
+<text x="24" y="36" font-size="19" font-weight="600" fill="#0b0b0b">고치기 전과 뒤 — 등록 거절과 헛된 시험 실패</text>
+<rect x="24" y="54" width="12" height="12" rx="2" fill="#c9c8c4"/><text x="42" y="64" font-size="12" fill="#52514e">고치기 전</text>
+<rect x="116" y="54" width="12" height="12" rx="2" fill="#2a78d6"/><text x="134" y="64" font-size="12" fill="#52514e">고친 뒤</text>
+<line x1="24" x2="836" y1="84" y2="84" stroke="#e7e6e2"/>
+<text x="24" y="110" font-size="14" fill="#0b0b0b">잘못된 거절</text><text x="24" y="129" font-size="12" fill="#52514e">원문을 다 받았는데 거절 (실제 세션)</text>
+<rect x="420" y="96" width="300" height="15" rx="3" fill="#c9c8c4"/><text x="728" y="108" font-size="13" font-weight="400" fill="#0b0b0b">101번</text>
+<rect x="420" y="118" width="2" height="15" rx="3" fill="#2a78d6"/><text x="430" y="130" font-size="13" font-weight="600" fill="#0b0b0b">0번</text>
+<line x1="24" x2="836" y1="148" y2="148" stroke="#e7e6e2"/>
+<text x="24" y="174" font-size="14" fill="#0b0b0b">정당한 거절</text><text x="24" y="193" font-size="12" fill="#52514e">원문을 받지 않은 등록은 그대로 거절</text>
+<rect x="420" y="160" width="300" height="15" rx="3" fill="#c9c8c4"/><text x="728" y="172" font-size="13" font-weight="400" fill="#0b0b0b">110번</text>
+<rect x="420" y="182" width="300" height="15" rx="3" fill="#2a78d6"/><text x="728" y="194" font-size="13" font-weight="600" fill="#0b0b0b">110번</text>
+<line x1="24" x2="836" y1="212" y2="212" stroke="#e7e6e2"/>
+<text x="24" y="238" font-size="14" fill="#0b0b0b">새로 거절되는 등록</text><text x="24" y="257" font-size="12" fill="#52514e">전에 받아 주던 1014번 중 (한도 9번)</text>
+<rect x="420" y="224" width="2" height="15" rx="3" fill="#c9c8c4"/><text x="430" y="236" font-size="13" font-weight="400" fill="#0b0b0b">0번</text>
+<rect x="420" y="246" width="300" height="15" rx="3" fill="#2a78d6"/><text x="728" y="258" font-size="13" font-weight="600" fill="#0b0b0b">9번</text>
+<line x1="24" x2="836" y1="276" y2="276" stroke="#e7e6e2"/>
+<text x="24" y="302" font-size="14" fill="#0b0b0b">160KB 글에서 헛된 실패</text><text x="24" y="321" font-size="12" fill="#52514e">300번 찾음</text>
+<rect x="420" y="288" width="300" height="15" rx="3" fill="#c9c8c4"/><text x="728" y="300" font-size="13" font-weight="400" fill="#0b0b0b">300번</text>
+<rect x="420" y="310" width="2" height="15" rx="3" fill="#2a78d6"/><text x="430" y="322" font-size="13" font-weight="600" fill="#0b0b0b">0번</text>
+<line x1="24" x2="836" y1="340" y2="340" stroke="#e7e6e2"/>
+<text x="24" y="366" font-size="14" fill="#0b0b0b">헛되이 실패할 수 있는 시험 줄</text><text x="24" y="385" font-size="12" fill="#52514e">121곳이 든 줄</text>
+<rect x="420" y="352" width="300" height="15" rx="3" fill="#c9c8c4"/><text x="728" y="364" font-size="13" font-weight="400" fill="#0b0b0b">115줄</text>
+<rect x="420" y="374" width="2" height="15" rx="3" fill="#2a78d6"/><text x="430" y="386" font-size="13" font-weight="600" fill="#0b0b0b">0줄</text>
+<line x1="24" x2="836" y1="404" y2="404" stroke="#e7e6e2"/>
+<text x="24" y="430" font-size="14" fill="#0b0b0b">같은 모양의 제품 줄</text><text x="24" y="449" font-size="12" fill="#52514e">처음 센 26줄 + 라이브러리 · 도구 13줄</text>
+<rect x="420" y="416" width="300" height="15" rx="3" fill="#c9c8c4"/><text x="728" y="428" font-size="13" font-weight="400" fill="#0b0b0b">39줄</text>
+<rect x="420" y="438" width="2" height="15" rx="3" fill="#2a78d6"/><text x="430" y="450" font-size="13" font-weight="600" fill="#0b0b0b">0줄</text>
+<line x1="24" x2="836" y1="468" y2="468" stroke="#e7e6e2"/>
+<text x="24" y="494" font-size="14" fill="#0b0b0b">781MB 기록의 첫 훑기</text><text x="24" y="513" font-size="12" fill="#52514e">한도 24.3초 — 세션에서 한 번</text>
+<rect x="420" y="480" width="232" height="15" rx="3" fill="#c9c8c4"/><text x="660" y="492" font-size="13" font-weight="400" fill="#0b0b0b">15.7초</text>
+<rect x="420" y="502" width="300" height="15" rx="3" fill="#2a78d6"/><text x="728" y="514" font-size="13" font-weight="600" fill="#0b0b0b">20.3초</text>
+<line x1="24" x2="836" y1="532" y2="532" stroke="#e7e6e2"/>
+<text x="24" y="558" font-size="14" fill="#0b0b0b">이어 훑기</text><text x="24" y="577" font-size="12" fill="#52514e">한도 1초</text>
+<rect x="420" y="544" width="264" height="15" rx="3" fill="#c9c8c4"/><text x="692" y="556" font-size="13" font-weight="400" fill="#0b0b0b">0.81초</text>
+<rect x="420" y="566" width="300" height="15" rx="3" fill="#2a78d6"/><text x="728" y="578" font-size="13" font-weight="600" fill="#0b0b0b">0.92초</text>
+<text x="24" y="634" font-size="12" fill="#52514e">맥에서 잰 값이다. 리눅스는 돌리지 않았다.</text></svg>
