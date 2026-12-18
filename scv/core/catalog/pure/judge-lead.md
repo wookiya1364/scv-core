@@ -3,7 +3,7 @@
 > 생성물 — 원본은 각 함수 위 주석(역할 · 종류 · 예). 14개.
 
 ### scv_lead_call_kind
-- 역할: 본 세션의 이 도구 사용이 무엇인지 가른다 — 맡김(handed: 에이전트나 세션을 뒤에서 띄움 · 이어 말함. 끝까지 기다리는 부름 foreground 는 맡김이 아니다), 쓰기(wrote: 파일 내용을 바꿈), 명령(shell), 그 밖의 일(call: 파일 · 찾기 · 주소를 봄). SCV 자신의 스크립트 · 장부 도구(| 로 이은 이름들) · 화면 조작 도구 · 일하는 칸이 없는 도구면 아무것도 내지 않는다. 종류는 도구 이름이 아니라 입력 칸의 이름들로 본다(이름은 호스트마다 다르다)
+- 역할: 본 세션의 이 도구 사용이 무엇인지 가른다 — 맡김(handed: 에이전트나 세션을 뒤에서 띄움 · 이어 말함. 끝까지 기다리는 부름 foreground 는 맡김이 아니다), 쓰기(wrote: 파일 내용을 바꿈), 명령(shell), 그 밖의 일(call: 파일 · 찾기 · 주소를 봄). 화면 조작 도구는 칸과 상관없이 그 밖의 일(call)이다. SCV 자신의 스크립트 · 장부 도구(| 로 이은 이름들) · 일하는 칸이 없는 도구면 아무것도 내지 않는다. 종류는 도구 이름이 아니라 입력 칸의 이름들로 본다(이름은 호스트마다 다르다)
 - 위치: scripts/lib/lead.sh · @pure · sh
 - 예: `Agent "description,prompt" "" "Agent,start" "" "" → "handed"`
 - 예: `SendMessage "message,to" "" "Agent" "" "" → "handed"`
@@ -13,7 +13,7 @@
 - 예: `Bash "command" "ls -la" "Agent" "" "" → "shell"`
 - 예: `Bash "command" 'bash "/p/scv/0.127.0/vendor/scv-core/core/scripts/lead.sh" state' "Agent" "" "" → ""`
 - 예: `ToolSearch "query" "" "Agent" "ToolSearch|TodoWrite" "" → ""`
-- 예: `ScreenTap "app,path" "" "Agent" "" "Screen*" → ""`
+- 예: `ScreenTap "app,path" "" "Agent" "" "Screen*" → "call"`
 - 예: `PickTool "questions""" "Agent" "" "" → ""`
 
 ### scv_lead_end_fact
@@ -118,7 +118,7 @@
 - 역할: 맡기지 않고 도구를 쓰는 본 세션을 지금 멈춰 세울지 정하고 그때 줄 글을 만든다 — 이 턴의 표시 줄들(call · shell · wrote · handed · stopped)에서 일한 횟수가 기준에 닿았고, 아직 맡기지도 멈춘 적도 없을 때만. 기준이 0이거나 숫자가 아니면 멈추지 않는다
 - 위치: scripts/lib/lead.sh · @pure · sh
 - 예: `$'call\nshell' 3 → ""`
-- 예: `$'call\nwrote\nshell' 3 → "[SCV 지휘] 이 세션이 맡기지 않고 도구를 3번째 쓰려 한다 — 사람은 이 세션이 풀려나기를 기다린다. 지금 에이전트를 뒤에서 띄워 받은 말과 여기까지 알아낸 것을 넘기고, 한 줄로 답하고 턴을 끝내라. 이번 한 번으로 끝나거나 화면 조작 · 사람의 답이 있어야 하는 일 · 사람이 직접 하라고 한 일이면 같은 것을 다시 부르면 지나간다(한 턴에 한 번만 멈춘다)."`
+- 예: `$'call\nwrote\nshell' 3 → "[SCV 지휘] 이 세션이 맡기지 않고 도구를 3번째 쓰려 한다 — 사람은 이 세션이 풀려나기를 기다린다. 지금 에이전트를 뒤에서 띄워 받은 말과 여기까지 알아낸 것을 넘기고, 한 줄로 답하고 턴을 끝내라. 이번 한 번으로 끝나거나 사람의 답이 있어야 하는 일 · 사람이 직접 하라고 한 일이면 같은 것을 다시 부르면 지나간다(한 턴에 한 번만 멈춘다)."`
 - 예: `$'handed\ncall\ncall\ncall' 3 → ""`
 - 예: `$'call\ncall\ncall\nstopped\ncall' 3 → ""`
 - 예: `$'call\ncall\ncall' 0 → ""`
