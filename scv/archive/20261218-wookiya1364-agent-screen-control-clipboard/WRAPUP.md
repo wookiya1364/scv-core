@@ -13,7 +13,7 @@
 
 ## 2. 관찰
 
-- 관찰한 사실과 측정값: 맥프로_slay 기록에서 에이전트의 computer-use 호출 73회 중 71회는 정상으로 끝났고, 막힌 2회는 SCV 훅의 거절이었다. 근거 코드는 origin/main `core/scripts/lib/lead.sh` 640~646(지휘 규칙 셋째 줄), 1636(화면 도구 판별), 1665~1668(deny · brief 글), `core/scripts/lead.sh` gate-tool.
+- 관찰한 사실과 측정값: 다른 긴 세션의 기록에서 에이전트의 computer-use 호출 73회 중 71회는 정상으로 끝났고, 막힌 2회는 SCV 훅의 거절이었다. 근거 코드는 origin/main `core/scripts/lib/lead.sh` 640~646(지휘 규칙 셋째 줄), 1636(화면 도구 판별), 1665~1668(deny · brief 글), `core/scripts/lead.sh` gate-tool.
 - 정상일 때와 차이: 훅이 없을 때 에이전트의 화면 조작은 대부분 끝까지 갔다. "도중에 끊긴다"는 0.124.0 의 전제가 이 기록과 맞지 않는다.
 
 ## 3. 가설
