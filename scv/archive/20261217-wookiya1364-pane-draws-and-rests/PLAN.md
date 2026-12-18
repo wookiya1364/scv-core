@@ -3,7 +3,7 @@ title: 대시보드는 치면 그려지고, 못 그리면 이유를 말하고, �
 slug: 20261217-wookiya1364-pane-draws-and-rests
 author: wookiya1364
 created_at: 2026-12-17
-status: planned
+status: testing
 kind: feature
 lang: korean
 tags: [scv-dashboard, performance, pane]
