@@ -176,9 +176,23 @@ jobs:
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 6
+    # 맥 조각이 러너를 못 받아 cancelled 로 끝나면(GitHub 맥 자리 부족) 그 조각은 시험 결과가 아니다.
+    # 진짜 실패 · 사람이 취소한 것 · 돌다 시간이 넘은 것은 그대로 막는다. 자리를 못 받은 조각만, 같은 커밋을 이 맥에서
+    # 돌려 통과했다는 기록(커밋 상태 mac-gap/local)이 있을 때 통과한다 — tools/mac-gap.sh. 필수 검사 이름은 바뀌지 않는다.
+    permissions:
+      contents: read
+      actions: read
+      checks: read
+      statuses: read
     steps:
+      - uses: actions/checkout@v5
       - name: Verdict
         env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.run_id }}
+          ATTEMPT: ${{ github.run_attempt }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
           PLAN_RESULT: ${{ needs.plan.result }}
           FULL: ${{ needs.plan.outputs.full }}
           MACOS: ${{ needs.plan.outputs.macos }}
@@ -186,7 +200,15 @@ jobs:
         run: |
           echo "plan=$PLAN_RESULT full=$FULL macos=$MACOS shards=$SHARDS"
           [[ "$PLAN_RESULT" == "success" ]] || exit 1
-          if [[ "$FULL" == "true" && "$MACOS" == "yes" ]]; then [[ "$SHARDS" == "success" ]]; else [[ "$SHARDS" == "skipped" ]]; fi
+          if [[ "$FULL" == "true" && "$MACOS" == "yes" ]]; then
+            case "$SHARDS" in
+              success) ;;
+              cancelled) bash tools/mac-gap.sh verdict ;;
+              *) exit 1 ;;
+            esac
+          else
+            [[ "$SHARDS" == "skipped" ]]
+          fi
 
   deckui:
     name: DeckUI

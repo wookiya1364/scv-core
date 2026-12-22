@@ -1,0 +1,179 @@
+#!/usr/bin/env bash
+# mac-gap.sh — GitHub 가 맥 자리를 주지 않은 맥 조각만 이 맥에서 돌려, 통과했을 때만 합치게 한다.
+#
+# 왜: 맥 조각이 러너를 못 받고 15분 뒤 cancelled("The job was not acquired by Runner ...")로 끝나는 날이 있다.
+# 그 조각은 시험 결과가 아니다. 그렇다고 맥 확인 없이 합치지도 않는다 — 시험의 진짜 실패는 그대로 막고,
+# 자리를 못 받은 조각만 같은 커밋으로 이 맥에서 돌려 통과해야 "Contracts (macos-latest)" 가 통과한다.
+# main 의 필수 검사 설정은 바꾸지 않는다(필수 이름은 그대로, 판정 방법만 이 도구가 한다).
+#
+# 쓰는 법: bash tools/mac-gap.sh <명령>
+#   verdict         CI 의 "Contracts (macos-latest)" 가 부른다. 환경: REPO RUN_ID ATTEMPT HEAD_SHA GH_TOKEN
+#                   0 = 맥 조각이 다 통과했거나, 못 돈 조각을 이 맥이 통과시켰다고 적혀 있다 · 1 = 진짜 실패 또는 이 맥 확인이 아직 없다
+#   run <N>...      이 작업 폴더의 현재 커밋으로 맥 조각 N 번을 CI 와 같은 명령으로 돌린다 (조각마다 차례로)
+#   merge <PR>      PR 의 검사를 기다리다가 못 돈 조각만 있으면 이 맥에서 돌리고, 통과하면 확인 기록을 남겨 합친다
+#                   환경: GITHUB_REPOSITORY · 작업 폴더 = PR 의 머리 커밋 · 시험 로그 폴더 MAC_GAP_DIR (없으면 임시 폴더)
+#   classify        표준 입력 '조각이름<TAB>결론<TAB>못받음(0|1)' → OK | GAP <번호..> | REAL <이름..>
+#   covers <목록> <기록>   기록(shards=6,7)이 못 돈 조각 목록(6 7)을 덮으면 yes
+#
+# 구별: 사람이 취소했거나 돌다 시간이 넘어 취소된 조각은 자리를 못 받은 것과 다르다 — 못 돈 것은 "러너가 배정된 적이
+# 없음(runner_id 0 · 단계 없음)" 이고 "not acquired by Runner" 주석이 있는 것뿐이다. 나머지 취소는 진짜 실패로 막는다.
+# 확인 기록: 커밋 상태 mac-gap/local (description: shards=7) — 이 맥이 통과시킨 조각 번호.
+# bash 3.2 에서도 돈다(맥 기본 bash).
+
+set -uo pipefail
+MG_CONTEXT="mac-gap/local"
+MG_SHARDS=7
+
+# ── 순수: 줄 '조각이름<TAB>결론<TAB>못받음' → OK | GAP <번호..> | REAL <이름..>
+mg_classify() {
+  awk -F'\t' '
+    $1 !~ /^Shard \(macos / { next }
+    { match($1, /[0-9]+\//); n = substr($1, RSTART, RLENGTH - 1) }
+    $2 == "success" || $2 == "skipped" || $2 == "" { next }
+    $2 == "cancelled" && $3 == 1 { gap = gap " " n; next }
+    { real = real " " $1 }
+    END {
+      if (real != "") print "REAL" real
+      else if (gap != "") print "GAP" gap
+      else print "OK"
+    }'
+}
+
+# ── 순수: '6 7' 과 'shards=6,7' → yes | no
+mg_covers() {
+  local need="$1" have="${2#shards=}" n
+  have="${have%% *}"; have=",${have},"
+  [[ -n "${need// /}" ]] || { echo no; return; }
+  for n in $need; do
+    [[ "$have" == *",${n},"* ]] || { echo no; return; }
+  done
+  echo yes
+}
+
+# ── 순수: 조각 번호들 → 'shards=6,7'
+mg_record() { local out="" n; for n in "$@"; do out="${out:+$out,}$n"; done; echo "shards=$out"; }
+
+mg_ann() { # <repo> <job id> → 못 받음 주석이 있으면 1
+  local c
+  c="$(gh api "repos/$1/check-runs/$2/annotations" --jq '[.[]?.message // "" | select(test("not acquired by Runner"))] | length' 2>/dev/null || echo 0)"
+  [[ "${c:-0}" -gt 0 ]] && echo 1 || echo 0
+}
+
+mg_verdict() {
+  local jobs rows id name concl runner steps never gap_nums status desc verdict state
+  jobs="$(gh api "repos/$REPO/actions/runs/$RUN_ID/attempts/$ATTEMPT/jobs?per_page=100" 2>/dev/null)" || { echo "::error::조각 결과를 읽지 못함"; return 1; }
+  rows=""
+  while IFS=$'\t' read -r id name concl runner steps; do
+    [[ -n "$id" ]] || continue
+    never=0
+    if [[ "$concl" == cancelled && "${runner:-0}" == 0 && "${steps:-0}" == 0 ]]; then never="$(mg_ann "$REPO" "$id")"; fi
+    rows="${rows}${name}"$'\t'"${concl}"$'\t'"${never}"$'\n'
+  done < <(jq -r '.jobs[] | select(.name | startswith("Shard (macos")) | [.id, .name, (.conclusion // ""), (.runner_id // 0), (.steps | length)] | @tsv' <<<"$jobs")
+  verdict="$(printf '%s' "$rows" | mg_classify)"
+  echo "맥 조각 판정: $verdict"
+  case "$verdict" in
+    OK) return 0 ;;
+    REAL*) echo "::error::맥 조각이 실제로 실패했거나 사람이 · 시간 초과로 취소됨:${verdict#REAL} — 자리를 못 받은 것이 아니라서 막는다"; return 1 ;;
+  esac
+  gap_nums="${verdict#GAP }"
+  status="$(gh api "repos/$REPO/commits/$HEAD_SHA/statuses?per_page=100" --jq "[.[] | select(.context==\"$MG_CONTEXT\")][0] | [.state // \"\", .description // \"\"] | @tsv" 2>/dev/null || true)"
+  state="${status%%$'\t'*}"; desc="${status#*$'\t'}"
+  if [[ "$state" == success && "$(mg_covers "$gap_nums" "$desc")" == yes ]]; then
+    echo "::warning::맥 조각 ${gap_nums} 은 GitHub 가 자리를 주지 않아 이 맥에서 같은 커밋(${HEAD_SHA:0:7})으로 돌려 통과했다 (${desc})"
+    [[ -z "${GITHUB_STEP_SUMMARY:-}" ]] || printf '### 못 돈 맥 조각 %s\n\nGitHub 가 맥 자리를 주지 않았다. 같은 커밋 `%s` 을 이 맥에서 돌려 통과한 기록이 있어 통과로 센다 (`%s`).\n' "$gap_nums" "${HEAD_SHA:0:7}" "$desc" >> "$GITHUB_STEP_SUMMARY"
+    return 0
+  fi
+  echo "::error::맥 조각 ${gap_nums} 은 GitHub 가 자리를 주지 않아 돌지 못했고, 이 맥에서 돌려 통과한 기록(${MG_CONTEXT})이 아직 없다. 합치려면: bash tools/mac-gap.sh merge <PR 번호>"
+  [[ -z "${GITHUB_STEP_SUMMARY:-}" ]] || printf '### 못 돈 맥 조각 %s — 이 맥 확인 기다림\n\n`bash tools/mac-gap.sh merge <PR>` 가 이 커밋을 이 맥에서 돌려 통과하면 기록을 남기고 이 검사를 다시 돌린다.\n' "$gap_nums" >> "$GITHUB_STEP_SUMMARY"
+  return 1
+}
+
+mg_run() { # <조각 번호..> — 현재 커밋을 CI 와 같은 명령으로 조각마다 차례로
+  local n rc=0 modern
+  modern="$(command -v brew >/dev/null 2>&1 && echo "$(brew --prefix)/bin" || echo /opt/homebrew/bin)"
+  for n in "$@"; do
+    echo "── 맥 조각 ${n}/${MG_SHARDS} 을 이 맥에서 돌린다 ($(git log -1 --format=%h))"
+    if [[ "$n" == 1 ]]; then
+      find core/scripts core/tests tests tools -type f -name '*.sh' -exec bash -n {} + || rc=1
+      bash core/scripts/check-frontmatter.sh --project-dir . || rc=1
+    fi
+    PATH="$modern:$PATH" bash core/tests/run-focused.sh --dir tests --dir core/tests --also core/tests/run-dry.sh \
+      --shard "${n}/${MG_SHARDS}" --timings core/tests/timings-macos.tsv || rc=1
+  done
+  return $rc
+}
+
+mg_merge() {
+  local pr="$1" repo="${GITHUB_REPOSITORY:-}" head json pending gaprows gap real total=0 sha tries=0 out state contracts logdir
+  [[ "$pr" =~ ^[0-9]+$ ]] || { echo "PR 번호가 필요하다"; return 2; }
+  [[ -n "$repo" ]] || { echo "GITHUB_REPOSITORY 가 없다"; return 2; }
+  logdir="${MAC_GAP_DIR:-$(mktemp -d "${TMPDIR:-/tmp}/mac-gap.XXXXXX")}"; mkdir -p "$logdir"
+  sha="$(git rev-parse HEAD)"
+  [[ -z "$(git status --porcelain --untracked-files=no)" ]] || { echo "::error::작업 폴더에 커밋하지 않은 것이 있다"; return 1; }
+  head="$(gh pr view "$pr" -R "$repo" --json headRefOid --jq .headRefOid)"
+  [[ "$head" == "$sha" ]] || { echo "::error::PR 머리(${head:0:7})와 이 작업 폴더의 커밋(${sha:0:7})이 다르다"; return 1; }
+  while [[ $total -lt 10800 ]]; do
+    json="$(gh pr view "$pr" -R "$repo" --json statusCheckRollup,mergeStateStatus,state 2>/dev/null || true)"
+    if [[ -n "$json" ]]; then
+      [[ "$(jq -r .state <<<"$json")" == MERGED ]] && { echo "#${pr} 는 이미 합쳐졌다"; return 0; }
+      # 필수 맥 판정(Contracts)을 뺀 나머지 검사에서 끝난 것 중 실패 · 취소를 모은다
+      real="$(jq -r '[.statusCheckRollup[]? | select(.name != "Contracts (macos-latest)") | select(.conclusion=="FAILURE" or .conclusion=="TIMED_OUT" or .conclusion=="ACTION_REQUIRED" or (.conclusion=="CANCELLED" and (.name | startswith("Shard (macos") | not)))] | map(.name) | join(", ")' <<<"$json")"
+      [[ -z "$real" ]] || { echo "::error::실패한 검사가 있어 합치지 않는다: $real"; return 1; }
+      pending="$(jq '[.statusCheckRollup[]? | select((.status // "COMPLETED") != "COMPLETED") | select(.name != "Contracts (macos-latest)")] | length' <<<"$json")"
+      gaprows="$(jq -r '.statusCheckRollup[]? | select((.name | startswith("Shard (macos")) and .conclusion=="CANCELLED") | [.name, (.detailsUrl // "")] | @tsv' <<<"$json")"
+      if [[ "$pending" -eq 0 && -n "$gaprows" ]]; then
+        # 취소된 맥 조각이 정말 못 받은 것인지 주석으로 읽는다
+        local rows="" nm url jid
+        while IFS=$'\t' read -r nm url; do
+          jid="${url##*/job/}"
+          rows="${rows}${nm}"$'\t'"cancelled"$'\t'"$(mg_ann "$repo" "$jid")"$'\n'
+        done <<<"$gaprows"
+        gap="$(printf '%s' "$rows" | mg_classify)"
+        case "$gap" in
+          REAL*) echo "::error::취소된 맥 조각이 자리를 못 받은 것이 아니다:${gap#REAL} — 합치지 않는다"; return 1 ;;
+          GAP*)
+            local nums="${gap#GAP }" n
+            echo "자리를 못 받은 맥 조각:${nums} — 같은 커밋(${sha:0:7})을 이 맥에서 돌린다"
+            for n in $nums; do
+              mg_run "$n" > "$logdir/shard-$n.log" 2>&1 || { echo "::error::맥 조각 ${n} 이 이 맥에서 실패함 · $logdir/shard-$n.log"; tail -25 "$logdir/shard-$n.log"; return 1; }
+              echo "맥 조각 ${n} 이 이 맥에서 통과 — $(tail -1 "$logdir/shard-$n.log")"
+            done
+            # shellcheck disable=SC2086
+            gh api "repos/$repo/statuses/$sha" -f state=success -f context="$MG_CONTEXT" -f description="$(mg_record $nums) · $(hostname -s) 에서 통과" >/dev/null || return 1
+            echo "확인 기록을 남겼다 ($MG_CONTEXT $(mg_record $nums))"
+            ;;
+        esac
+      fi
+      contracts="$(jq -r '[.statusCheckRollup[]? | select(.name=="Contracts (macos-latest)")][0].conclusion // ""' <<<"$json")"
+      # 확인 기록이 있어도 이미 실패로 끝난 Contracts 는 다시 돌려야 한다 (끝난 실행만 다시 돌릴 수 있다)
+      if [[ "$contracts" == FAILURE ]]; then
+        local rid
+        rid="$(jq -r '[.statusCheckRollup[]? | select(.name=="Contracts (macos-latest)")][0].detailsUrl' <<<"$json" | sed -n 's|.*/runs/\([0-9]*\)/job/.*|\1|p')"
+        [[ -n "$rid" ]] && gh run rerun "$rid" -R "$repo" --job "$(jq -r '[.statusCheckRollup[]? | select(.name=="Contracts (macos-latest)")][0].detailsUrl' <<<"$json" | sed -n 's|.*/job/\([0-9]*\).*|\1|p')" >/dev/null 2>&1 || true
+      fi
+      state="$(jq -r .mergeStateStatus <<<"$json")"
+      if [[ "$pending" -eq 0 && "$contracts" == SUCCESS && "$state" != BLOCKED && "$state" != DIRTY && "$state" != DRAFT ]]; then
+        while :; do
+          tries=$((tries + 1))
+          if out="$(gh pr merge "$pr" -R "$repo" --merge 2>&1)"; then echo "$out"; echo "#${pr} 를 합쳤다"; return 0; fi
+          echo "$out"
+          [[ "$(gh pr view "$pr" -R "$repo" --json state --jq .state 2>/dev/null)" == MERGED ]] && return 0
+          [[ "$out" == *"Something went wrong"* || "$out" == *"Server Error"* || "$out" == *"502"* || "$out" == *"503"* ]] && [[ $tries -lt 4 ]] || { echo "::error::합치지 못함"; return 1; }
+          sleep $((15 * tries))
+        done
+      fi
+    fi
+    sleep 30; total=$((total + 30))
+  done
+  echo "::error::3시간 안에 합칠 수 있게 되지 않음"; return 1
+}
+
+cmd="${1:-}"; shift || true
+case "$cmd" in
+  classify) mg_classify ;;
+  covers) mg_covers "${1:-}" "${2:-}" ;;
+  verdict) : "${REPO:?}" "${RUN_ID:?}" "${ATTEMPT:?}" "${HEAD_SHA:?}"; mg_verdict ;;
+  run) [[ $# -gt 0 ]] || { echo "조각 번호가 필요하다"; exit 2; }; mg_run "$@" ;;
+  merge) mg_merge "${1:-}" ;;
+  *) sed -n '2,19p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//' >&2; exit 2 ;;
+esac
