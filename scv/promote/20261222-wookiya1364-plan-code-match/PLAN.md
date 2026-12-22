@@ -143,6 +143,8 @@ flow(
 
 - **2026-12-22 진행** — 8단계 끝: 창(대시보드) 상자에 자동 계획 만듦 · 안 맞음 · 확인 못 함 줄 — 그림 evidence/step-8-pane-auto-unmatched-unknown.png. 래퍼는 훅 연결 변경 없음(세 훅이 이미 core 훅을 부른다)
 
+- **2026-12-22 진행** — 8단계 끝: 코어(5d1911f)와 창(4fe82b5)을 분기에 커밋함. 진짜 훅으로 하는 앱 확인은 남음
+
 ## Links
 
 - Raw originals: (listed in frontmatter)
