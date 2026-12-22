@@ -34,6 +34,7 @@ echo "G2. 기록이 덮는가"
 [[ "$(bash "$TOOL" covers "6 7" "shards=5,6,7")" == yes ]] && ok "6 7 ⊂ shards=5,6,7" || fail "G2c"
 [[ "$(bash "$TOOL" covers "" "shards=7")" == no ]] && ok "빈 목록은 통과로 세지 않는다" || fail "G2d"
 [[ "$(bash "$TOOL" covers "1" "shards=17")" == no ]] && ok "1 은 17 에 들어 있지 않다" || fail "G2e"
+[[ "$(bash "$TOOL" covers "2 3" "shards=2,3 · 이 맥 2 · GitHub 3")" == yes ]] && ok "뒤에 붙은 설명(이 맥 · GitHub)이 있어도 shards= 만 읽는다" || fail "G2f"
 
 echo "G3. verdict (가짜 gh)"
 mkdir -p "$WORK/bin"

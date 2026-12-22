@@ -88,19 +88,31 @@ mg_verdict() {
   return 1
 }
 
-mg_run() { # <조각 번호..> — 현재 커밋을 CI 와 같은 명령으로 조각마다 차례로
-  local n rc=0 modern
+mg_run() { # <조각 번호..> — 현재 커밋의 깨끗한 복사본을 옆 저장소가 없는 자리에서, CI 와 같은 명령으로 조각마다 차례로
+  # 이 작업 폴더 곁에는 옆 저장소(scv-claude-code 등)가 있고 커밋하지 않은 것도 있어 결과에 섞인다 — GitHub 러너에는 없다.
+  # 그래서 같은 커밋을 임시 폴더에 새로 받아(추적하는 파일만) 거기서 돌린다. 시험을 건너뛰거나 기대를 바꾸지 않는다.
+  local n rc=0 modern sha tmp copy
   modern="$(command -v brew >/dev/null 2>&1 && echo "$(brew --prefix)/bin" || echo /opt/homebrew/bin)"
+  sha="$(git rev-parse HEAD)"
+  tmp="$(mktemp -d "${TMPDIR:-/tmp}/mac-gap-run.XXXXXX")"; copy="$tmp/scv-core"
+  git clone -q --no-hardlinks . "$copy" && git -C "$copy" checkout -q "$sha" || { echo "::error::깨끗한 복사본을 만들지 못함"; return 1; }
   for n in "$@"; do
-    echo "── 맥 조각 ${n}/${MG_SHARDS} 을 이 맥에서 돌린다 ($(git log -1 --format=%h))"
+    echo "── 맥 조각 ${n}/${MG_SHARDS} 을 이 맥에서 돌린다 (${sha:0:7} · 깨끗한 복사본 · 옆 저장소 없음)"
     if [[ "$n" == 1 ]]; then
-      find core/scripts core/tests tests tools -type f -name '*.sh' -exec bash -n {} + || rc=1
-      bash core/scripts/check-frontmatter.sh --project-dir . || rc=1
+      ( cd "$copy" && find core/scripts core/tests tests tools -type f -name '*.sh' -exec bash -n {} + ) || rc=1
+      ( cd "$copy" && bash core/scripts/check-frontmatter.sh --project-dir . ) || rc=1
     fi
-    PATH="$modern:$PATH" bash core/tests/run-focused.sh --dir tests --dir core/tests --also core/tests/run-dry.sh \
-      --shard "${n}/${MG_SHARDS}" --timings core/tests/timings-macos.tsv || rc=1
+    ( cd "$copy" && env -u CLAUDE_CODE_SESSION_ID -u CLAUDECODE -u CLAUDE_CODE_ENTRYPOINT -u SCV_SKILLS_DIR PATH="$modern:$PATH" \
+        bash core/tests/run-focused.sh --dir tests --dir core/tests --also core/tests/run-dry.sh \
+        --shard "${n}/${MG_SHARDS}" --timings core/tests/timings-macos.tsv ) || rc=1
   done
+  [[ "$tmp" == "${TMPDIR:-/tmp}"/mac-gap-run.* ]] && rm -rf "$tmp"
   return $rc
+}
+
+# 이 PR 의 맥 조각 n 이 GitHub 에서 지금 어떻게 끝났는지: SUCCESS · FAILURE · CANCELLED · 빈 값(아직)
+mg_gh_shard() { # <PR> <repo> <n>
+  gh pr view "$1" -R "$2" --json statusCheckRollup --jq "[.statusCheckRollup[]? | select(.name==\"Shard (macos $3/${MG_SHARDS})\")][0].conclusion // \"\"" 2>/dev/null
 }
 
 mg_merge() {
@@ -132,15 +144,29 @@ mg_merge() {
         case "$gap" in
           REAL*) echo "::error::취소된 맥 조각이 자리를 못 받은 것이 아니다:${gap#REAL} — 합치지 않는다"; return 1 ;;
           GAP*)
-            local nums="${gap#GAP }" n
-            echo "자리를 못 받은 맥 조각:${nums} — 같은 커밋(${sha:0:7})을 이 맥에서 돌린다"
+            local nums="${gap#GAP }" n g mine="" theirs=""
+            echo "자리를 못 받은 맥 조각:${nums} — 같은 커밋(${sha:0:7})을 조각마다 차례로(동시에 돌면 시간 재는 시험이 흔들려 한 번에 하나) 이 맥에서 돌린다"
             for n in $nums; do
-              mg_run "$n" > "$logdir/shard-$n.log" 2>&1 || { echo "::error::맥 조각 ${n} 이 이 맥에서 실패함 · $logdir/shard-$n.log"; tail -25 "$logdir/shard-$n.log"; return 1; }
-              echo "맥 조각 ${n} 이 이 맥에서 통과 — $(tail -1 "$logdir/shard-$n.log")"
+              # 이 맥에서 도는 동안 GitHub 가 자리를 줘 끝냈으면 그 결과를 쓴다. 진짜 실패면 막는다.
+              g="$(mg_gh_shard "$pr" "$repo" "$n")"
+              case "$g" in
+                SUCCESS) echo "맥 조각 ${n} 은 GitHub 가 그 사이 돌려 통과시켰다 — 이 맥에서는 돌리지 않는다"; theirs="$theirs $n"; continue ;;
+                FAILURE|TIMED_OUT) echo "::error::맥 조각 ${n} 이 GitHub 에서 실패했다 — 합치지 않는다"; return 1 ;;
+              esac
+              if mg_run "$n" > "$logdir/shard-$n.log" 2>&1; then
+                echo "맥 조각 ${n} 이 이 맥에서 통과 — $(tail -1 "$logdir/shard-$n.log")"; mine="$mine $n"
+              else
+                g="$(mg_gh_shard "$pr" "$repo" "$n")"
+                case "$g" in
+                  SUCCESS) echo "맥 조각 ${n} 은 이 맥에서 실패했지만 그 사이 GitHub 가 돌려 통과시켰다 — GitHub 결과를 쓴다 (이 맥 로그 $logdir/shard-$n.log)"; theirs="$theirs $n" ;;
+                  *) echo "::error::맥 조각 ${n} 이 이 맥에서 실패함 · $logdir/shard-$n.log"; tail -25 "$logdir/shard-$n.log"; return 1 ;;
+                esac
+              fi
             done
             # shellcheck disable=SC2086
-            gh api "repos/$repo/statuses/$sha" -f state=success -f context="$MG_CONTEXT" -f description="$(mg_record $nums) · $(hostname -s) 에서 통과" >/dev/null || return 1
-            echo "확인 기록을 남겼다 ($MG_CONTEXT $(mg_record $nums))"
+            gh api "repos/$repo/statuses/$sha" -f state=success -f context="$MG_CONTEXT" \
+              -f description="$(mg_record $nums) · 이 맥${mine:- 없음} · GitHub${theirs:- 없음}" >/dev/null || return 1
+            echo "확인 기록을 남겼다 ($MG_CONTEXT $(mg_record $nums) · 이 맥${mine:- 없음} · GitHub${theirs:- 없음})"
             ;;
         esac
       fi
