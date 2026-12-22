@@ -38,7 +38,7 @@
 | 판정/gear | 입력을 보고 예/아니오나 판정 이름 하나를 낸다 | 19 | [judge-gear.md](judge-gear.md) |
 | 판정/lead | 입력을 보고 예/아니오나 판정 이름 하나를 낸다 | 14 | [judge-lead.md](judge-lead.md) |
 | 판정/measure | 입력을 보고 예/아니오나 판정 이름 하나를 낸다 | 7 | [judge-measure.md](judge-measure.md) |
-| 판정/plan-record | 입력을 보고 예/아니오나 판정 이름 하나를 낸다 | 3 | [judge-plan-record.md](judge-plan-record.md) |
+| 판정/plan-record | 입력을 보고 예/아니오나 판정 이름 하나를 낸다 | 4 | [judge-plan-record.md](judge-plan-record.md) |
 | 판정/plan | 입력을 보고 예/아니오나 판정 이름 하나를 낸다 | 1 | [judge-plan.md](judge-plan.md) |
 | 판정/release | 입력을 보고 예/아니오나 판정 이름 하나를 낸다 | 3 | [judge-release.md](judge-release.md) |
 | 판정/turn | 입력을 보고 예/아니오나 판정 이름 하나를 낸다 | 8 | [judge-turn.md](judge-turn.md) |
@@ -73,7 +73,7 @@
 | 조립/lead | 조각을 받아 정해진 모양의 글을 만든다 — 줄 · 표 · 메시지 | 15 | [build-lead.md](build-lead.md) |
 | 조립/measure | 조각을 받아 정해진 모양의 글을 만든다 — 줄 · 표 · 메시지 | 7 | [build-measure.md](build-measure.md) |
 | 조립/notice | 조각을 받아 정해진 모양의 글을 만든다 — 줄 · 표 · 메시지 | 2 | [build-notice.md](build-notice.md) |
-| 조립/plan-record | 조각을 받아 정해진 모양의 글을 만든다 — 줄 · 표 · 메시지 | 3 | [build-plan-record.md](build-plan-record.md) |
+| 조립/plan-record | 조각을 받아 정해진 모양의 글을 만든다 — 줄 · 표 · 메시지 | 5 | [build-plan-record.md](build-plan-record.md) |
 | 조립/release | 조각을 받아 정해진 모양의 글을 만든다 — 줄 · 표 · 메시지 | 3 | [build-release.md](build-release.md) |
 | 조립/settings | 조각을 받아 정해진 모양의 글을 만든다 — 줄 · 표 · 메시지 | 1 | [build-settings.md](build-settings.md) |
 | 조립/turn | 조각을 받아 정해진 모양의 글을 만든다 — 줄 · 표 · 메시지 | 6 | [build-turn.md](build-turn.md) |
@@ -90,4 +90,4 @@
 | 변환 | 한 표기를 다른 표기로 바꾼다 — 경로 · 날짜 · 단위 · 인코딩 | 41 | [convert.md](convert.md) |
 | 지문 | 내용에서 짧은 식별값을 만든다 — 해시 · 키 · 이름 | 6 | [fingerprint.md](fingerprint.md) |
 
-전체 635개
+전체 638개

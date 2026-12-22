@@ -18,17 +18,21 @@
 # 예: $'- **2026-12-22 진행** — 한 일\n  - 에이전트: A1\n  - 파일: a.js, b.css\n- **2026-12-22 진행** — 남의 일\n  - 에이전트: B2\n  - 파일: z.js' A1 → $'a.js\nb.css'
 # 예: $'- **2026-12-22 진행** — 한 일\n  - 에이전트: A1\n  - 파일: a.js\n- **2026-12-22 진행** — 또\n  - 에이전트: A1\n  - 파일: a.js, c.js' A1 → $'a.js\nc.js'
 # 예: $'- **2026-12-22 진행** — 한 일\n  - 파일: a.js' A1 → ""
+# 예: $'- **2026-12-22 진행** — 옛 일\n  - 에이전트: A1\n  - 기록 시각: 100\n  - 파일: a.js\n- **2026-12-22 진행** — 새 일\n  - 에이전트: A1\n  - 기록 시각: 300\n  - 파일: b.js' A1 200 → "b.js"
 # 예: "" A1 → ""
 # 예: "x" "" → ""
 scv_pr_files() {
-  local text="${1:-}" agent="${2:-}"
+  local text="${1:-}" agent="${2:-}" since="${3:-0}"
   [[ -n "$text" && -n "$agent" ]] || return 0
-  printf '%s\n' "$text" | LC_ALL=C awk -v agent="$agent" '
+  [[ "$since" =~ ^[0-9]+$ ]] || since=0
+  printf '%s\n' "$text" | LC_ALL=C awk -v agent="$agent" -v since="$since" '
     function flush(   i, n, p, parts) {
-      if (mine) { n = split(files, parts, ","); for (i = 1; i != n + 1; i++) { p = parts[i]; gsub(/^[ \t]+|[ \t]+$/, "", p); if (p != "" && !(p in seen)) { seen[p] = 1; order[++cnt] = p } } }
-      mine = 0; files = ""
+      d = (ts + 0) - (since + 0)
+      if (mine && (since + 0 == 0 || substr(d, 1, 1) != "-")) { n = split(files, parts, ","); for (i = 1; i != n + 1; i++) { p = parts[i]; gsub(/^[ \t]+|[ \t]+$/, "", p); if (p != "" && !(p in seen)) { seen[p] = 1; order[++cnt] = p } } }
+      mine = 0; files = ""; ts = 0
     }
     /^- \*\*/ { flush(); next }
+    /^  - 기록 시각: / { ts = substr($0, length("  - 기록 시각: ") + 1) + 0; next }
     /^  - 에이전트: / { v = substr($0, length("  - 에이전트: ") + 1); gsub(/[ \t]+$/, "", v); if (v == agent) mine = 1; next }
     /^  - 파일: / { files = files (files == "" ? "" : ",") substr($0, length("  - 파일: ") + 1); next }
     END { flush(); for (i = 1; i != cnt + 1; i++) print order[i] }'
@@ -110,8 +114,8 @@ scv_pr_read() {
 # @pure
 # 역할: 말을 넘겼을 때 계획의 변경 이력에 넣을 접수 줄 글을 만든다 — 받은 말은 한 줄로 줄여 앞 80자만 싣는다
 # 종류: 조립/plan-record
-# 예: 2026-12-22 A1 "색을 바꿔 줘" → $'- **2026-12-22 접수** — 색을 바꿔 줘\n  - 에이전트: A1'
-# 예: 2026-12-22 A1 $'두 줄\n이다' → $'- **2026-12-22 접수** — 두 줄 이다\n  - 에이전트: A1'
+# 예: 2026-12-22 A1 "색을 바꿔 줘" → $'**2026-12-22 접수** — 색을 바꿔 줘\n에이전트: A1'
+# 예: 2026-12-22 A1 $'두 줄\n이다' → $'**2026-12-22 접수** — 두 줄 이다\n에이전트: A1'
 # 예: 2026-12-22 "" "x" → ""
 # 예: "" A1 "x" → ""
 # 예: 2026-12-22 A1 "" → ""
@@ -121,7 +125,7 @@ scv_pr_receipt() {
   said="${said//$'\n'/ }"; said="${said//$'\t'/ }"
   said="${said#"${said%%[![:space:]]*}"}"; said="${said%"${said##*[![:space:]]}"}"
   [[ -n "$said" ]] || return 0
-  printf -- '- **%s 접수** — %s\n  - 에이전트: %s' "$day" "${said:0:80}" "$agent"
+  printf -- '**%s 접수** — %s\n에이전트: %s' "$day" "${said:0:80}" "$agent"
 }
 
 # @pure
@@ -137,4 +141,72 @@ scv_pr_verify_text() {
   [[ -z "$missing" ]] || printf '%s\n' "$missing"
   [[ -z "$extra" ]] || printf '%s\n' "$extra"
   printf '%s' "마지막 줄을 글머리 없이 꼭 이 모양으로 쓴다 — 확인: 맞음 $nonce  또는  확인: 다름 $nonce (다르면 그 위에 까닭을 쓴다)."
+}
+
+# @pure
+# 역할: 끝 훅이 고친 에이전트에게 돌려줄 이유 글을 판정별로 만든다 — back-record 는 빠진 · 남는 파일과 기록 명령, verify 는 확인 에이전트를 띄워 줄 글, back-verify 는 다르다는 확인 결과. 그 밖의 판정은 빈 글
+# 종류: 조립/plan-record
+# 예: back-verify A1 p 2 "" "" "" "" 1 2 → "[SCV 확인 · 되돌림 2/2] 확인 에이전트가 기록과 변경이 다르다고 했다. 코드나 기록을 바로잡고, 다시 끝내면 새 확인을 받는다."
+# 예: pass A1 p 2 "" "" "" "" 0 2 → ""
+scv_pr_reason() {
+  local verdict="${1:-}" agent="${2:-}" plan="${3:-}" step="${4:-1}" missing="${5:-}" extra="${6:-}" cmd="${7:-}" vtext="${8:-}" backs="${9:-0}" cap="${10:-2}" n
+  [[ "$backs" =~ ^[0-9]+$ ]] || backs=0
+  n=$((backs + 1))
+  case "$verdict" in
+    back-record)
+      printf '%s\n' "[SCV 기록 · 되돌림 $n/$cap] 코드를 고쳤는데 계획 기록과 고친 파일이 맞지 않는다."
+      [[ -z "$missing" ]] || printf '%s\n' "$missing"
+      [[ -z "$extra" ]] || printf '%s\n' "$extra"
+      printf '%s' "기록 명령(고친 파일을 모두 적는다): bash \"$cmd\" progress $plan --step $step --state doing --note \"한 일 한 줄\" --agent $agent --files \"파일, 파일\" — 하지 않은 일과 고치지 않은 파일은 적지 않는다. 기록한 뒤 다시 끝낸다."
+      ;;
+    verify)
+      printf '%s\n' "[SCV 확인 · 되돌림 $n/$cap] 기록과 고친 파일은 맞다. 이제 다른 에이전트의 확인이 필요하다 — 고친 에이전트 스스로의 맞음은 인정되지 않는다."
+      printf '%s\n' "Agent 도구로 새 에이전트를 띄워 아래 글을 그대로 주고, 그 에이전트가 끝나면 다시 끝낸다. 확인 줄을 이 에이전트가 쓰면 세지 않는다."
+      printf '%s' "$vtext"
+      ;;
+    back-verify)
+      printf '%s' "[SCV 확인 · 되돌림 $n/$cap] 확인 에이전트가 기록과 변경이 다르다고 했다. 코드나 기록을 바로잡고, 다시 끝내면 새 확인을 받는다."
+      ;;
+  esac
+}
+
+# @pure
+# 역할: 임시 계획의 일이 코드를 고쳤을 때 붙일 정식 계획을 점수로 고른다 — 후보 줄("이름 탭 계획 글")마다 고친 파일의 이름이 글에 나오면 3점, 말의 낱말(두 글자 이상)이 나오면 낱말마다 1점. 4점 이상이고 단독 1등이면 그 이름, 아니면 빈 글
+# 종류: 판정/plan-record
+# 예: $'p-a\t로그인 화면 login.js 를 고친다\np-b\t결제 pay.js' "src/login.js" "로그인 버튼" → "p-a"
+# 예: $'p-a\t로그인 화면 login.js\np-b\t로그인 화면 login.js' "src/login.js" "로그인" → ""
+# 예: $'p-a\t로그인 화면' "src/x.js" "버튼" → ""
+# 예: "" "a.js" "x" → ""
+scv_pr_attach() {
+  local cands="${1:-}" files="${2:-}" said="${3:-}" slug text f w s best="" top=0 tie=0 base
+  [[ -n "$cands" ]] || return 0
+  while IFS=$'\t' read -r slug text; do
+    [[ -n "$slug" ]] || continue
+    s=0
+    while IFS= read -r f; do
+      [[ -n "$f" ]] || continue
+      base="${f##*/}"
+      [[ "$text" == *"$base"* ]] && s=$((s + 3))
+    done <<< "$files"
+    for w in $said; do
+      [[ "${#w}" -ge 2 && "$text" == *"$w"* ]] && s=$((s + 1))
+    done
+    if [[ "$s" -gt "$top" ]]; then top="$s"; best="$slug"; tie=0
+    elif [[ "$s" -eq "$top" && "$s" -gt 0 ]]; then tie=1; fi
+  done <<< "$cands"
+  [[ "$top" -ge 4 && "$tie" -eq 0 ]] && printf '%s' "$best"
+  return 0
+}
+
+# @pure
+# 역할: 스크립트가 자동으로 만드는 정식 계획 글을 만든다 — 앞머리에 origin: auto, 제목은 받은 말 앞 40자. 손으로 쓰는 계획이 아니므로 검토 표시는 없다
+# 종류: 조립/plan-record
+# 예: "" 2026-12-22 "x" → ""
+scv_pr_auto_plan() {
+  local slug="${1:-}" day="${2:-}" said="${3:-}" title
+  [[ -n "$slug" && -n "$day" ]] || return 0
+  said="${said//$'\n'/ }"; said="${said//$'\t'/ }"
+  title="${said:0:40}"; [[ -n "$title" ]] || title="자동 계획"
+  printf -- '---\ntitle: %s\nslug: %s\nauthor: auto\ncreated_at: %s\nstatus: draft\nkind: feature\nlang: korean\norigin: auto\nraw_sources: []\nrefs: []\n---\n\n' "$title" "$slug" "$day"
+  printf -- '# %s\n\n## Summary\n\n임시 계획의 일이 코드를 고쳐 스크립트가 자동으로 만든 계획이다. 받은 말: %s\n\n## Goals / Non-Goals\n\n- **Goals**\n  - %s\n- **Non-Goals**\n  - (자동 계획 — 사람이 다듬을 때 적는다)\n\n## 변경 이력\n\n## Links\n' "$title" "${said:0:200}" "$title"
 }

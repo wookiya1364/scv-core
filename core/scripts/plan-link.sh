@@ -14,6 +14,7 @@
 #   plan-link.sh split <A> --with <B> --at <N> --files <B 가 고칠 파일> [--files …] [--own <A 가 고칠 파일> …] --why "<이유>"
 #   plan-link.sh join <A>
 #   plan-link.sh progress <A> --step <N> [--state doing|done|blocked|review] --note "<한 일>" [--accept-conflict]
+#     progress 는 --agent <ID> --files "a, b" 도 받는다 — 고친 파일을 기록 줄에 적어 끝 훅이 대조한다(scripts/record.sh)
 #                                                                  (0.87.4+ 상태 기본은 doing — 단계가 끝났을 때만 done)
 #                                                                  (0.87.0+ 계획 안 일의 진행 한 줄 — 대시보드가 이 줄로 단계를 센다)
 #   append · progress 는 0.87.0+ 부터 적으려는 글이 계획의 Non-Goals 와 겹치면 종료 코드 3 (사용자에게 물은 뒤 --accept-conflict)
@@ -309,12 +310,14 @@ case "$CMD" in
     ;;
 
   progress)
-    A="$1"; shift; STEPN=""; NOTE=""; PSTATE=doing; ACCEPT=0
+    A="$1"; shift; STEPN=""; NOTE=""; PSTATE=doing; ACCEPT=0; PAGENT=""; PFILES=""
     while [[ $# -gt 0 ]]; do
       case "$1" in
         --step) STEPN="${2:-}"; shift 2 ;;
         --note) NOTE="${2:-}"; shift 2 ;;
         --state) PSTATE="${2:-}"; shift 2 ;;
+        --agent) PAGENT="${2:-}"; shift 2 ;;
+        --files) PFILES="${2:-}"; shift 2 ;;
         --accept-conflict) ACCEPT=1; shift ;;
         *) usage ;;
       esac
@@ -329,7 +332,11 @@ case "$CMD" in
       echo "STOPPED: 계획이 하지 않기로 한 일과 겹친다 — 계획 밖 일이면 사용자에게 물어 append · pause 로, 같은 일이 맞으면 물은 뒤 --accept-conflict 로 다시" >&2
       exit 3
     fi
-    NA="$(scv_plan_history_add "$TA" "$(scv_tc_progress_entry "$DAY" "$STEPN" "$PSTATE" "$NOTE" "$TAG")"; printf x)"; NA="${NA%x}"
+    PENTRY="$(scv_tc_progress_entry "$DAY" "$STEPN" "$PSTATE" "$NOTE" "$TAG")"
+    [[ -z "$PAGENT" ]] || PENTRY="$PENTRY"$'\n'"에이전트: $PAGENT"
+    [[ -z "$PAGENT" ]] || PENTRY="$PENTRY"$'\n'"기록 시각: ${SCV_NOW:-$(date +%s 2>/dev/null)}"
+    [[ -z "$PFILES" ]] || PENTRY="$PENTRY"$'\n'"파일: $PFILES"
+    NA="$(scv_plan_history_add "$TA" "$PENTRY"; printf x)"; NA="${NA%x}"
     write_plan "$FA" "$TA" "$NA"
     leave_receipt progress
     echo "PROGRESS: $A (${STEPN}단계 $PSTATE: $NOTE)"

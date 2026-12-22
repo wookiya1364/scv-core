@@ -1,0 +1,201 @@
+#!/usr/bin/env bash
+# test-plan-record-flow.sh — 코드를 고친 에이전트의 끝 훅 대조 · 확인 에이전트의 판정 · 접수 줄 · 임시 계획 붙이기(scripts/record.sh).
+# 계획 20261222-wookiya1364-plan-code-match 의 T5 – T11. 임시 git 저장소와 가짜 장부로 돈다 — 앱 안의 실제 확인(T12)은 여기서 돌리지 않는다.
+set -uo pipefail
+CORE="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+REC="$CORE/scripts/record.sh"
+PL="$CORE/scripts/plan-link.sh"
+LEAD="$CORE/scripts/lead.sh"
+HOOK_END="$CORE/template/hooks/on-agent-end.sh"
+pass=0; failc=0
+ok()  { echo "ok $1"; pass=$((pass + 1)); }
+bad() { echo "✖ $1" >&2; failc=$((failc + 1)); }
+eq()  { if [[ "$2" == "$3" ]]; then ok "$1"; else bad "$1 — 기대 [$2] 실제 [$3]"; fi; }
+has() { if grep -qF -- "$2" <<<"$3"; then ok "$1"; else bad "$1 — [$2] 가 없다"; fi; }
+hasnt() { if grep -qF -- "$2" <<<"$3"; then bad "$1 — [$2] 가 있다"; else ok "$1"; fi; }
+T=$'\t'
+WORK="$(mktemp -d "${TMPDIR:-/tmp}/scv-prf.XXXXXX")"; trap 'rm -rf "$WORK"' EXIT
+export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_SYSTEM=/dev/null GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t
+export SCV_TODAY=2026-12-22 SCV_CORE_ROOT="$CORE"
+
+mkrepo() {  # 새 저장소 — 계획 하나(p-real), 에이전트 A1 이 띄워진 장부
+  local d="$WORK/$1"; mkdir -p "$d/scv/promote/p-real" "$d/scv/journal" "$d/src"
+  ( cd "$d" && git init -q . && printf 'x\n' > src/a.js && printf 'y\n' > src/b.js \
+    && printf -- '---\ntitle: 로그인 화면 login.js\nstatus: draft\n---\n# 로그인 화면\n\n## 변경 이력\n\n## Links\n' > scv/promote/p-real/PLAN.md \
+    && git add -A && git commit -q -m init )
+  printf 'launch\t100\ts1\tA1\tp-real\t2\t로그인 화면 고치기\t-\tauto\n' > "$d/scv/journal/.lead-ledger"
+  printf '%s' "$d"
+}
+SCV_NOW=1000; export SCV_NOW
+tick() { SCV_NOW=$((SCV_NOW + 10)); export SCV_NOW; }
+rec() { [[ "${1:-}" == snap ]] && tick; ( cd "$R" && PROMOTE_DIR=scv/promote SCV_JOURNAL_DIR=scv/journal bash "$REC" "$@" 2>/dev/null ); }
+plink() { tick; ( cd "$R" && PROMOTE_DIR=scv/promote ARCHIVE_DIR=scv/archive SCV_JOURNAL_DIR=scv/journal bash "$PL" "$@" 2>/dev/null ); }
+# 지휘 방식이 켜진 호스트(훅 · 턴 글 시험용)
+cp "$CORE/tests/fixtures/model-prompting/profile.env" "$WORK/on.env" 2>/dev/null || : > "$WORK/on.env"
+printf 'SCV_LEAD_AGENT_TOOL=Agent\n' >> "$WORK/on.env"
+export SCV_HOST_PROFILE="$WORK/on.env"
+
+# ---- T5 · 기록 없이 끝내려 하면 되돌린다(셸로 고친 파일도 잡힌다)
+R="$(mkrepo r1)"
+rec snap --session s1 --agent A1
+( cd "$R" && printf 'new\n' > src/a.js && printf 'more\n' > src/c.js )
+out="$(rec stop-check --session s1 --agent A1)"
+has "T5 빠진 파일 이름을 들어 되돌림" "빠짐: src/a.js, src/c.js" "$out"
+has "T5 되돌림 횟수가 보임" "되돌림 1/2" "$out"
+has "T5 기록 명령이 에이전트 번호를 싣는다" "--agent A1" "$out"
+eq "T5 되돌림 줄 1개" 1 "$(grep -c "^back${T}" "$R/scv/journal/.record-ledger")"
+
+# ---- 기록을 적으면 파일이 맞고, 이제 확인을 시킨다(고친 에이전트의 맞음은 안 센다)
+plink progress p-real --step 2 --note "로그인 고침" --agent A1 --files "src/a.js, src/c.js" >/dev/null
+out="$(rec stop-check --session s1 --agent A1)"
+has "T7 확인 에이전트를 띄우라고 함" "Agent 도구로 새 에이전트를 띄워" "$out"
+nonce="$(grep -o '확인: 맞음 [^ ]*' <<<"$out" | head -n 1 | awk '{print $3}')"
+[[ -n "$nonce" ]] && ok "T7 확인 번호가 글에 있다($nonce)" || bad "T7 확인 번호가 없다"
+# 고친 에이전트 자신이 쓴 맞음은 세지 않는다
+rec stop-check --session s1 --agent A1 --last "확인: 맞음 $nonce" >/dev/null
+out="$(rec stop-check --session s1 --agent A1)"
+has "T7 자기 확인은 인정되지 않고 다시 확인을 시킴" "Agent 도구로 새 에이전트를 띄워" "$out"
+nonce="$(grep -o '확인: 맞음 [^ ]*' <<<"$out" | head -n 1 | awk '{print $3}')"
+# 확인 에이전트의 끝 — 장부에 띄움 줄이 없다. 훅이 판정을 적고 되돌림은 걸리지 않는다
+vout="$(rec stop-check --session s1 --agent V9 --last "살펴봤다
+확인: 맞음 $nonce")"
+eq "T7 확인 에이전트는 되돌림에 걸리지 않음" "" "$vout"
+eq "T7 확인 줄이 확인 에이전트의 번호로 적힘" 1 "$(grep -c "^verify${T}[0-9]*${T}V9${T}$nonce${T}맞음" "$R/scv/journal/.record-ledger")"
+out="$(rec stop-check --session s1 --agent A1)"
+eq "T7 확인이 맞음이면 끝난다" "" "$out"
+eq "T7 통과 줄 1개" 1 "$(grep -c "^pass${T}" "$R/scv/journal/.record-ledger")"
+
+# ---- 확인한 변경이 그 뒤에 또 바뀌면 다시 확인한다
+rec snap --session s1 --agent A1
+( cd "$R" && printf 'again\n' > src/b.js )
+plink progress p-real --step 2 --note "b 고침" --agent A1 --files "src/b.js" >/dev/null
+out="$(rec stop-check --session s1 --agent A1)"
+has "T7 새 일은 새 확인을 요구" "Agent 도구로 새 에이전트를 띄워" "$out"
+n2="$(grep -o '확인: 맞음 [^ ]*' <<<"$out" | head -n 1 | awk '{print $3}')"
+rec stop-check --session s1 --agent V8 --last "확인: 맞음 $n2" >/dev/null
+( cd "$R" && printf 'third\n' > src/b.js )
+out="$(rec stop-check --session s1 --agent A1)"
+has "T7 확인한 뒤 또 바뀌면 다시 확인(합계가 다름)" "Agent 도구로 새 에이전트를 띄워" "$out"
+
+# ---- 확인이 다름이면 되돌리고, 두 번 되돌려도 안 맞으면 멈추고 남긴다
+R="$(mkrepo r2)"
+rec snap --session s1 --agent A1
+( cd "$R" && printf 'new\n' > src/a.js )
+plink progress p-real --step 2 --note "고침" --agent A1 --files "src/a.js" >/dev/null
+out="$(rec stop-check --session s1 --agent A1)"; nz="$(grep -o '확인: 맞음 [^ ]*' <<<"$out" | head -n 1 | awk '{print $3}')"
+rec stop-check --session s1 --agent V9 --last "다르다
+확인: 다름 $nz" >/dev/null
+out="$(rec stop-check --session s1 --agent A1)"
+has "T3 확인이 다름이면 되돌림" "다르다고 했다" "$out"
+out="$(rec stop-check --session s1 --agent A1)"
+has "T3 되돌린 뒤 다시 끝내면 새 확인을 요구" "Agent 도구로 새 에이전트를 띄워" "$out"
+nz="$(grep -o '확인: 맞음 [^ ]*' <<<"$out" | head -n 1 | awk '{print $3}')"
+rec stop-check --session s1 --agent V9 --last "확인: 다름 $nz" >/dev/null
+out="$(rec stop-check --session s1 --agent A1)"
+has "T6 두 번째 되돌림(2/2)" "되돌림 2/2" "$out"
+out="$(rec stop-check --session s1 --agent A1)"
+eq "T6 두 번 되돌린 뒤에는 막지 않는다" "" "$out"
+eq "T6 안 맞음 줄이 기록 장부에 1개" 1 "$(grep -c "^unmatched${T}" "$R/scv/journal/.record-ledger")"
+eq "T6 안 맞음 줄이 지휘 장부에 1개" 1 "$(grep -c "^unmatched${T}" "$R/scv/journal/.lead-ledger")"
+has "T6 계획 글에 안 맞음 줄" "안 맞음" "$(cat "$R/scv/promote/p-real/PLAN.md")"
+note="$(rec notice)"
+has "T6 지휘 세션의 다음 턴에 알림" "[SCV 안 맞음]" "$note"
+eq "T6 알림은 한 번 읽으면 비운다" "" "$(rec notice)"
+out="$(rec stop-check --session s1 --agent A1)"
+eq "T6 세 번째 끝은 막지 않는다(끝없이 돌지 않음)" "" "$out"
+
+# ---- 넘긴 계획 이름과 기록이 쌓인 계획이 다르면 기록을 따른다
+R="$(mkrepo r3)"
+mkdir -p "$R/scv/promote/p-other"
+printf -- '---\ntitle: 다른 계획\n---\n# 다른\n\n## 변경 이력\n\n## Links\n' > "$R/scv/promote/p-other/PLAN.md"
+rec snap --session s1 --agent A1
+( cd "$R" && printf 'new\n' > src/a.js )
+plink progress p-other --step 1 --note "다른 계획에 적음" --agent A1 --files "src/a.js" >/dev/null
+out="$(rec stop-check --session s1 --agent A1)"
+has "T9 기록이 쌓인 계획으로 장부를 고침" "p-other" "$(cat "$R/scv/journal/.lead-ledger")"
+has "T9 알림에 두 이름이 보인다" "넘긴 계획은 p-real" "$(rec notice)"
+
+# ---- 접수 줄(T8) — 두 번 불러도 한 줄
+R="$(mkrepo r4)"
+rec receipt --session s1 --agent A1 --note "색을 바꿔 줘"
+rec receipt --session s1 --agent A1 --note "색을 바꿔 줘"
+eq "T8 접수 줄 1개" 1 "$(grep -c '접수\*\* — 색을 바꿔 줘' "$R/scv/promote/p-real/PLAN.md")"
+# 접수 줄만 있는 에이전트는 가리킨 파일이 없다 → 파일을 바꾸면 되돌림
+rec snap --session s1 --agent A1
+( cd "$R" && printf 'new\n' > src/a.js )
+has "T8 접수만 있으면 기록이 없어 되돌림" "빠짐: src/a.js" "$(rec stop-check --session s1 --agent A1)"
+
+# ---- T9 임시 계획의 일이 코드를 고치면: 붙음 / 자동 계획 / 조사만 하면 그대로
+R="$(mkrepo r5)"
+printf 'launch\t100\ts1\tT1\ttemp-20261222-1\t-\t로그인 화면 login.js 고치기\t-\tauto\n' >> "$R/scv/journal/.lead-ledger"
+printf 'launch\t101\ts1\tT2\ttemp-20261222-1\t-\t완전히 다른 일 알아보기\t-\tauto\n' >> "$R/scv/journal/.lead-ledger"
+printf 'launch\t102\ts1\tT3\ttemp-20261222-1\t-\t조사만 하기\t-\tauto\n' >> "$R/scv/journal/.lead-ledger"
+rec edit-first --session s1 --agent T1 src/login.js
+has "T9 같은 목표의 계획에 붙음" "made${T}" "$(grep "^made${T}" "$R/scv/journal/.lead-ledger")"
+has "T9 붙은 계획 이름이 p-real" "p-real" "$(grep "^made${T}" "$R/scv/journal/.lead-ledger" | head -n 1)"
+has "T9 보관한 접수 줄이 계획에 옮겨짐" "접수** — 로그인 화면 login.js 고치기" "$(cat "$R/scv/promote/p-real/PLAN.md")"
+has "T9 알림에 간 곳이 있다" "p-real" "$(rec notice)"
+rec edit-first --session s1 --agent T2 src/zzz.js
+autoplan="$(ls "$R/scv/promote" | grep '^20261222-auto-' | head -n 1)"
+[[ -n "$autoplan" ]] && ok "T9 없으면 자동 계획이 생김($autoplan)" || bad "T9 자동 계획이 안 생김"
+has "T9 자동 계획에 origin: auto" "origin: auto" "$(cat "$R/scv/promote/$autoplan/PLAN.md" 2>/dev/null)"
+has "T9 자동 계획에 보관한 접수 줄" "접수** — 완전히 다른 일 알아보기" "$(cat "$R/scv/promote/$autoplan/PLAN.md" 2>/dev/null)"
+before="$(ls "$R/scv/promote" | wc -l | tr -d ' ')"
+rec edit-first --session s1 --agent T3 scv/promote/p-real/TESTS.md
+eq "T9 계획 폴더 파일을 고친 것은 코드로 세지 않음" "$before" "$(ls "$R/scv/promote" | wc -l | tr -d ' ')"
+rec stop-check --session s1 --agent T3 >/dev/null
+eq "T9 조사만 한 일은 임시로 남음(만들지 않음)" "$before" "$(ls "$R/scv/promote" | wc -l | tr -d ' ')"
+
+# ---- 잘못 붙었으면 옮긴다(reattach): 접수 줄이 맞는 계획으로 가고 장부가 따라간다
+mkdir -p "$R/scv/promote/p-right"
+printf -- '---\ntitle: 맞는 계획\n---\n# 맞는\n\n## 변경 이력\n\n## Links\n' > "$R/scv/promote/p-right/PLAN.md"
+rec receipt --session s1 --agent T1 --note "로그인 고치기"
+has "옮기기 전 접수 줄이 p-real 에 있다" "로그인 고치기" "$(cat "$R/scv/promote/p-real/PLAN.md")"
+rec reattach --agent T1 p-right
+hasnt "옮긴 뒤 옛 계획에 접수 줄이 없다" "접수** — 로그인 고치기" "$(cat "$R/scv/promote/p-real/PLAN.md")"
+has "옮긴 뒤 맞는 계획에 접수 줄이 있다" "접수** — 로그인 고치기" "$(cat "$R/scv/promote/p-right/PLAN.md")"
+has "옮긴 뒤 접수 줄에 에이전트 번호가 남는다" "에이전트: T1" "$(cat "$R/scv/promote/p-right/PLAN.md")"
+has "장부가 맞는 계획을 따른다" "p-right" "$(grep "^made${T}" "$R/scv/journal/.lead-ledger" | tail -n 1)"
+has "알림에 옮긴 곳이 있다" "p-real 에서 p-right" "$(rec notice)"
+
+# ---- T10 면제는 손으로 쓴 계획에 새지 않는다: 손으로 쓴 글에 origin: auto 가 있어도 검토 표시가 없으면 새 계획 글은 거절
+# shellcheck disable=SC1091
+source "$CORE/scripts/lib/flow.sh"
+hand=$'---\ntitle: a\norigin: auto\n---\n# a'
+eq "T10 손으로 쓴 글의 origin: auto 는 검토 표시가 아니다" no "$(scv_flow_plan_mark "$hand")"
+eq "T10 그래서 새 계획 글은 거절" deny "$(scv_flow_plan_gate replay p-a no "$(scv_flow_plan_mark "$hand")" 0)"
+
+# ---- T11 대조가 스스로 실패하면 가두지 않는다
+D="$WORK/nogit"; mkdir -p "$D/scv/promote/p-real" "$D/scv/journal"
+printf 'launch\t100\ts1\tA1\tp-real\t2\t일\t-\tauto\n' > "$D/scv/journal/.lead-ledger"
+R="$D"
+out="$(rec stop-check --session s1 --agent A1)"
+eq "T11 git 도 쓰기 기록도 없으면 막지 않는다" "" "$out"
+has "T11 확인 못 함이 알림에 남는다" "확인 못 함" "$(rec notice)"
+printf 'A1\tsrc/q.js\n' > "$D/scv/journal/.lead-files"
+out="$(rec stop-check --session s1 --agent A1)"
+has "T11 쓰기 기록만 있으면 그 파일로 대조" "빠짐: src/q.js" "$out"
+
+# ---- 끝 훅 연결: 되돌림은 decision:block JSON, 되돌릴 것이 없으면 끝 줄을 적는다
+if command -v jq >/dev/null 2>&1; then
+  R="$(mkrepo r6)"
+  ( cd "$R" && PROMOTE_DIR=scv/promote SCV_JOURNAL_DIR=scv/journal bash "$REC" snap --session s1 --agent A1 >/dev/null 2>&1; printf 'new\n' > src/a.js )
+  hin='{"session_id":"s1","agent_id":"A1","hook_event_name":"SubagentStop","last_assistant_message":"끝"}'
+  hout="$(cd "$R" && printf '%s' "$hin" | bash "$HOOK_END" 2>/dev/null)"
+  eq "훅 되돌림은 decision:block" block "$(jq -r '.decision' <<<"$hout" 2>/dev/null)"
+  eq "훅이 막으면 끝남 줄을 적지 않는다" 0 "$(grep -c "^end${T}" "$R/scv/journal/.lead-ledger")"
+  hout2="$(cd "$R" && SCV_RECORD_CHECK=off bash -c "printf '%s' '$hin' | bash '$HOOK_END'" 2>/dev/null)"
+  eq "스위치를 끄면 막지 않는다" "" "$hout2"
+  eq "스위치를 끄면 끝남 줄을 적는다" 1 "$(grep -c "^end${T}" "$R/scv/journal/.lead-ledger")"
+else
+  echo "(jq 없음 — 훅 연결 시험은 건너뜀)"
+fi
+
+# ---- 지휘 세션의 다음 턴 글에 알림이 실린다
+R="$(mkrepo r7)"
+printf '[SCV 안 맞음] 시험\n' > "$R/scv/journal/.record-notice"
+tout="$(cd "$R" && SCV_JOURNAL_DIR=scv/journal SCV_LEAD=on SCV_LEAD_AGENT_TOOL=Agent bash "$LEAD" turn --session s1 2>/dev/null)"
+has "턴 글에 알림이 실린다" "[SCV 안 맞음] 시험" "$tout"
+
+echo "통과 $pass · 실패 $failc"
+[[ "$failc" -eq 0 ]]
