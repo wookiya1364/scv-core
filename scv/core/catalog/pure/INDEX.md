@@ -19,6 +19,7 @@
 | 꺼내기/lead | 글 · JSON · 표에서 값이나 필드를 뽑는다 | 12 | [extract-lead.md](extract-lead.md) |
 | 꺼내기/measure | 글 · JSON · 표에서 값이나 필드를 뽑는다 | 6 | [extract-measure.md](extract-measure.md) |
 | 꺼내기/register | 글 · JSON · 표에서 값이나 필드를 뽑는다 | 1 | [extract-register.md](extract-register.md) |
+| 꺼내기/settle | 글 · JSON · 표에서 값이나 필드를 뽑는다 | 2 | [extract-settle.md](extract-settle.md) |
 | 꺼내기/words | 글 · JSON · 표에서 값이나 필드를 뽑는다 | 1 | [extract-words.md](extract-words.md) |
 | 꺼내기/wrapup | 글 · JSON · 표에서 값이나 필드를 뽑는다 | 1 | [extract-wrapup.md](extract-wrapup.md) |
 | 꺼내기 | 글 · JSON · 표에서 값이나 필드를 뽑는다 | 62 | [extract.md](extract.md) |
@@ -41,6 +42,7 @@
 | 판정/plan-record | 입력을 보고 예/아니오나 판정 이름 하나를 낸다 | 6 | [judge-plan-record.md](judge-plan-record.md) |
 | 판정/plan | 입력을 보고 예/아니오나 판정 이름 하나를 낸다 | 1 | [judge-plan.md](judge-plan.md) |
 | 판정/release | 입력을 보고 예/아니오나 판정 이름 하나를 낸다 | 3 | [judge-release.md](judge-release.md) |
+| 판정/settle | 입력을 보고 예/아니오나 판정 이름 하나를 낸다 | 1 | [judge-settle.md](judge-settle.md) |
 | 판정/turn | 입력을 보고 예/아니오나 판정 이름 하나를 낸다 | 8 | [judge-turn.md](judge-turn.md) |
 | 판정/variants | 입력을 보고 예/아니오나 판정 이름 하나를 낸다 | 2 | [judge-variants.md](judge-variants.md) |
 | 판정/words | 입력을 보고 예/아니오나 판정 이름 하나를 낸다 | 3 | [judge-words.md](judge-words.md) |
@@ -87,7 +89,7 @@
 | 변환/gear | 한 표기를 다른 표기로 바꾼다 — 경로 · 날짜 · 단위 · 인코딩 | 3 | [convert-gear.md](convert-gear.md) |
 | 변환/lead | 한 표기를 다른 표기로 바꾼다 — 경로 · 날짜 · 단위 · 인코딩 | 7 | [convert-lead.md](convert-lead.md) |
 | 변환/release | 한 표기를 다른 표기로 바꾼다 — 경로 · 날짜 · 단위 · 인코딩 | 1 | [convert-release.md](convert-release.md) |
-| 변환 | 한 표기를 다른 표기로 바꾼다 — 경로 · 날짜 · 단위 · 인코딩 | 41 | [convert.md](convert.md) |
+| 변환 | 한 표기를 다른 표기로 바꾼다 — 경로 · 날짜 · 단위 · 인코딩 | 44 | [convert.md](convert.md) |
 | 지문 | 내용에서 짧은 식별값을 만든다 — 해시 · 키 · 이름 | 6 | [fingerprint.md](fingerprint.md) |
 
-전체 640개
+전체 646개

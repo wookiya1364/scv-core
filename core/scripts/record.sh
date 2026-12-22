@@ -305,7 +305,7 @@ case "$CMD" in
   edit-first)
     [[ -n "$AGENT" && -n "$FILE" ]] || exit 0
     FILE="${FILE#"$PWD"/}"
-    case "$FILE" in scv/*|*/scv/*|.claude/*) exit 0 ;; esac
+    case "$FILE" in scv/*|*/scv/*) exit 0 ;; esac
     row="$(agent_row)"; case "${row%%$'\t'*}" in temp-*) ;; *) exit 0 ;; esac
     attach_if_temp "$FILE"
     ;;

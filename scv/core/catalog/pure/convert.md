@@ -1,6 +1,6 @@
 # 변환 — 한 표기를 다른 표기로 바꾼다 — 경로 · 날짜 · 단위 · 인코딩
 
-> 생성물 — 원본은 각 함수 위 주석(역할 · 종류 · 예). 41개.
+> 생성물 — 원본은 각 함수 위 주석(역할 · 종류 · 예). 44개.
 
 ### below_raw_root
 - 역할: 경로에서 원자료 폴더 뿌리까지를 떼어 낸다 — 뿌리 아래 마디만 연결 검사를 하려고
@@ -116,6 +116,12 @@
 - 예: `$'---\nstatus: obsolete\nobsoleted_at: 2026-10-01\n---' "2026-11-02" "new-x" → $'---\nstatus: obsolete\nobsoleted_at: 2026-10-01\n---'`
 - 예: `"" "2026-11-02" "new-x" → ""`
 
+### scv_plan_accept_review
+- 역할: 사람이 확인했다고 한 계획의 확인받을 단계(확인 기다림 · 끝 기록이 빠진 듯한 단계)마다 "끝" 진행 줄을 붙인다 — 그 단계가 끝으로 바뀐다
+- 위치: scripts/lib/plan-link.sh · @pure · sh
+- 예: `$'## Suggested path\n\n1. a\n2. b\n\n## 변경 이력\n\n- **d 진행** — 1단계 끝: x\n- **d 진행** — 2단계 확인 기다림: y' "2026-12-22" → $'## Suggested path\n\n1. a\n2. b\n\n## 변경 이력\n\n- **d 진행** — 1단계 끝: x\n- **d 진행** — 2단계 확인 기다림: y\n\n- **2026-12-22 진행** — 2단계 끝: 사람이 확인함'`
+- 예: `$'## Suggested path\n\n1. a' "2026-12-22" → $'## Suggested path\n\n1. a'`
+
 ### scv_plan_fm_drop
 - 역할: PLAN.md 글의 앞머리에서 한 칸의 줄을 지운다 — 칸이 없으면 글을 그대로 돌려준다
 - 위치: scripts/lib/plan-link.sh · @pure · sh
@@ -167,6 +173,12 @@
 - 예: `$'---\nstatus: paused\npaused_by: b\nresume_at: 2\n---\n# a' "로그 정리" "2026-11-10" → $'---\nstatus: in_progress\n---\n# a\n\n## 변경 이력\n\n- **2026-11-10 재개** — 끝난 계획: 로그 정리\n  - 다시 시작: 2단계부터'`
 - 예: `$'---\nstatus: paused\n---\n# a' "b" "2026-11-10" → $'---\nstatus: in_progress\n---\n# a\n\n## 변경 이력\n\n- **2026-11-10 재개** — 끝난 계획: b\n  - 다시 시작: 1단계부터'`
 
+### scv_plan_mark_settled
+- 역할: 단계가 모두 끝난 계획을 완료로 넘긴다 — status 를 done 으로 바꾸고 변경 이력에 "완료" 한 줄을 붙인다(보관은 하지 않는다)
+- 위치: scripts/lib/plan-link.sh · @pure · sh
+- 예: `$'---\nstatus: in_progress\n---\n# a' "2026-12-22" → $'---\nstatus: done\n---\n# a\n\n## 변경 이력\n\n- **2026-12-22 완료** — 모든 단계가 끝나 완료로 넘김'`
+- 예: `"# a" "2026-12-22" → $'# a\n\n## 변경 이력\n\n- **2026-12-22 완료** — 모든 단계가 끝나 완료로 넘김'`
+
 ### scv_plan_mark_split
 - 역할: 계획 글에 가름을 적는다 — split_with · split_on 칸과 변경 이력 "가름" 사건 하나. 따로 만든 폴더로 가는 계획(자리를 넘겨받음)에는 split_at · split_dir · split_branch · split_base 칸도 적는다
 - 위치: scripts/lib/plan-link.sh · @pure · sh
@@ -184,6 +196,13 @@
 - 예: `$'- **d 진행** — 3a단계 막힘: k\n- **d 진행** — 2단계 끝: j' 2 → $'- **d 진행** — 4a단계 막힘: k\n- **d 진행** — 2단계 끝: j'`
 - 예: `$'- **d 추가** — 1단계 뒤에 새 단계' 0 → $'- **d 추가** — 1단계 뒤에 새 단계'`
 - 예: `$'# a\n본문 3단계' 1 → $'# a\n본문 3단계'`
+
+### scv_plan_status_up
+- 역할: 단계를 시작했거나 끝냈는데 계획이 아직 planned 면 in_progress 로 바꾼다 — 다른 상태는 그대로
+- 위치: scripts/lib/plan-link.sh · @pure · sh
+- 예: `$'---\nstatus: planned\n---\n# a' → $'---\nstatus: in_progress\n---\n# a'`
+- 예: `$'---\nstatus: paused\n---\n# a' → $'---\nstatus: paused\n---\n# a'`
+- 예: `"# a" → "# a"`
 
 ### scv_reg_rewrite_line
 - 역할: 시험 줄이면 그 명령을 기록된 종료 코드 '( exit N )' 로 바꾸고 앞 공백 · 꼬리는 남긴다 — 표에 없으면 그대로
