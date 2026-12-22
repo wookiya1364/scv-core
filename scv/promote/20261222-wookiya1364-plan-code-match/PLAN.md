@@ -3,7 +3,7 @@ title: 코드를 고치면 계획이 따라가고, 적은 내용이 코드와 �
 slug: 20261222-wookiya1364-plan-code-match
 author: wookiya1364
 created_at: 2026-12-22
-status: draft
+status: testing
 kind: feature
 lang: korean
 tags: [lead, plan-link, hooks]
