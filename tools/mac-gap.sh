@@ -152,6 +152,10 @@ mg_merge() {
         [[ -n "$rid" ]] && gh run rerun "$rid" -R "$repo" --job "$(jq -r '[.statusCheckRollup[]? | select(.name=="Contracts (macos-latest)")][0].detailsUrl' <<<"$json" | sed -n 's|.*/job/\([0-9]*\).*|\1|p')" >/dev/null 2>&1 || true
       fi
       state="$(jq -r .mergeStateStatus <<<"$json")"
+      case "$state" in
+        DIRTY|DRAFT) echo "::error::#${pr} 가 ${state} 상태라 합칠 수 없다"; return 1 ;;
+        BEHIND) echo "::error::#${pr} 가 main 보다 뒤처졌다 — 가지를 main 위로 옮겨 다시 올려야 한다(머리 커밋이 바뀌면 검사와 이 맥 확인을 다시 한다)"; return 1 ;;
+      esac
       if [[ "$pending" -eq 0 && "$contracts" == SUCCESS && "$state" != BLOCKED && "$state" != DIRTY && "$state" != DRAFT ]]; then
         while :; do
           tries=$((tries + 1))
