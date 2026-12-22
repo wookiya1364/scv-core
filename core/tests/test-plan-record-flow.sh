@@ -409,5 +409,53 @@ BLK=0; for _ in 1 2 3 4 5 6 7 8 9 10; do o="$(rec stop-check --session s1 --agen
 eq "끝까지 기록 안 함 · 되돌림 2번 뒤 안 맞음으로 끝난다" 2 "$BLK"
 eq "끝까지 기록 안 함 · 안 맞음 줄 1개" 1 "$(grep -c "^unmatched${T}" "$R/scv/journal/.record-ledger")"
 
+# ================= 끄는 설정: SCV_RECORD_CHECK=off 면 이 기능의 것은 하나도 돌지 않는다 =================
+# 같은 일을 켠 채로 하면 막히는 장면(기록 없이 고친 파일)을 끈 채로 해 본다 — 모든 명령 · 훅 · 지휘 턴 글.
+off_case() {  # off_case <이름> <끄는 방법: setting | env | none>
+  local how="$2" J
+  R="$(mkrepo "$1")"; J="$R/scv/journal"
+  case "$how" in
+    setting) printf '{\n  "SCV_RECORD_CHECK": "off"\n}\n' > "$R/scv/scv_settings.json" ;;
+    env)     export SCV_RECORD_CHECK=off ;;
+  esac
+  : > "$J/.lead-files"
+  # 훅: 에이전트를 띄운다(지휘 장부 줄은 쓰이지만 찍기 · 접수 줄은 없다)
+  local lin; lin="$(jq -cn '{session_id:"s1",tool_input:{description:"로그인 화면 login.js 고치기",prompt:"로그인 고치기"},tool_response:{status:"async_launched",agentId:"A9"}}')"
+  ( cd "$R" && printf '%s' "$lin" | SCV_JOURNAL_DIR=scv/journal PROMOTE_DIR=scv/promote bash "$CORE/template/hooks/on-agent-launch.sh" >/dev/null 2>&1 )
+  # 코드를 고쳤고 기록은 없다
+  ( cd "$R" && printf 'new\n' > src/a.js ); own A9 src/a.js
+  # 쓰기 전 훅이 부르는 길(임시 계획에 붙이기)과 접수 줄 · 알림 · 끝 대조
+  printf 'launch\t105\ts1\tT9\ttemp-20261222-1\t-\t로그인 화면 login.js 고치기\t-\tauto\n' >> "$J/.lead-ledger"
+  rec edit-first --session s1 --agent T9 src/login.js
+  rec receipt --session s1 --agent A1 --note "색을 바꿔 줘"
+  rec snap --session s1 --agent A1
+  printf '[SCV 안 맞음] 시험\n' > "$J/.record-notice"
+  OUT_STOP="$(rec stop-check --session s1 --agent A9)"
+  OUT_NOTICE="$(rec notice)"
+  OUT_TURN="$(cd "$R" && SCV_JOURNAL_DIR=scv/journal SCV_LEAD=on SCV_LEAD_AGENT_TOOL=Agent bash "$LEAD" turn --session s1 2>/dev/null)"
+  local hin hout; hin='{"session_id":"s1","agent_id":"A9","hook_event_name":"SubagentStop","last_assistant_message":"끝"}'
+  OUT_HOOK="$(cd "$R" && printf '%s' "$hin" | SCV_JOURNAL_DIR=scv/journal PROMOTE_DIR=scv/promote bash "$CORE/template/hooks/on-agent-end.sh" 2>/dev/null)"
+  [[ "$how" != env ]] || unset SCV_RECORD_CHECK
+}
+for how in setting env; do
+  off_case "off-$how" "$how"
+  eq "끔($how) · 끝 대조가 아무것도 안 낸다" "" "$OUT_STOP"
+  eq "끔($how) · 끝 훅이 막지 않는다" "" "$OUT_HOOK"
+  eq "끔($how) · 끝 훅이 지휘 장부의 끝 줄은 그대로 적는다" 1 "$(grep -c "^end${T}[0-9]*${T}s1${T}A9${T}" "$R/scv/journal/.lead-ledger")"
+  eq "끔($how) · 알림 명령이 비어 있다" "" "$OUT_NOTICE"
+  hasnt "끔($how) · 지휘 세션의 턴 글에 알림이 실리지 않는다" "[SCV 안 맞음]" "$OUT_TURN"
+  eq "끔($how) · 기록 장부 파일이 생기지 않는다" no "$([[ -e "$R/scv/journal/.record-ledger" ]] && echo yes || echo no)"
+  eq "끔($how) · 파일 찍기 폴더가 생기지 않는다" no "$([[ -e "$R/scv/journal/.record-snap" ]] && echo yes || echo no)"
+  eq "끔($how) · 접수 줄이 계획에 안 적힌다" 0 "$(grep -c '접수' "$R/scv/promote/p-real/PLAN.md")"
+  eq "끔($how) · 임시 계획에 자동 계획이 안 생긴다" 0 "$(ls "$R/scv/promote" | grep -c '^20261222-auto-')"
+  eq "끔($how) · 지휘 장부에 안 맞음 줄이 안 생긴다" 0 "$(grep -c "^unmatched${T}\|^made${T}" "$R/scv/journal/.lead-ledger")"
+done
+# 대조로: 같은 장면을 끄지 않으면 막힌다(시험이 헛돌지 않았다는 증거)
+off_case "off-none" none
+has "끄지 않으면 같은 장면에서 되돌려진다(대조)" "빠짐: src/a.js" "$OUT_STOP"
+eq "끄지 않으면 같은 장면에서 기록 장부 · 찍기 · 알림이 생긴다(대조)" yes "$([[ -e "$R/scv/journal/.record-ledger" && -e "$R/scv/journal/.record-snap" ]] && echo yes || echo no)"
+has "끄지 않으면 알림 명령이 글을 낸다(대조)" "안 맞음" "$OUT_NOTICE"
+has "끄지 않으면 끝 훅이 막는다(대조)" '"decision":"block"' "$OUT_HOOK"
+
 echo "통과 $pass · 실패 $failc"
 [[ "$failc" -eq 0 ]]

@@ -15,6 +15,12 @@
 # 계획 20261222-wookiya1364-plan-code-match.
 set -u
 SCRIPT_DIR="$( cd "$( dirname "${BASH_SOURCE[0]}" )" 2>/dev/null && pwd )" || exit 0
+# 끄는 스위치: 설정 SCV_RECORD_CHECK=off(또는 같은 이름의 환경 변수) 이면 어느 명령도 아무것도 하지 않는다 — 찍기 · 접수 줄 · 임시 계획 붙이기 · 끝 대조 · 알림 모두.
+# shellcheck source=lib/settings.sh
+source "$SCRIPT_DIR/lib/settings.sh" 2>/dev/null || exit 0
+# shellcheck source=lib/switch.sh
+source "$SCRIPT_DIR/lib/switch.sh" 2>/dev/null || exit 0
+[[ "$(scv_switch "$(settings_get SCV_RECORD_CHECK 2>/dev/null)")" == "off" ]] && exit 0
 JOURNAL="${SCV_JOURNAL_DIR:-scv/journal}"
 PROMOTE="${PROMOTE_DIR:-scv/promote}"
 LEDGER="$JOURNAL/.lead-ledger"
