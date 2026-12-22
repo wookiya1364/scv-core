@@ -11,7 +11,7 @@
 - 예: `"" "a.js" "x" → ""`
 
 ### scv_pr_claims
-- 역할: 한 에이전트가 부른 도구의 입력 글에서, 바뀐 파일 가운데 이름이 나오는 것을 "에이전트 탭 파일 탭 세기" 줄로 낸다(세기 S = 쓰기 도구, W = 셸 명령). 셸 명령은 고치는 명령(리다이렉트 · tee · mv · cp · rm · touch · sed -i · perl -i · 한 줄 파이썬/노드 등)일 때만 센다 — 읽기만 하는 명령(cat · grep · ls)은 세지 않는다. 파일 이름은 앞뒤가 끊는 글자이거나 줄의 끝일 때만 나온 것으로 세고, 셸 명령은 cd 를 따라가 상대 경로를 풀어 본 뒤, 못 풀면 바뀐 파일 가운데 이름이 하나뿐인 것에 한해 이름만으로 센다(같은 이름이 둘 이상이면 세지 않는다). 변수에 든 경로 · 다른 명령이 만든 경로 · 스크립트 파일 안의 고침은 따라가지 못한다
+- 역할: 한 에이전트가 부른 도구의 입력 글에서, 바뀐 파일 가운데 이름이 나오는 것을 "에이전트 탭 파일 탭 세기" 줄로 낸다(세기 S = 쓰기 도구, W = 셸 명령). 셸 명령은 고치는 명령(리다이렉트 · tee · mv · cp · rm · touch · sed -i · perl -i · 한 줄 파이썬/노드 등)일 때만 센다 — 읽기만 하는 명령(cat · grep · ls)은 세지 않는다. 파일 이름은 앞뒤가 끊는 글자이거나 줄의 끝일 때만 나온 것으로 세고, 셸 명령은 cd 를 따라가 상대 경로를 풀어 본 뒤, 못 풀면 바뀐 파일 가운데 이름이 하나뿐인 것에 한해 이름만으로 센다(같은 이름이 둘 이상이면 세지 않는다). 폴더를 여러 줄로 받으면 첫 줄이 프로젝트이고 나머지는 같은 저장소의 다른 작업 폴더라, 거기서 고친 파일도 같은 이름으로 센다. 여섯째 값이 1 이면 이름만으로 세는 것을 cd 가 안 풀린 자리에서만 한다. 변수에 든 경로 · 다른 명령이 만든 경로 · 스크립트 파일 안의 고침은 따라가지 못한다
 - 위치: scripts/lib/plan-record.sh · @pure · sh
 - 예: `A1 W $'sed -i s/x/y/ src/a.txt\nls' $'src/a.txt\nsrc/b.txt' → $'A1\tsrc/a.txt\tW'`
 - 예: `A1 S "/w/p/src/a.txt" "src/a.txt" → $'A1\tsrc/a.txt\tS'`
@@ -21,6 +21,9 @@
 - 예: `A1 W "cd /w/p/src && printf x >> d.txt" "src/d.txt" "/w/p" → $'A1\tsrc/d.txt\tW'`
 - 예: `A1 W "cd sub && printf x >> d.txt" $'src/d.txt\nsub/d.txt' "/w/p" → $'A1\tsub/d.txt\tW'`
 - 예: `A1 W "cd /elsewhere && printf x >> d.txt" $'src/d.txt\nsub/d.txt' "/w/p" → ""`
+- 예: `A1 W "cd /w/wt && printf x >> src/d.txt" "src/d.txt" $'/w/p\n/w/wt' 1 → $'A1\tsrc/d.txt\tW'`
+- 예: `A1 W "cd /elsewhere && printf x >> d.txt" "src/d.txt" "/w/p" 1 → ""`
+- 예: `A1 S "/w/wt/src/d.txt" "src/d.txt" $'/w/p\n/w/wt' → $'A1\tsrc/d.txt\tS'`
 
 ### scv_pr_diff
 - 역할: 실제로 바뀐 파일과 기록이 가리킨 파일을 맞댄다 — 바뀌었는데 안 가리킨 것은 "빠짐", 가리켰는데 안 바뀐 것은 "남음". 계획 폴더(scv/) 아래 파일은 어느 쪽에서도 세지 않는다
@@ -32,13 +35,15 @@
 - 예: `"a" "" → "빠짐: a"`
 
 ### scv_pr_owned
-- 역할: 바뀐 파일마다 이 에이전트의 것인지 가린다 — 쓰기 도구로 고친 것(S)이 있으면 그 에이전트들의 것, 없으면 셸 명령에 이름이 나온 것(W)이 이 에이전트 하나뿐일 때만 이 에이전트의 것. 다른 에이전트만 고쳤거나 이름을 댔으면 other, 누구의 것인지 모르거나 둘 이상이 W 로 다투면 none. "파일 탭 mine|other|none" 줄을 낸다
+- 역할: 바뀐 파일마다 이 에이전트의 것인지 가린다 — 쓰기 도구로 고친 것(S)이 있으면 그 에이전트들의 것, 없으면 셸 명령에 이름이 나온 것(W)이 이 에이전트 하나뿐일 때만 이 에이전트의 것. 다른 에이전트만 고쳤거나 이름을 댔으면 other, 누구의 것인지 모르거나 둘 이상이 W 로 다투면 none. 남이 고친 흔적이 없고 이 에이전트가 스스로 커밋한 파일(C)이면 이 에이전트의 것 — 스크립트로 고친 뒤 커밋한 것이 여기 잡힌다. "파일 탭 mine|other|none" 줄을 낸다
 - 위치: scripts/lib/plan-record.sh · @pure · sh
 - 예: `$'a\nb\nc' $'A1\ta\tS\nB1\tb\tS' A1 → $'a\tmine\nb\tother\nc\tnone'`
 - 예: `"a" $'A1\ta\tW\nB1\ta\tW' A1 → $'a\tnone'`
 - 예: `"a" $'A1\ta\tW\nB1\ta\tS' A1 → $'a\tother'`
 - 예: `"a" $'A1\ta\tS\nB1\ta\tS' B1 → $'a\tmine'`
 - 예: `"a" $'A1\ta\tW' A1 → $'a\tmine'`
+- 예: `"a" $'A1\ta\tC' A1 → $'a\tmine'`
+- 예: `"a" $'A1\ta\tC\nB1\ta\tW' A1 → $'a\tother'`
 - 예: `"" $'A1\ta\tS' A1 → ""`
 
 ### scv_pr_read

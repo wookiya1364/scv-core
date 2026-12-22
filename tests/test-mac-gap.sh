@@ -3,6 +3,9 @@
 #   G1. 진짜 실패 · 사람이 취소한 것은 막고, 자리를 못 받은 취소만 못 돈 조각으로 센다
 #   G2. 기록(shards=6,7)이 못 돈 조각을 모두 덮어야 통과
 #   G3. verdict: 조각이 다 통과 · 못 돈 조각 + 기록 있음 · 못 돈 조각 + 기록 없음 · 진짜 실패 (가짜 gh)
+#   G5. 이름 없는 상태가 섞인 검사 목록 · 같은 조각을 두 번 돌리지 않는다
+#   G6. Contracts 만 다시 돌면 취소된 조각이 새 번호로 복사되고 주석이 사라진다 — 앞 시도의 원래 조각에서 주석을 찾고, 새로 돈 결과는 그대로 막는다
+#   G7. 다시 돌려도 Contracts 가 같은 까닭으로 실패하면 몇 번 안에 까닭을 찍고 멈춘다
 #   G4. 워크플로의 Contracts (macos-latest) 가 이 도구를 부르고 필수 검사 이름은 그대로
 set -uo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -82,6 +85,147 @@ out="$(verdict "$WORK/d.json" 0 "success${T}shards=7")"; rc=$?
 jobs_json "$WORK/e.json" 7:cancelled:99:4
 out="$(verdict "$WORK/e.json" 1 "success${T}shards=7")"; rc=$?
 [[ $rc -ne 0 && "$out" == *REAL* ]] && ok "G3h 러너가 배정된 적 있는 취소(돌다 시간 초과)는 막는다" || fail "G3h rc=$rc $out"
+
+echo "G5. 이름 없는 상태(StatusContext, mac-gap/local)가 섞인 검사 목록"
+CK='{"__typename":"CheckRun","status":"COMPLETED"'
+SC='{"__typename":"StatusContext","context":"mac-gap/local","state":"SUCCESS"}'
+shard() { printf '%s,"name":"Shard (macos %s/7)","conclusion":"%s","detailsUrl":"https://github.com/o/r/actions/runs/9/job/%s"}' "$CK" "$1" "$2" "$1"; }
+contracts() { printf '%s,"name":"Contracts (macos-latest)","conclusion":"%s","detailsUrl":"https://github.com/o/r/actions/runs/9/job/77"}' "$CK" "$1"; }
+roll() { # roll <mergeState> <항목>... → 한 판 JSON
+  local ms="$1"; shift; local IFS=,
+  printf '{"state":"OPEN","mergeStateStatus":"%s","statusCheckRollup":[%s]}' "$ms" "$*"
+}
+cp1="$(roll BLOCKED "$(shard 1 SUCCESS)" "$(shard 3 FAILURE)" "$(shard 6 CANCELLED)" "$SC" "$(contracts FAILURE)")"
+e="$WORK/rollup.err"
+o="$(bash "$TOOL" rollup real <<<"$cp1" 2>"$e")"
+[[ "$o" == "Shard (macos 3/7)" && ! -s "$e" ]] && ok "G5a 상태가 섞여도 진짜 실패가 보인다 · jq 오류 없음" || fail "G5a [$o] $(cat "$e")"
+o="$(bash "$TOOL" rollup gaprows <<<"$cp1" 2>"$e")"
+[[ "$o" == "Shard (macos 6/7)${T}https://github.com/o/r/actions/runs/9/job/6" && ! -s "$e" ]] && ok "G5b 자리를 못 받은 취소가 보인다 · jq 오류 없음" || fail "G5b [$o] $(cat "$e")"
+o="$(bash "$TOOL" rollup pending <<<"$cp1" 2>"$e")"; [[ "$o" == 0 && ! -s "$e" ]] && ok "G5c 안 끝난 검사 0" || fail "G5c [$o] $(cat "$e")"
+o="$(bash "$TOOL" rollup contracts <<<"$cp1" 2>"$e")"; [[ "$o" == FAILURE && ! -s "$e" ]] && ok "G5d 필수 맥 판정 결론" || fail "G5d [$o]"
+
+# mg_merge 를 불러 써서 돌린다: 가짜 gh · 가짜 sleep · 가짜 mg_run (조각을 정말 돌리지 않고 부른 횟수만 센다)
+merge_case() { # merge_case <dir> <판1> [<판2> ...] → 판은 차례로 돌려주고 마지막 판은 되풀이. 상태는 $dir/ 에 남는다
+  local d="$1"; shift; mkdir -p "$d/repo"; local i=0 p
+  for p in "$@"; do i=$((i+1)); printf '%s' "$p" > "$d/poll$i.json"; done
+  echo "$i" > "$d/last"; : > "$d/runs.log"; : > "$d/statuses.log"; echo 0 > "$d/poll"; rm -f "$d/merged"
+  ( cd "$d/repo" && git init -q . && git -c user.email=a@b -c user.name=t commit -q --allow-empty -m x
+    sha="$(git rev-parse HEAD)"
+    # shellcheck disable=SC1090
+    . "$TOOL"
+    sleep() { :; }
+    mg_run() { echo "$1" >> "$d/runs.log"; echo "통과 줄"; return 0; }
+    cur() { cat "$d/poll$(cat "$d/poll").json"; }
+    gh() {
+      local a prev="" fields="" expr="" k="$1 $2"
+      for a in "$@"; do [[ "$prev" == --json ]] && fields="$a"; [[ "$prev" == --jq ]] && expr="$a"; prev="$a"; done
+      case "$k" in
+        "pr view")
+          case "$fields" in
+            headRefOid) echo "$sha" ;;
+            state) [[ -f "$d/merged" ]] && echo MERGED || echo OPEN ;;
+            *mergeStateStatus*) n=$(( $(cat "$d/poll") + 1 )); [[ $n -gt $(cat "$d/last") ]] && n="$(cat "$d/last")"; echo "$n" > "$d/poll"; cur ;;
+            *) jq -r "$expr" < <(cur) ;;
+          esac ;;
+        "pr merge") touch "$d/merged"; echo merged ;;
+        "api repos/o/r/check-runs/"*|"api "*) case "$*" in *annotations*) echo 1 ;; *statuses*) echo "$*" >> "$d/statuses.log" ;; esac ;;
+        *) : ;;
+      esac
+    }
+    GITHUB_REPOSITORY=o/r MAC_GAP_DIR="$d/logs" mg_merge 5
+  ) > "$d/out.txt" 2> "$d/err.txt"
+}
+# 진짜 실패(조각 3)가 있으면 이름 없는 상태가 섞여도 합치지 않고 이유를 말한다
+merge_case "$WORK/m1" "$cp1"; rc=$?
+[[ $rc -ne 0 && ! -f "$WORK/m1/merged" && "$(cat "$WORK/m1/out.txt")" == *"실패한 검사가 있어 합치지 않는다: Shard (macos 3/7)"* && ! -s "$WORK/m1/err.txt" ]] \
+  && ok "G5e 진짜 실패 + 상태 섞임 → 합치지 않고 실패 이름을 말한다 · 오류 줄 없음" || fail "G5e rc=$rc $(cat "$WORK/m1/out.txt") $(cat "$WORK/m1/err.txt")"
+# 못 받은 조각 6: 이 맥이 돌려 기록 → Contracts 가 다시 돌 때까지 몇 번 더 살펴도 같은 조각을 또 돌리지 않는다 → 합친다
+g1="$(roll BLOCKED "$(shard 1 SUCCESS)" "$(shard 6 CANCELLED)" "$(contracts FAILURE)")"
+g2="$(roll BLOCKED "$(shard 1 SUCCESS)" "$(shard 6 CANCELLED)" "$SC" "$(contracts FAILURE)")"
+g4="$(roll CLEAN "$(shard 1 SUCCESS)" "$(shard 6 CANCELLED)" "$SC" "$(contracts SUCCESS)")"
+merge_case "$WORK/m2" "$g1" "$g2" "$g2" "$g4"; rc=$?
+[[ $rc -eq 0 && -f "$WORK/m2/merged" ]] && ok "G5f 상태가 섞인 못 받은 조각 → 이 맥 확인 후 합친다" || fail "G5f rc=$rc $(cat "$WORK/m2/out.txt")"
+[[ ! -s "$WORK/m2/err.txt" ]] && ok "G5g 폴링 내내 jq 오류가 없다" || fail "G5g $(head -3 "$WORK/m2/err.txt")"
+[[ "$(wc -l < "$WORK/m2/runs.log" | tr -d ' ')" == 1 ]] && ok "G5h 같은 커밋에서 이 맥이 통과시킨 조각은 다시 돌리지 않는다 (1번)" || fail "G5h 돈 횟수 $(wc -l < "$WORK/m2/runs.log" | tr -d ' ')"
+[[ "$(wc -l < "$WORK/m2/statuses.log" | tr -d ' ')" == 1 ]] && ok "G5i 확인 기록은 한 번만 남긴다" || fail "G5i"
+
+echo "G6. 앞 시도의 주석 (같은 실행, 조각 7)"
+mkdir -p "$WORK/bin6"
+cat > "$WORK/bin6/gh" <<'EOF'
+#!/usr/bin/env bash
+# 가짜 gh: FAKE_DIR/<시도>.json = 그 시도의 작업들 · FAKE_DIR/ann = 주석이 달린 작업 번호들 · 조각 7 의 이 맥 기록은 늘 있다
+case "$*" in
+  *"/attempts/"*"/jobs"*) a="${2#*/attempts/}"; cat "$FAKE_DIR/${a%%/*}.json" 2>/dev/null || exit 1 ;;
+  *"/annotations"*) j="${2#*/check-runs/}"; grep -cx "${j%%/*}" "$FAKE_DIR/ann" || true ;;
+  *"/statuses"*) printf 'success\tshards=7\n' ;;
+  *) exit 1 ;;
+esac
+EOF
+chmod +x "$WORK/bin6/gh"
+att() { # att <폴더> <시도> <번호> <결론> <러너|null> <단계 수> <끝난 시각>
+  mkdir -p "$1"; touch "$1/ann"
+  printf '{"jobs":[{"id":1,"name":"Shard (macos 1/7)","conclusion":"success","runner_id":5,"steps":[{"name":"x"}],"completed_at":"T0"},{"id":%s,"name":"Shard (macos 7/7)","conclusion":"%s","runner_id":%s,"steps":[%s],"completed_at":"%s"}]}' \
+    "$3" "$4" "$5" "$([[ "$6" == 0 ]] || echo '{"name":"x"}')" "$7" > "$1/$2.json"
+}
+v6() { PATH="$WORK/bin6:$PATH" FAKE_DIR="$1" REPO=o/r RUN_ID=9 ATTEMPT="$2" HEAD_SHA=abcdef0123 bash "$TOOL" verdict 2>&1; }
+blocked6() { local o rc; o="$(v6 "$2" "$3")"; rc=$?; [[ $rc -ne 0 && "$o" == *REAL* ]] && ok "$1" || fail "$1 — rc=$rc $o"; }
+d="$WORK/a1"; att "$d" 1 71 cancelled 0 0 T1; echo 71 > "$d/ann"; att "$d" 2 72 cancelled null 0 T1; att "$d" 3 73 cancelled null 0 T1
+o="$(v6 "$d" 2)"; rc=$?; [[ $rc -eq 0 && "$o" == *"GAP 7"* ]] && ok "G6a 복사된 조각(주석 없음)은 앞 시도의 원래 주석으로 못 돈 조각이다" || fail "G6a rc=$rc $o"
+o="$(v6 "$d" 3)"; rc=$?; [[ $rc -eq 0 && "$o" == *"GAP 7"* ]] && ok "G6b 두 번 복사돼도 원래 시도까지 찾아간다" || fail "G6b rc=$rc $o"
+d="$WORK/a2"; att "$d" 1 71 cancelled 0 0 T1; echo 71 > "$d/ann"; att "$d" 2 72 cancelled 0 0 T2
+blocked6 "G6c 다시 돌린 조각을 기다리는 중에 사람이 취소함 → 앞 시도에 주석이 있어도 막는다" "$d" 2
+att "$d" 3 73 cancelled null 0 T2; blocked6 "G6d 사람이 취소한 조각의 복사본도 막는다" "$d" 3
+d="$WORK/a3"; att "$d" 1 71 cancelled 0 0 T1; echo 71 > "$d/ann"; att "$d" 2 72 failure 8 3 T2
+blocked6 "G6e 다시 돌린 조각의 진짜 실패는 막는다" "$d" 2
+att "$d" 3 73 failure null 0 T2; blocked6 "G6f 진짜 실패의 복사본도 막는다" "$d" 3
+d="$WORK/a4"; att "$d" 1 71 cancelled 0 0 T1; echo 71 > "$d/ann"; att "$d" 2 72 cancelled 8 3 T2
+blocked6 "G6g 다시 돌다가 시간이 넘어 취소된 조각은 막는다" "$d" 2
+att "$d" 3 73 cancelled null 0 T2; blocked6 "G6h 시간이 넘은 조각의 복사본(러너 표시가 사라짐)도 막는다" "$d" 3
+d="$WORK/a5"; att "$d" 2 72 cancelled null 0 T1
+blocked6 "G6i 앞 시도를 읽지 못하면 막는다" "$d" 2
+
+echo "G7. 같은 까닭의 되풀이를 멈춘다"
+# loop_case <폴더> <까닭: same|other> <몇 번 다시 돌리면 통과(0 = 끝내 안 됨)> [refuse] — 다시 돌릴 때마다 Contracts 가 새 번호로 실패한다.
+# 조각 6 은 복사본이라 제 번호(6)에는 주석이 없고 1번째 시도의 원래 조각(600)에만 있다
+loop_case() {
+  local d="$1" reason_kind="$2" good="$3" refuse="${4:-}"; mkdir -p "$d/repo"; : > "$d/reruns"; : > "$d/polls"
+  ( cd "$d/repo" && git init -q . && git -c user.email=a@b -c user.name=t commit -q --allow-empty -m x
+    sha="$(git rev-parse HEAD)"
+    # shellcheck disable=SC1090
+    . "$TOOL"
+    sleep() { :; }
+    mg_run() { echo "통과 줄"; }
+    gh() {
+      local n; n="$(wc -l < "$d/reruns" | tr -d ' ')"
+      case "$*" in
+        *headRefOid*) echo "$sha" ;;
+        "pr view"*mergeStateStatus*)
+          echo x >> "$d/polls"; if [[ "$(wc -l < "$d/polls")" -gt 200 ]]; then echo '{"state":"MERGED"}'; touch "$d/endless"; return 0; fi
+          if [[ "$good" != 0 && "$n" -ge "$good" ]]; then roll CLEAN "$(shard 1 SUCCESS)" "$(shard 6 CANCELLED)" "$(contracts SUCCESS)"
+          else roll BLOCKED "$(shard 1 SUCCESS)" "$(shard 6 CANCELLED)" "$(contracts FAILURE | sed "s|/job/77|/job/$((100 + n))|")"; fi ;;
+        "pr merge"*) touch "$d/merged" ;;
+        "run rerun"*) [[ -z "$refuse" ]] || return 1; echo x >> "$d/reruns" ;;
+        *"/check-runs/600/annotations"*) echo 1 ;;
+        *annotations*) echo 0 ;;
+        *"/actions/jobs/6") echo '{"id":6,"run_id":9,"run_attempt":2,"name":"Shard (macos 6/7)","conclusion":"cancelled","runner_id":null,"steps":[],"completed_at":"T1"}' ;;
+        *"/attempts/1/jobs"*) echo '{"jobs":[{"id":600,"name":"Shard (macos 6/7)","conclusion":"cancelled","runner_id":0,"steps":[],"completed_at":"T1"}]}' ;;
+        *"/logs"*) if [[ "$reason_kind" == same ]]; then printf '2026-12-22T00:00:0%s.1Z ##[error]맥 조각이 막힘\n2026-12-22T00:00:01.1Z ##[error]Process completed with exit code 1.\n' "$n"
+          else printf '2026-12-22T00:00:00.1Z ##[error]까닭 %s\n' "$n"; fi ;;
+        *) : ;;
+      esac
+    }
+    GITHUB_REPOSITORY=o/r MAC_GAP_DIR="$d/logs" mg_merge 5
+  ) > "$d/out.txt" 2> "$d/err.txt"
+}
+n7() { wc -l < "$WORK/$1/reruns" | tr -d ' '; }
+loop_case "$WORK/l1" same 0; rc=$?; o="$(cat "$WORK/l1/out.txt")"
+[[ $rc -eq 1 && "$(n7 l1)" == 2 && "$o" == *"같은 까닭으로 3번"*"맥 조각이 막힘"* ]] && ok "G7a 같은 까닭이면 두 번만 다시 돌리고, 까닭을 찍고 멈춘다" || fail "G7a rc=$rc 다시 돌림 $(n7 l1) $o"
+loop_case "$WORK/l2" other 0; rc=$?
+[[ $rc -eq 1 && ! -f "$WORK/l2/endless" && "$(n7 l2)" -ge 1 && "$(n7 l2)" -le 5 ]] && ok "G7b 까닭이 매번 달라도 끝없이 돌리지 않는다" || fail "G7b rc=$rc 다시 돌림 $(n7 l2)"
+loop_case "$WORK/l3" same 1; rc=$?
+[[ $rc -eq 0 && -f "$WORK/l3/merged" && "$(n7 l3)" == 1 ]] && ok "G7c 복사본만 남은 실행도 이 맥에서 돌리고, 한 번 다시 돌려 통과하면 합친다" || fail "G7c rc=$rc $(cat "$WORK/l3/out.txt")"
+loop_case "$WORK/l4" same 0 refuse; rc=$?
+[[ $rc -eq 1 && ! -f "$WORK/l4/endless" && "$(cat "$WORK/l4/out.txt")" == *"다시 돌리기를"* ]] && ok "G7d 다시 돌리기가 계속 거절되면 까닭을 찍고 멈춘다" || fail "G7d rc=$rc $(cat "$WORK/l4/out.txt")"
 
 echo "G4. 워크플로"
 WF="$ROOT/.github/workflows/core-ci.yml"

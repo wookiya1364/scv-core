@@ -50,6 +50,22 @@ mg_covers() {
   echo yes
 }
 
+# ── 순수: PR 의 statusCheckRollup JSON(표준 입력) → 모드별 값. 이름 없는 항목(StatusContext, 예: mac-gap/local)은 context 를 이름으로 쓴다.
+#   real      필수 맥 판정을 뺀 끝난 검사 중 실패 · 취소(맥 조각 취소는 제외)의 이름들을 ', ' 로 이은 것
+#   pending   안 끝난 검사 수(필수 맥 판정 제외)
+#   gaprows   취소된 맥 조각 '이름<TAB>detailsUrl' 줄들
+#   contracts / contracts-url   필수 맥 판정의 결론 · 상세 주소
+mg_rollup() {
+  local mode="$1" pre='[.statusCheckRollup[]? | .name = (.name // .context // "")]'
+  case "$mode" in
+    real) jq -r "$pre"' | [.[] | select(.name != "Contracts (macos-latest)") | select(.conclusion=="FAILURE" or .conclusion=="TIMED_OUT" or .conclusion=="ACTION_REQUIRED" or (.conclusion=="CANCELLED" and (.name | startswith("Shard (macos") | not)))] | map(.name) | join(", ")' ;;
+    pending) jq "$pre"' | [.[] | select((.status // "COMPLETED") != "COMPLETED") | select(.name != "Contracts (macos-latest)")] | length' ;;
+    gaprows) jq -r "$pre"' | .[] | select((.name | startswith("Shard (macos")) and .conclusion=="CANCELLED") | [.name, (.detailsUrl // "")] | @tsv' ;;
+    contracts) jq -r "$pre"' | [.[] | select(.name=="Contracts (macos-latest)")][0].conclusion // ""' ;;
+    contracts-url) jq -r "$pre"' | [.[] | select(.name=="Contracts (macos-latest)")][0].detailsUrl // ""' ;;
+  esac
+}
+
 # ── 순수: 조각 번호들 → 'shards=6,7'
 mg_record() { local out="" n; for n in "$@"; do out="${out:+$out,}$n"; done; echo "shards=$out"; }
 
@@ -59,16 +75,52 @@ mg_ann() { # <repo> <job id> → 못 받음 주석이 있으면 1
   [[ "${c:-0}" -gt 0 ]] && echo 1 || echo 0
 }
 
+# ── 순수: 작업 JSON 하나(표준 입력) → '번호<TAB>결론<TAB>러너<TAB>단계 수<TAB>끝난 시각'. 빈 값은 '-' (탭 사이가 비면 읽을 때 밀린다)
+mg_job_row() { jq -r '[(.id // "-"), (.conclusion // "-"), (.runner_id // 0), (.steps // [] | length), (.completed_at // "-")] | @tsv' 2>/dev/null; }
+
+# 이 조각이 자리를 못 받은 것인가 → 1 | 0. 러너가 배정된 적 없고 단계도 없는 취소에 "not acquired by Runner" 주석이 있어야 한다.
+# Contracts 만 다시 돌리면 GitHub 가 끝난 조각을 새 번호로 복사하고 주석은 옮기지 않는다. 복사본은 끝난 시각이 원래 조각과 같다 —
+# 그래서 제 주석이 없으면 같은 실행의 앞 시도로 거슬러 가며, 끝난 시각까지 같은 조각(복사본의 원래 것)에서만 주석을 찾는다.
+# 끝난 시각이 다르면 새로 돈 결과다: 사람이 취소했거나 시간이 넘은 것이니 앞 시도에 주석이 있어도 0 이다. 읽지 못해도 0.
+mg_never() { # <repo> <run id> <시도> <조각 이름> <번호> <결론> <러너> <단계 수> <끝난 시각>
+  local repo="$1" run="$2" a="$3" name="$4" id="$5" concl="$6" runner="$7" steps="$8" done_at="$9" row at
+  while :; do
+    [[ "$concl" == cancelled && "$runner" == 0 && "$steps" == 0 ]] || { echo 0; return; }
+    [[ "$(mg_ann "$repo" "$id")" == 1 ]] && { echo 1; return; }
+    [[ "$a" =~ ^[0-9]+$ && "$a" -gt 1 && "$done_at" != "-" ]] || { echo 0; return; }
+    a=$((a - 1))
+    row="$(gh api "repos/$repo/actions/runs/$run/attempts/$a/jobs?per_page=100" 2>/dev/null | jq -c --arg n "$name" '[.jobs[]? | select(.name == $n)][0] // empty' 2>/dev/null | mg_job_row)"
+    IFS=$'\t' read -r id concl runner steps at <<<"$row"
+    [[ -n "$row" && "$at" == "$done_at" ]] || { echo 0; return; }
+  done
+}
+
+# 검사 목록의 작업 번호 하나로 같은 것을 묻는다 → 1 | 0
+mg_never_job() { # <repo> <job id>
+  local job id concl runner steps at
+  [[ "$(mg_ann "$1" "$2")" == 1 ]] && { echo 1; return; }
+  job="$(gh api "repos/$1/actions/jobs/$2" 2>/dev/null)"
+  [[ -n "$job" ]] || { echo 0; return; }
+  IFS=$'\t' read -r id concl runner steps at <<<"$(mg_job_row <<<"$job")"
+  mg_never "$1" "$(jq -r '.run_id // ""' <<<"$job")" "$(jq -r '.run_attempt // ""' <<<"$job")" "$(jq -r '.name // ""' <<<"$job")" "$id" "$concl" "$runner" "$steps" "$at"
+}
+
+# 실패한 작업의 로그에서 까닭 줄(::error)만 → 시각과 끝 코드 줄은 뺀다(되풀이를 견줄 때 쓴다)
+mg_why() { # <repo> <job id>
+  local w
+  w="$(gh api "repos/$1/actions/jobs/$2/logs" 2>/dev/null | sed -n 's/^.*##\[error\]//p' | grep -v '^Process completed with exit code' | tail -3)"
+  echo "${w:-까닭 줄 없음 — 작업 로그를 봐야 한다}"
+}
+
 mg_verdict() {
-  local jobs rows id name concl runner steps never gap_nums status desc verdict state
+  local jobs rows id name concl runner steps at never gap_nums status desc verdict state
   jobs="$(gh api "repos/$REPO/actions/runs/$RUN_ID/attempts/$ATTEMPT/jobs?per_page=100" 2>/dev/null)" || { echo "::error::조각 결과를 읽지 못함"; return 1; }
   rows=""
-  while IFS=$'\t' read -r id name concl runner steps; do
+  while IFS=$'\t' read -r id name concl runner steps at; do
     [[ -n "$id" ]] || continue
-    never=0
-    if [[ "$concl" == cancelled && "${runner:-0}" == 0 && "${steps:-0}" == 0 ]]; then never="$(mg_ann "$REPO" "$id")"; fi
+    never="$(mg_never "$REPO" "$RUN_ID" "$ATTEMPT" "$name" "$id" "$concl" "$runner" "$steps" "$at")"
     rows="${rows}${name}"$'\t'"${concl}"$'\t'"${never}"$'\n'
-  done < <(jq -r '.jobs[] | select(.name | startswith("Shard (macos")) | [.id, .name, (.conclusion // ""), (.runner_id // 0), (.steps | length)] | @tsv' <<<"$jobs")
+  done < <(jq -r '.jobs[] | select(.name | startswith("Shard (macos")) | [.id, .name, (.conclusion // ""), (.runner_id // 0), (.steps | length), (.completed_at // "-")] | @tsv' <<<"$jobs")
   verdict="$(printf '%s' "$rows" | mg_classify)"
   echo "맥 조각 판정: $verdict"
   case "$verdict" in
@@ -112,11 +164,12 @@ mg_run() { # <조각 번호..> — 현재 커밋의 깨끗한 복사본을 옆 �
 
 # 이 PR 의 맥 조각 n 이 GitHub 에서 지금 어떻게 끝났는지: SUCCESS · FAILURE · CANCELLED · 빈 값(아직)
 mg_gh_shard() { # <PR> <repo> <n>
-  gh pr view "$1" -R "$2" --json statusCheckRollup --jq "[.statusCheckRollup[]? | select(.name==\"Shard (macos $3/${MG_SHARDS})\")][0].conclusion // \"\"" 2>/dev/null
+  gh pr view "$1" -R "$2" --json statusCheckRollup --jq "[.statusCheckRollup[]? | select((.name // \"\")==\"Shard (macos $3/${MG_SHARDS})\")][0].conclusion // \"\"" 2>/dev/null
 }
 
 mg_merge() {
-  local pr="$1" repo="${GITHUB_REPOSITORY:-}" head json pending gaprows gap real total=0 sha tries=0 out state contracts logdir
+  local pr="$1" repo="${GITHUB_REPOSITORY:-}" head json pending gaprows gap real total=0 sha tries=0 out state contracts logdir recorded=""
+  local rid cjid curl why last_why="" seen_job="" rerun_job="" same=0 fails=0 refused=0
   [[ "$pr" =~ ^[0-9]+$ ]] || { echo "PR 번호가 필요하다"; return 2; }
   [[ -n "$repo" ]] || { echo "GITHUB_REPOSITORY 가 없다"; return 2; }
   logdir="${MAC_GAP_DIR:-$(mktemp -d "${TMPDIR:-/tmp}/mac-gap.XXXXXX")}"; mkdir -p "$logdir"
@@ -129,16 +182,17 @@ mg_merge() {
     if [[ -n "$json" ]]; then
       [[ "$(jq -r .state <<<"$json")" == MERGED ]] && { echo "#${pr} 는 이미 합쳐졌다"; return 0; }
       # 필수 맥 판정(Contracts)을 뺀 나머지 검사에서 끝난 것 중 실패 · 취소를 모은다
-      real="$(jq -r '[.statusCheckRollup[]? | select(.name != "Contracts (macos-latest)") | select(.conclusion=="FAILURE" or .conclusion=="TIMED_OUT" or .conclusion=="ACTION_REQUIRED" or (.conclusion=="CANCELLED" and (.name | startswith("Shard (macos") | not)))] | map(.name) | join(", ")' <<<"$json")"
+      real="$(mg_rollup real <<<"$json")"
       [[ -z "$real" ]] || { echo "::error::실패한 검사가 있어 합치지 않는다: $real"; return 1; }
-      pending="$(jq '[.statusCheckRollup[]? | select((.status // "COMPLETED") != "COMPLETED") | select(.name != "Contracts (macos-latest)")] | length' <<<"$json")"
-      gaprows="$(jq -r '.statusCheckRollup[]? | select((.name | startswith("Shard (macos")) and .conclusion=="CANCELLED") | [.name, (.detailsUrl // "")] | @tsv' <<<"$json")"
-      if [[ "$pending" -eq 0 && -n "$gaprows" ]]; then
-        # 취소된 맥 조각이 정말 못 받은 것인지 주석으로 읽는다
+      pending="$(mg_rollup pending <<<"$json")"
+      gaprows="$(mg_rollup gaprows <<<"$json")"
+      # 이 커밋에서 이 맥이 이미 통과시켜 기록을 남긴 조각은 다시 돌리지 않는다 (Contracts 가 다시 돌기를 기다리는 동안 같은 조각이 또 돌던 것을 막는다)
+      if [[ "$pending" -eq 0 && -n "$gaprows" && -z "$recorded" ]]; then
+        # 취소된 맥 조각이 정말 못 받은 것인지 주석으로 읽는다 (복사본이면 앞 시도의 원래 조각에서)
         local rows="" nm url jid
         while IFS=$'\t' read -r nm url; do
           jid="${url##*/job/}"
-          rows="${rows}${nm}"$'\t'"cancelled"$'\t'"$(mg_ann "$repo" "$jid")"$'\n'
+          rows="${rows}${nm}"$'\t'"cancelled"$'\t'"$(mg_never_job "$repo" "$jid")"$'\n'
         done <<<"$gaprows"
         gap="$(printf '%s' "$rows" | mg_classify)"
         case "$gap" in
@@ -166,16 +220,35 @@ mg_merge() {
             # shellcheck disable=SC2086
             gh api "repos/$repo/statuses/$sha" -f state=success -f context="$MG_CONTEXT" \
               -f description="$(mg_record $nums) · 이 맥${mine:- 없음} · GitHub${theirs:- 없음}" >/dev/null || return 1
+            recorded="$nums"
             echo "확인 기록을 남겼다 ($MG_CONTEXT $(mg_record $nums) · 이 맥${mine:- 없음} · GitHub${theirs:- 없음})"
-            ;;
+            continue ;; # 이 맥에서 도는 동안 검사 목록이 바뀌었을 수 있다 — 다시 읽고 판단한다
         esac
       fi
-      contracts="$(jq -r '[.statusCheckRollup[]? | select(.name=="Contracts (macos-latest)")][0].conclusion // ""' <<<"$json")"
+      contracts="$(mg_rollup contracts <<<"$json")"
       # 확인 기록이 있어도 이미 실패로 끝난 Contracts 는 다시 돌려야 한다 (끝난 실행만 다시 돌릴 수 있다)
-      if [[ "$contracts" == FAILURE ]]; then
-        local rid
-        rid="$(jq -r '[.statusCheckRollup[]? | select(.name=="Contracts (macos-latest)")][0].detailsUrl' <<<"$json" | sed -n 's|.*/runs/\([0-9]*\)/job/.*|\1|p')"
-        [[ -n "$rid" ]] && gh run rerun "$rid" -R "$repo" --job "$(jq -r '[.statusCheckRollup[]? | select(.name=="Contracts (macos-latest)")][0].detailsUrl' <<<"$json" | sed -n 's|.*/job/\([0-9]*\).*|\1|p')" >/dev/null 2>&1 || true
+      # 같은 까닭으로 3번(까닭이 달라도 모두 6번) 실패하면 다시 돌려도 같다 — 까닭을 찍고 멈춘다. 끝없이 다시 돌리지 않는다
+      if [[ "$contracts" == FAILURE && "$pending" -eq 0 ]]; then
+        curl="$(mg_rollup contracts-url <<<"$json")"
+        rid="$(sed -n 's|.*/runs/\([0-9]*\)/job/.*|\1|p' <<<"$curl")"
+        cjid="$(sed -n 's|.*/job/\([0-9]*\).*|\1|p' <<<"$curl")"
+        if [[ -n "$cjid" && "$cjid" != "$seen_job" ]]; then
+          seen_job="$cjid"; fails=$((fails + 1)); why="$(mg_why "$repo" "$cjid")"
+          if [[ "$why" == "$last_why" ]]; then same=$((same + 1)); else same=1; last_why="$why"; fi
+          if [[ $same -ge 3 || $fails -ge 6 ]]; then
+            [[ $same -ge 3 ]] && echo "::error::Contracts (macos-latest) 가 같은 까닭으로 ${same}번 실패했다 — 더 다시 돌리지 않는다:" \
+              || echo "::error::Contracts (macos-latest) 가 ${fails}번 실패했다 — 더 다시 돌리지 않는다. 마지막 까닭:"
+            echo "$why"; return 1
+          fi
+          echo "Contracts (macos-latest) 실패 ${fails}번째 — $(head -1 <<<"$why")"
+        fi
+        if [[ -n "$rid" && -n "$cjid" && "$cjid" != "$rerun_job" ]]; then
+          if gh run rerun "$rid" -R "$repo" --job "$cjid" >/dev/null 2>&1; then rerun_job="$cjid"; refused=0
+          else
+            refused=$((refused + 1))
+            [[ $refused -lt 20 ]] || { echo "::error::Contracts (macos-latest) 의 다시 돌리기를 GitHub 가 ${refused}번 거절했다 (실행 $rid). 마지막 실패 까닭:"; echo "$last_why"; return 1; }
+          fi
+        fi
       fi
       state="$(jq -r .mergeStateStatus <<<"$json")"
       case "$state" in
@@ -198,8 +271,11 @@ mg_merge() {
   echo "::error::3시간 안에 합칠 수 있게 되지 않음"; return 1
 }
 
+# 직접 실행했을 때만 명령을 받는다(시험이 이 파일을 불러 쓸 수 있게)
+[[ "${BASH_SOURCE[0]}" == "$0" ]] || return 0 2>/dev/null
 cmd="${1:-}"; shift || true
 case "$cmd" in
+  rollup) mg_rollup "${1:-}" ;;
   classify) mg_classify ;;
   covers) mg_covers "${1:-}" "${2:-}" ;;
   verdict) : "${REPO:?}" "${RUN_ID:?}" "${ATTEMPT:?}" "${HEAD_SHA:?}"; mg_verdict ;;

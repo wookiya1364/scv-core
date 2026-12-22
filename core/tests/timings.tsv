@@ -64,6 +64,7 @@ core/tests/test-pipe-arrange.sh	9
 core/tests/test-pipe-grep.sh	5
 core/tests/test-plan-link.sh	2
 core/tests/test-plan-path-links.sh	1
+core/tests/test-plan-record-commits.sh	40
 core/tests/test-plan-record-flow.sh	12
 core/tests/test-plan-record.sh	2
 core/tests/test-pr-base.sh	3
@@ -126,6 +127,7 @@ tests/test-promote-wait.sh	28
 tests/test-release-verify.sh	2
 tests/test-state-index.sh	6
 tests/test-sync-dry-run.sh	1
+core/tests/test-turn-check-commits.sh	8
 core/tests/test-turn-check-fast-end.sh	12
 core/tests/test-comments-to-catalog.sh	10
 core/tests/test-lean-loop.sh	10
