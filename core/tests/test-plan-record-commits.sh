@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
 # test-plan-record-commits.sh — 끝 훅 대조가 커밋한 변화와 다른 작업 폴더(git worktree)의 변화도 잡는다(scripts/record.sh).
-# 계획 20261222-wookiya1364-plan-code-match 의 T14 – T17. 임시 git 저장소와 가짜 장부 · 가짜 에이전트 기록 파일로 돈다.
+# 계획 20261222-wookiya1364-plan-code-match 의 T14 – T18. 임시 git 저장소와 가짜 장부 · 가짜 에이전트 기록 파일로 돈다.
 set -uo pipefail
 CORE="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 REC="$CORE/scripts/record.sh"
 HOOK_END="$CORE/template/hooks/on-agent-end.sh"
+HOOK_MSG="$CORE/template/hooks/on-agent-message.sh"
 command -v jq >/dev/null 2>&1 || { echo "(jq 없음 — 건너뜀)"; exit 0; }
 pass=0; failc=0
 ok()  { echo "ok $1"; pass=$((pass + 1)); }
@@ -17,7 +18,7 @@ WORK="$(cd "$WORK" && pwd -P)"
 export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_SYSTEM=/dev/null GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t
 export SCV_TODAY=2026-12-22 SCV_CORE_ROOT="$CORE" SCV_NOW=1000
 
-# 새 저장소 R 과 다른 작업 폴더 W — 계획 하나(p-real), 에이전트 A1 · A2 가 띄워진 장부, 둘 다 시작 때 모습을 찍음
+# 새 저장소 R 과 다른 작업 폴더 W — 계획 하나(p-real), 에이전트 A1 · A2 가 띄워진 장부, 둘 다 시작 때 모습을 찍음(둘째 값 nosnap 이면 아직 안 찍음 — begin 으로 찍는다)
 setup() {
   R="$WORK/$1/main"; W="$WORK/$1/wt"; TR="$WORK/$1/tr"; TP="$TR/agent-A1.jsonl"; TP2="$TR/agent-A2.jsonl"
   mkdir -p "$R/scv/promote/p-real" "$R/scv/journal" "$R/src" "$TR"
@@ -26,8 +27,12 @@ setup() {
     && git add -A && git commit -q -m init && git worktree add -q "$W" -b side ) >/dev/null 2>&1
   printf 'launch\t100\ts1\tA1\tp-real\t2\t일 하나\t-\tauto\nlaunch\t100\ts1\tA2\tp-real\t2\t일 둘\t-\tauto\n' > "$R/scv/journal/.lead-ledger"
   : > "$TP"; : > "$TP2"
-  rec snap --agent A1; rec snap --agent A2
+  [[ "${2:-}" == nosnap ]] || begin
 }
+begin() { rec snap --agent A1; rec snap --agent A2; }
+# 도는 에이전트에게 말을 보냄 · 끝난 에이전트를 말로 깨움
+say() { rec snap --agent A1 --live yes; }
+wake() { rec snap --agent A1; }
 tick() { SCV_NOW=$((SCV_NOW + 10)); export SCV_NOW; }
 rec() { [[ "${1:-}" == snap ]] && tick; local c="$1"; shift; ( cd "$R" && bash "$REC" "$c" --session s1 "$@" 2>/dev/null ); }
 chk() { rec stop-check --agent A1 --transcript "$TP"; }
@@ -150,7 +155,7 @@ o="$(chk)"; has "같은 끝 이름: 내 docs/README.md" "docs/README.md" "$o"; e
 setup d6; t_edit "$TP" "$R/src/a.js" 500; own A1 src/a.js; printf 'human\n' >> "$R/src/a.js"; ci "$R" human
 eq "앞 일에서 고친 파일을 남이 커밋한 것으로 막지 않는다" "" "$(chk)"
 # 남의 작업 폴더에 원래 있던 변화: 막지도 알리지도 않는다
-setup d7; printf 'old\n' >> "$W/src/a.js"; sleep 1; rec snap --agent A1; rec snap --agent A2; t_sh "$TP" "cat $W/src/a.js"
+setup d7 nosnap; printf 'old\n' >> "$W/src/a.js"; sleep 1; begin; t_sh "$TP" "cat $W/src/a.js"
 eq "남의 폴더에 원래 있던 변화로 막지 않는다" "" "$(chk)"
 ( cd "$R" && printf 'end\t300\ts1\tA1\tp-real\t2\tauto\t-\t-\n' >> scv/journal/.lead-ledger ); chk2 >/dev/null
 eq "남의 폴더에 원래 있던 변화를 주인 모름으로 알리지 않는다" "" "$(rec notice)"
@@ -158,8 +163,56 @@ eq "남의 폴더에 원래 있던 변화를 주인 모름으로 알리지 않�
 setup d8; mkdir -p "$WORK/d8/other/src"; t_edit "$TP" "$WORK/d8/other/src/b.js"; printf 'human\n' >> "$R/src/b.js"; ci "$R" human
 eq "다른 저장소의 같은 이름 파일로 막지 않는다" "" "$(chk)"
 # 시작 전에 이미 있던 커밋 · 아무것도 안 고친 에이전트
-setup d9; printf 'one\n' >> "$R/src/a.js"; own A1 src/a.js; ci "$R"; rec snap --agent A1
+setup d9 nosnap; printf 'one\n' >> "$R/src/a.js"; own A1 src/a.js; ci "$R"; begin
 eq "일이 시작되기 전의 커밋은 세지 않는다" "" "$(chk)"
+
+# ================= T18 · 말을 받아도 아직 대조를 통과하지 않은 수정은 남는다 =================
+# 기록하고 확인받아 통과까지 간다 · 스스로 커밋한다(결과에 커밋 번호가 찍힘)
+finish() { run_cmd "$(chk)" "$R" "$1" >/dev/null; rec stop-check --agent V9 --last "확인: 맞음 $(nonce "$(chk)")" >/dev/null; chk; }
+self_ci() { local t s; t="$(date +%s)"; ci "$R"; s="$(cd "$R" && git rev-parse --short HEAD)"; t_sh "$TP" "git add -A && git commit -m c" "$t"; t_res "$TP" "[main $s] c" "$((t + 1))"; }
+one() { printf 'one\n' >> "$R/src/a.js"; own A1 src/a.js; }
+two() { printf 'two\n' >> "$R/src/b.js"; own A1 src/b.js; }
+miss() { chk | grep '^빠짐'; }
+
+setup e1; one; say; say
+eq "도는 중에 말을 두 번 받아도 앞의 수정을 묻는다" "빠짐: src/a.js" "$(miss)"
+setup e2; one; wake
+eq "끊긴 에이전트를 깨워도 앞의 수정을 묻는다" "빠짐: src/a.js" "$(miss)"
+setup e3; one; ci "$R"; printf 'two\n' >> "$W/src/b.js"; own A1 "$W/src/b.js"; say
+eq "커밋한 것과 다른 폴더의 것도 남는다" "빠짐: src/b.js, src/a.js" "$(miss)"
+setup e4; one; run_cmd "$(chk)" "$R" "src/a.js" >/dev/null; say
+o="$(chk)"; has "말을 받기 전에 적은 기록을 센다" "읽을 파일: src/a.js" "$o"
+rec stop-check --agent V9 --last "확인: 맞음 $(nonce "$o")" >/dev/null; say
+eq "말을 받기 전에 받은 확인을 센다" "" "$(chk)"
+# 통과한 것 · 놓아 준 것은 다시 묻지 않는다
+setup e5; one; finish src/a.js >/dev/null; wake
+eq "통과한 수정은 말을 받은 뒤 다시 묻지 않는다" "" "$(chk)"
+two; say; eq "통과한 뒤에 고친 것만 묻는다" "빠짐: src/b.js" "$(miss)"
+setup e6; one; for _ in 1 2 3 4; do chk >/dev/null; done; wake
+eq "한도를 넘겨 놓아 준 수정은 말을 받은 뒤 다시 묻지 않는다" "" "$(chk)"
+setup e7; one; for _ in 1 2 3; do chk >/dev/null; done; say; two
+eq "놓아 준 뒤에는 새로 고친 것만 묻는다" "빠짐: src/b.js" "$(miss)"
+setup e8; one; finish src/a.js >/dev/null; two; say
+eq "통과한 뒤 스스로 이어서 고치던 중에 말을 받아도 묻는다" "빠짐: src/b.js" "$(miss)"
+setup e9; one; chk >/dev/null; say
+n=0; for _ in 1 2 3 4 5; do [[ -n "$(chk)" ]] && n=$((n + 1)); done
+eq "말을 받은 뒤에도 되돌림은 2번까지" 2 "$n"
+# 말이 오간 사이에 남이 한 변화
+setup e10; one; printf 'human\n' >> "$R/src/b.js"; say; self_ci
+eq "말을 받을 때 사람이 고쳐 둔 파일은 함께 커밋해도 내 것이 아니다" "빠짐: src/a.js" "$(miss)"
+setup e11; one; printf 'two\n' >> "$R/src/b.js"; own A2 src/b.js; ( cd "$R" && git add src/b.js && git commit -qm a2 ); say
+eq "사이에 다른 에이전트가 커밋한 것은 내 것이 아니다" "빠짐: src/a.js" "$(miss)"
+setup e12; eq "안 고치고 끝남" "" "$(chk)"; printf 'human\n' >> "$R/src/b.js"; wake; one; self_ci
+eq "안 고치고 끝난 뒤 사람이 고친 것은 이어진 일의 것이 아니다" "빠짐: src/a.js" "$(miss)"
+# 말을 보내는 훅을 그대로 돌린다: 통과한 뒤 이어서 고치던(도는) 에이전트 · 끊긴 뒤 깨운 에이전트
+hmsg() { tick; jq -cn --arg w "$1" '{session_id:"s1",tool_input:{to:"A1",message:"이것도 해 줘"},tool_response:({success:true} + (if $w == "woke" then {resumedAgentId:"A1"} else {pin:{id:"A1"}} end))}' | ( cd "$R" && bash "$HOOK_MSG" >/dev/null 2>&1 ); }
+setup e13; one; finish src/a.js >/dev/null; two; hmsg live
+eq "말을 보내는 훅 · 도는 에이전트" "빠짐: src/b.js" "$(miss)"
+setup e14; one; hmsg woke
+eq "말을 보내는 훅 · 깨운 에이전트" "빠짐: src/a.js" "$(miss)"
+# git 이 없는 곳(쓰기 기록으로 대조)도 말을 받기 전에 적은 기록을 센다
+setup e15 nosnap; rm -rf "$R/.git"; begin; one; run_cmd "$(chk)" "$R" "src/a.js" >/dev/null; say
+has "git 없음 · 말을 받기 전에 적은 기록을 센다" "읽을 파일: src/a.js" "$(chk)"
 
 echo "통과 $pass · 실패 $failc"
 [[ "$failc" -eq 0 ]]

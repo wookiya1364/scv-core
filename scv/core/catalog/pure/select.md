@@ -1,6 +1,6 @@
 # 고르기 — 여럿 중 일부를 골라내거나 순서를 매긴다
 
-> 생성물 — 원본은 각 함수 위 주석(역할 · 종류 · 예). 47개.
+> 생성물 — 원본은 각 함수 위 주석(역할 · 종류 · 예). 48개.
 
 ### attachment_scope_filter
 - 역할: 표준입력 줄들에서 슬러그가 든 줄만 남긴다 — 슬러그가 비면 전부 통과
@@ -277,6 +277,14 @@
 - 예: `$'/q/x.ts\n/q/z.ts' "" "" "/q/x.ts" "/p" → "/q/z.ts"`
 - 예: `"/p/a" "" "" "" "/p" → "/p/a"`
 - 예: `"" "" "/p/a" "" "/p" → ""`
+
+### scv_tc_made_here
+- 역할: git 이 HEAD 를 옮긴 기록("커밋 번호<TAB>까닭" 줄들)과 새로 보이는 커밋 번호들을 견줘, 이 자리에서 만든 커밋(commit · cherry-pick · revert · am · rebase 로 다시 쓴 것)만 낸다 — pull · merge · checkout 으로 받아 온 커밋은 내지 않는다
+- 위치: scripts/lib/turn-check.sh · @deterministic · sh
+- 예: `$'c3\tcommit: 고침\nc2\tpull: Fast-forward\nc1\tcommit (initial): 처음' $'c3\nc2' → "c3"`
+- 예: `$'c5\tpull --rebase origin main (finish): returning to refs/heads/main\nc5\tpull --rebase origin main (pick): 고침' $'c5\nc4' → "c5"`
+- 예: `$'c4\tpull origin main: Merge made by the recursive strategy.\nc3\tcheckout: moving from main to w' $'c4\nc3' → ""`
+- 예: `"" "c1" → ""`
 
 ### scv_tc_mine_only
 - 역할: 경로 줄들 중 '이 세션이 쓴 파일' 목록에 있는 것만 남긴다 — 다른 세션이 같은 폴더에서 고친 파일을 뺀다
