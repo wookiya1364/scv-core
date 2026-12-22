@@ -4,7 +4,7 @@
 #   record.sh snap       --session <S> --agent <A>              일이 시작될 때(띄움 · 이어서)의 파일 모습을 찍는다
 #   record.sh receipt    --session <S> --agent <A> --note <말>  넘긴 말을 계획의 변경 이력에 접수 줄로 적는다(임시 계획이면 장부에만 있다)
 #   record.sh edit-first --session <S> --agent <A> <파일>       에이전트가 코드를 고쳤다 — 임시 계획이면 계획에 붙이거나 자동으로 만든다
-#   record.sh stop-check --session <S> --agent <A> [--last <끝 글>]
+#   record.sh stop-check --session <S> --agent <A> [--last <끝 글>] [--transcript <에이전트 기록 파일>]
 #                                                              끝 훅: 되돌릴 이유 글을 낸다(아무것도 안 내면 끝나도 된다)
 #   record.sh reattach   --agent <A> <계획 이름>               잘못 붙은 접수 줄을 맞는 계획으로 옮긴다(장부도 그 계획을 따른다)
 #   record.sh notice                                           지휘 세션의 다음 턴에 실을 글(한 번 읽으면 비운다)
@@ -34,13 +34,14 @@ SCV_LEAD_LIGHT=1
 source "$SCRIPT_DIR/lib/lead.sh" 2>/dev/null || exit 0
 
 CMD="${1:-}"; [[ $# -gt 0 ]] && shift
-SESSION="" AGENT="" NOTE="" LAST="" FILE=""
+SESSION="" AGENT="" NOTE="" LAST="" FILE="" TRANSCRIPT="" CHANGED_MODE=""
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --session) SESSION="${2:-}"; shift 2 || shift ;;
     --agent)   AGENT="${2:-}"; shift 2 || shift ;;
     --note)    NOTE="${2:-}"; shift 2 || shift ;;
     --last)    LAST="${2:-}"; shift 2 || shift ;;
+    --transcript) TRANSCRIPT="${2:-}"; shift 2 || shift ;;
     *) [[ -z "$FILE" ]] && FILE="$1"; shift ;;
   esac
 done
@@ -100,6 +101,14 @@ git_snapshot() {
     if [[ -f "$f" ]]; then sum="$(cksum < "$f" 2>/dev/null | LC_ALL=C awk '{print $1 "-" $2}')"; else sum="gone"; fi
     printf '%s\t%s\n' "$f" "${sum:-?}"
   done <<< "$list"
+}
+
+# @effect changed_mode
+# 이유: 바뀐 파일을 어떻게 알아낼지 답한다 — git(시작 때 찍은 모습과 비교) · tool(쓰기 도구 기록) · 빈 글(알 수 없음)
+changed_mode() {
+  if [[ -f "$SNAPDIR/$AGENT" && ! -L "$SNAPDIR/$AGENT" ]] && git_snapshot >/dev/null 2>&1; then printf 'git'
+  elif [[ -f "$JOURNAL/.lead-files" && ! -L "$JOURNAL/.lead-files" ]]; then printf 'tool'
+  fi
 }
 
 # @effect changed_files
@@ -174,6 +183,56 @@ others_running() {
     ($1 == "launch" || $1 == "resume") { run[$4] = 1 }
     ($1 == "end" || $1 == "close") { run[$4] = 0 }
     END { for (k in run) if (k != a && run[k]) { print 1; exit } print 0 }' "$LEDGER"
+}
+
+# @effect tool_chunks
+# 이유: 에이전트 기록 파일(JSON 줄들)에서 그 에이전트가 부른 도구의 입력만 읽는다 — 쓰기 도구의 파일 이름은 S 줄, 셸 명령은 W 줄(기록 명령 plan-link.sh · record.sh 는 뺀다). 훅이 준 글과 도구 결과는 읽지 않는다. 읽을 수 없으면 아무것도 안 낸다
+tool_chunks() {
+  local tp="${1:-}"
+  [[ -n "$tp" && -f "$tp" && ! -L "$tp" ]] || return 0
+  command -v jq >/dev/null 2>&1 || return 0
+  [[ "$(wc -c < "$tp" 2>/dev/null | tr -d ' ')" -le 30000000 ]] || return 0
+  jq -r 'select(.type == "assistant") | .message.content[]? | select(.type == "tool_use")
+    | if (.name | test("^(Edit|Write|MultiEdit|NotebookEdit)$")) then "S\t" + ((.input.file_path // .input.notebook_path // "") | tostring)
+      elif .name == "Bash" then ((.input.command // "") | tostring | gsub("[\\n\\r\\t]"; " ")) as $c | (if ($c | test("plan-link\\.sh|record\\.sh")) then empty else "W\t" + $c end)
+      else empty end' "$tp" 2>/dev/null || true
+}
+
+# @effect classify_files
+# 이유: 바뀐 파일마다 이 에이전트의 것인지(mine) · 다른 에이전트의 것인지(other) · 모르는지(none) 가른다 — 쓰기 기록(.lead-files)과, 이 에이전트와 장부의 다른 에이전트들의 기록 파일(같은 폴더의 agent-<번호>.jsonl)에서 도구 입력으로 읽는다
+classify_files() {
+  local files="${1:-}" claims="" other chunk x tdir
+  if [[ -f "$JOURNAL/.lead-files" && ! -L "$JOURNAL/.lead-files" ]]; then
+    claims="$(LC_ALL=C awk -F'\t' 'NR == FNR { f[$0] = 1; next } ($2 in f) { print $1 "\t" $2 "\tS" }' <(printf '%s\n' "$files") "$JOURNAL/.lead-files")"
+  fi
+  tdir=""; [[ -n "$TRANSCRIPT" ]] && tdir="$(dirname "$TRANSCRIPT")"
+  other="$(LC_ALL=C awk -F'\t' -v a="$AGENT" '($1 == "launch" || $1 == "resume") && $4 != "" && $4 != "-" && $4 != a && !($4 in s) { s[$4] = 1; print $4 }' "$LEDGER" 2>/dev/null | head -n 30)"
+  for x in "$AGENT" $other; do
+    if [[ "$x" == "$AGENT" ]]; then chunk="$(tool_chunks "$TRANSCRIPT")"; elif [[ -n "$tdir" ]]; then chunk="$(tool_chunks "$tdir/agent-$x.jsonl")"; else chunk=""; fi
+    [[ -n "$chunk" ]] || continue
+    claims="$claims"$'\n'"$(scv_pr_claims "$x" S "$(LC_ALL=C awk -F'\t' '$1 == "S" { print $2 }' <<<"$chunk")" "$files")"
+    claims="$claims"$'\n'"$(scv_pr_claims "$x" W "$(LC_ALL=C awk -F'\t' '$1 == "W" { print substr($0, 3) }' <<<"$chunk")" "$files")"
+  done
+  scv_pr_owned "$files" "$claims" "$AGENT"
+}
+
+# @effect orphan_sweep
+# 이유: 함께 돌던 에이전트가 모두 끝났을 때(이 에이전트가 마지막), 주인을 모른 채 어느 계획에도 기록되지 않고 그대로 남은 파일을 지휘 세션에 한 번 알린다
+orphan_sweep() {
+  [[ -f "$RL" && ! -L "$RL" ]] || return 0
+  [[ "$(others_running)" == 0 ]] || return 0
+  local named f sum cur left="" list
+  named="$(cat "$PROMOTE"/*/PLAN.md 2>/dev/null | LC_ALL=C awk '/^  - 파일: / { s = $0; sub(/^  - 파일: /, "", s); n = split(s, p, ","); for (i = 1; i != n + 1; i++) { gsub(/^[ \t]+|[ \t]+$/, "", p[i]); if (p[i] != "") print p[i] } }')"
+  list="$(LC_ALL=C awk -F'\t' '$1 == "orphan" { s[$4] = $5; n[$4] = 1 } $1 == "orphan-told" { t[$4 SUBSEP $5] = 1 } END { for (f in s) if (!((f SUBSEP s[f]) in t)) print f "\t" s[f] }' "$RL" | LC_ALL=C sort)"
+  while IFS=$'\t' read -r f sum; do
+    [[ -n "$f" ]] || continue
+    grep -qxF -- "$f" <<<"$named" && continue
+    if [[ -f "$f" ]]; then cur="$(cksum < "$f" 2>/dev/null | LC_ALL=C awk '{print $1 "-" $2}')"; else cur="gone"; fi
+    [[ "$cur" == "$sum" ]] || continue
+    left="$left${left:+, }$f"
+    rec_append orphan-told "$f" "$sum"
+  done <<< "$list"
+  [[ -z "$left" ]] || notice_add "[SCV 기록] 주인 모름: 에이전트들이 모두 끝났는데 어느 계획에도 기록되지 않은 채 바뀐 파일이 있다 — $left. 사람이나 지휘 세션이 고친 것이면 그대로 두어도 되고, 에이전트가 셸로 고친 것이면 계획에 적어라. 에이전트를 막지는 않았다."
 }
 
 # @effect attach_if_temp
@@ -255,9 +314,21 @@ case "$CMD" in
       exit 0
     fi
     row="$(agent_row)"; PLAN="${row%%$'\t'*}"; STEPS="${row#*$'\t'}"
+    CHANGED_MODE="$(changed_mode)"
     if ! changed="$(changed_files)"; then rec_append unknown "바뀐 파일을 알 수 없음"; [[ -L "$LEDGER" ]] || printf '%s\n' "$(scv_lead_ledger_row unmatched "$(now)" "$SESSION" "$AGENT" "$PLAN" "-" "unknown" "" "바뀐 파일을 알 수 없음")" >> "$LEDGER" 2>/dev/null || true; notice_add "[SCV 기록] 에이전트 $AGENT: 바뀐 파일을 알 수 없어 확인 못 함(git 도 쓰기 기록도 없음)."; exit 0; fi
-    [[ -n "$changed" ]] || exit 0
-    files="$(printf '%s\n' "$changed" | LC_ALL=C awk -F'\t' '{print $1}' | LC_ALL=C awk '$0 !~ /^scv\// && $0 !~ /\/scv\//')"
+    allfiles="$(printf '%s\n' "$changed" | LC_ALL=C awk -F'\t' '{print $1}' | LC_ALL=C awk 'NF && $0 !~ /^scv\// && $0 !~ /\/scv\//')"
+    # 주인이 분명한 파일만 이 에이전트의 일이다 — 남의 것으로 분명한 파일은 빼고, 주인을 모르는 파일은 아무도 막지 않되 장부에 남겨 마지막 에이전트가 끝날 때 한 번 알린다.
+    # 쓰기 기록이 없는 곳(git 없이 쓰기 기록으로 대조하는 경우)은 이미 이 에이전트가 쓴 파일뿐이다.
+    files="$allfiles"
+    if [[ "$CHANGED_MODE" == git && -n "$allfiles" ]]; then
+      cls="$(classify_files "$allfiles")"
+      files="$(LC_ALL=C awk -F'\t' '$2 == "mine" { print $1 }' <<<"$cls")"
+      while IFS= read -r f; do
+        [[ -n "$f" ]] || continue
+        rec_append orphan "$f" "$(grep -F -- "$f$T" <<<"$changed" | head -n 1 | cut -f2)"
+      done <<< "$(LC_ALL=C awk -F'\t' '$2 == "none" { print $1 }' <<<"$cls")"
+    fi
+    orphan_sweep
     [[ -n "$files" ]] || exit 0
     attach_if_temp "$files"
     IFS='|' read -r backs asks nonce adig verdict_in udig since <<< "$(ask_state)"
@@ -273,8 +344,9 @@ case "$CMD" in
       notice_add "[SCV 기록] 에이전트 $AGENT 의 기록은 계획 $land 에 쌓였다(넘긴 계획은 $PLAN) — 지휘 기록을 $land 로 고쳤다."
       PLAN="$land"
     fi
-    diff="$(scv_pr_diff "$files" "$named")"
-    miss="$(grep '^빠짐' <<<"$diff" || true)"; extra="$(grep '^남음' <<<"$diff" || true)"
+    # 빠짐은 이 에이전트의 파일만으로, 남음은 바뀐 파일 전체로 본다 — 남의 파일을 적었다고 막지 않는다
+    miss="$(scv_pr_diff "$files" "$named" | grep '^빠짐' || true)"
+    extra="$(scv_pr_diff "$allfiles" "$named" | grep '^남음' || true)"
     [[ "$adig" == "$digest" ]] || verdict_in=""
     nfiles="$(printf '%s\n' "$files" | grep -c .)"
     eff="${backs:-0}"
@@ -283,7 +355,7 @@ case "$CMD" in
     step="${STEPS%%[!0-9]*}"; [[ -n "$step" && "$step" != "-" ]] || step=1
     [[ "$PLAN" == temp-* || -z "$PLAN" ]] && PLAN="${PLAN:-auto}"
     cmd="$SCRIPT_DIR/plan-link.sh"
-    shared=""; [[ "$(others_running)" == 1 ]] && shared="다른 에이전트도 도는 중이라 셸로 바뀐 파일의 주인을 가리지 못했다."
+    shared=""
     case "$v" in
       pass)
         rec_append pass "$digest"
@@ -293,7 +365,6 @@ case "$CMD" in
       back-record)
         rec_append back record
         scv_pr_reason back-record "$AGENT" "$PLAN" "$step" "$miss" "$extra" "$cmd" "" "${backs:-0}" "$CAP"
-        [[ -z "$shared" ]] || printf '\n%s' "$shared"
         ;;
       verify)
         newn="n$(now)${AGENT:0:4}$((${asks:-0} + 1))"

@@ -30,6 +30,8 @@ SCV_NOW=1000; export SCV_NOW
 tick() { SCV_NOW=$((SCV_NOW + 10)); export SCV_NOW; }
 rec() { [[ "${1:-}" == snap ]] && tick; ( cd "$R" && PROMOTE_DIR=scv/promote SCV_JOURNAL_DIR=scv/journal bash "$REC" "$@" 2>/dev/null ); }
 plink() { tick; ( cd "$R" && PROMOTE_DIR=scv/promote ARCHIVE_DIR=scv/archive SCV_JOURNAL_DIR=scv/journal bash "$PL" "$@" 2>/dev/null ); }
+# 쓰기 도구로 고친 파일의 주인을 쓰기 기록(.lead-files)에 적는다 — 쓰기 훅이 하는 일
+own() { local a="$1" f; shift; for f in "$@"; do printf '%s\t%s\n' "$a" "$f" >> "$R/scv/journal/.lead-files"; done; }
 # 지휘 방식이 켜진 호스트(훅 · 턴 글 시험용)
 cp "$CORE/tests/fixtures/model-prompting/profile.env" "$WORK/on.env" 2>/dev/null || : > "$WORK/on.env"
 printf 'SCV_LEAD_AGENT_TOOL=Agent\n' >> "$WORK/on.env"
@@ -39,6 +41,7 @@ export SCV_HOST_PROFILE="$WORK/on.env"
 R="$(mkrepo r1)"
 rec snap --session s1 --agent A1
 ( cd "$R" && printf 'new\n' > src/a.js && printf 'more\n' > src/c.js )
+own A1 src/a.js src/c.js
 out="$(rec stop-check --session s1 --agent A1)"
 has "T5 빠진 파일 이름을 들어 되돌림" "빠짐: src/a.js, src/c.js" "$out"
 has "T5 되돌림 횟수가 보임" "되돌림 1/2" "$out"
@@ -68,12 +71,14 @@ eq "T7 통과 줄 1개" 1 "$(grep -c "^pass${T}" "$R/scv/journal/.record-ledger"
 # ---- 확인한 변경이 그 뒤에 또 바뀌면 다시 확인한다
 rec snap --session s1 --agent A1
 ( cd "$R" && printf 'again\n' > src/b.js )
+own A1 src/b.js
 plink progress p-real --step 2 --note "b 고침" --agent A1 --files "src/b.js" >/dev/null
 out="$(rec stop-check --session s1 --agent A1)"
 has "T7 새 일은 새 확인을 요구" "Agent 도구로 새 에이전트를 띄워" "$out"
 n2="$(grep -o '확인: 맞음 [^ ]*' <<<"$out" | head -n 1 | awk '{print $3}')"
 rec stop-check --session s1 --agent V8 --last "확인: 맞음 $n2" >/dev/null
 ( cd "$R" && printf 'third\n' > src/b.js )
+own A1 src/b.js
 out="$(rec stop-check --session s1 --agent A1)"
 has "T7 확인한 뒤 또 바뀌면 다시 확인(합계가 다름)" "Agent 도구로 새 에이전트를 띄워" "$out"
 
@@ -81,6 +86,7 @@ has "T7 확인한 뒤 또 바뀌면 다시 확인(합계가 다름)" "Agent 도�
 R="$(mkrepo r2)"
 rec snap --session s1 --agent A1
 ( cd "$R" && printf 'new\n' > src/a.js )
+own A1 src/a.js
 plink progress p-real --step 2 --note "고침" --agent A1 --files "src/a.js" >/dev/null
 out="$(rec stop-check --session s1 --agent A1)"; nz="$(grep -o '확인: 맞음 [^ ]*' <<<"$out" | head -n 1 | awk '{print $3}')"
 rec stop-check --session s1 --agent V9 --last "다르다
@@ -110,6 +116,7 @@ mkdir -p "$R/scv/promote/p-other"
 printf -- '---\ntitle: 다른 계획\n---\n# 다른\n\n## 변경 이력\n\n## Links\n' > "$R/scv/promote/p-other/PLAN.md"
 rec snap --session s1 --agent A1
 ( cd "$R" && printf 'new\n' > src/a.js )
+own A1 src/a.js
 plink progress p-other --step 1 --note "다른 계획에 적음" --agent A1 --files "src/a.js" >/dev/null
 out="$(rec stop-check --session s1 --agent A1)"
 has "T9 기록이 쌓인 계획으로 장부를 고침" "p-other" "$(cat "$R/scv/journal/.lead-ledger")"
@@ -123,6 +130,7 @@ eq "T8 접수 줄 1개" 1 "$(grep -c '접수\*\* — 색을 바꿔 줘' "$R/scv/
 # 접수 줄만 있는 에이전트는 가리킨 파일이 없다 → 파일을 바꾸면 되돌림
 rec snap --session s1 --agent A1
 ( cd "$R" && printf 'new\n' > src/a.js )
+own A1 src/a.js
 has "T8 접수만 있으면 기록이 없어 되돌림" "빠짐: src/a.js" "$(rec stop-check --session s1 --agent A1)"
 
 # ---- T9 임시 계획의 일이 코드를 고치면: 붙음 / 자동 계획 / 조사만 하면 그대로
@@ -180,6 +188,7 @@ has "T11 쓰기 기록만 있으면 그 파일로 대조" "빠짐: src/q.js" "$o
 if command -v jq >/dev/null 2>&1; then
   R="$(mkrepo r6)"
   ( cd "$R" && PROMOTE_DIR=scv/promote SCV_JOURNAL_DIR=scv/journal bash "$REC" snap --session s1 --agent A1 >/dev/null 2>&1; printf 'new\n' > src/a.js )
+  own A1 src/a.js
   hin='{"session_id":"s1","agent_id":"A1","hook_event_name":"SubagentStop","last_assistant_message":"끝"}'
   hout="$(cd "$R" && printf '%s' "$hin" | bash "$HOOK_END" 2>/dev/null)"
   eq "훅 되돌림은 decision:block" block "$(jq -r '.decision' <<<"$hout" 2>/dev/null)"
@@ -196,6 +205,104 @@ R="$(mkrepo r7)"
 printf '[SCV 안 맞음] 시험\n' > "$R/scv/journal/.record-notice"
 tout="$(cd "$R" && SCV_JOURNAL_DIR=scv/journal SCV_LEAD=on SCV_LEAD_AGENT_TOOL=Agent bash "$LEAD" turn --session s1 2>/dev/null)"
 has "턴 글에 알림이 실린다" "[SCV 안 맞음] 시험" "$tout"
+
+# ================= 여럿이 함께 돌 때: 주인이 분명한 파일만 되돌림의 까닭이 된다 =================
+# 두 에이전트 A1 · A2 가 같은 저장소에서 함께 돈다. 둘 다 일이 시작될 때 모습을 찍었다.
+duo() {  # duo <이름> — 새 저장소에 A2 를 더 띄우고 둘 다 모습을 찍는다
+  R="$(mkrepo "$1")"
+  printf 'launch\t101\ts1\tA2\tp-real\t3\t결제 고치기\t-\tauto\n' >> "$R/scv/journal/.lead-ledger"
+  : > "$R/scv/journal/.lead-files"
+  rec snap --session s1 --agent A1; rec snap --session s1 --agent A2
+}
+tr_bash() {  # tr_bash <파일> <에이전트가 부른 셸 명령…> — 에이전트 기록 파일(JSON 줄)을 만든다
+  local f="$1"; shift; mkdir -p "$(dirname "$f")"; : > "$f"
+  local c; for c in "$@"; do jq -cn --arg c "$c" '{type:"assistant",message:{content:[{type:"tool_use",name:"Bash",input:{command:$c}}]}}' >> "$f"; done
+}
+setw() { ( cd "$R" && printf '%s\n' "$2" > "$1" ); }
+nowrite() { rm -f "$R/scv/journal/.lead-files"; }
+
+# (1) 각자 쓰기 도구로: A1 은 a.js, A2 는 b.js — 서로의 파일로 되돌려지지 않는다
+duo d1; setw src/a.js one; own A1 src/a.js; setw src/b.js two; own A2 src/b.js
+plink progress p-real --step 2 --note "a" --agent A1 --files "src/a.js" >/dev/null
+plink progress p-real --step 3 --note "b" --agent A2 --files "src/b.js" >/dev/null
+o1="$(rec stop-check --session s1 --agent A1)"; o2="$(rec stop-check --session s1 --agent A2)"
+has "함께 · 각자 Edit: A1 은 확인 단계로 간다(남의 b.js 로 되돌려지지 않음)" "읽을 파일: src/a.js" "$o1"
+hasnt "함께 · 각자 Edit: A1 의 확인 글에 b.js 가 없다" "b.js" "$o1"
+has "함께 · 각자 Edit: A2 는 b.js 만 확인한다" "읽을 파일: src/b.js" "$o2"
+hasnt "함께 · 각자 Edit: 되돌림 줄이 없다" "빠짐" "$o1$o2"
+
+# (2) 각자 셸로: 쓰기 기록이 없고 에이전트 기록 파일의 셸 명령으로 가린다 — 기록 명령에 나온 이름은 세지 않는다
+duo d2; nowrite; setw src/a.js one; setw src/b.js two
+tr_bash "$R/tr/agent-A1.jsonl" "sed -i '' s/x/one/ src/a.js" "bash /c/plan-link.sh progress p-real --step 2 --note a --agent A1 --files \"src/a.js, src/b.js\""
+tr_bash "$R/tr/agent-A2.jsonl" "echo two > src/b.js"
+plink progress p-real --step 2 --note "a" --agent A1 --files "src/a.js" >/dev/null
+plink progress p-real --step 3 --note "b" --agent A2 --files "src/b.js" >/dev/null
+o1="$(rec stop-check --session s1 --agent A1 --transcript "$R/tr/agent-A1.jsonl")"
+has "함께 · 각자 셸: A1 은 자기 a.js 만으로 확인 단계" "읽을 파일: src/a.js" "$o1"
+hasnt "함께 · 각자 셸: 기록 명령에 b.js 를 적었어도 A1 의 파일이 아니다" "b.js" "$o1"
+o2="$(rec stop-check --session s1 --agent A2 --transcript "$R/tr/agent-A2.jsonl")"
+has "함께 · 각자 셸: A2 도 자기 b.js 만" "읽을 파일: src/b.js" "$o2"
+
+# (3) 한쪽 기록 빠짐: A1 이 기록을 안 했다 — A1 만 자기 파일로 되돌려지고 b.js 는 까닭에 없다. A2 는 멀쩡히 간다
+duo d3; setw src/a.js one; own A1 src/a.js; setw src/b.js two; own A2 src/b.js
+plink progress p-real --step 3 --note "b" --agent A2 --files "src/b.js" >/dev/null
+o1="$(rec stop-check --session s1 --agent A1)"; o2="$(rec stop-check --session s1 --agent A2)"
+has "함께 · 한쪽 빠짐: A1 은 자기 a.js 가 빠졌다고 되돌려짐" "빠짐: src/a.js" "$o1"
+hasnt "함께 · 한쪽 빠짐: A1 의 까닭에 남의 b.js 가 없다" "b.js" "$o1"
+has "함께 · 한쪽 빠짐: A2 는 막히지 않고 확인 단계로" "읽을 파일: src/b.js" "$o2"
+
+# (4) 같은 파일을 둘 다 고침: 둘 다 쓰기 기록이 있으니 둘 다 그 파일을 적어야 한다
+duo d4; setw src/s.js shared; own A1 src/s.js; own A2 src/s.js; setw src/a.js one; own A1 src/a.js
+plink progress p-real --step 2 --note "a" --agent A1 --files "src/a.js" >/dev/null
+o1="$(rec stop-check --session s1 --agent A1)"
+has "함께 · 같은 파일: 둘 다 고친 s.js 는 A1 도 적어야 한다" "빠짐: src/s.js" "$o1"
+plink progress p-real --step 2 --note "s" --agent A1 --files "src/a.js, src/s.js" >/dev/null
+has "함께 · 같은 파일: 적으면 확인 단계로" "읽을 파일:" "$(rec stop-check --session s1 --agent A1)"
+
+# (5) 사람이 고침: 주인이 없는 파일은 아무도 막지 않는다 — 에이전트가 모두 끝나면 한 번만 알린다
+duo d5; setw src/a.js one; own A1 src/a.js; setw src/h.txt human
+plink progress p-real --step 2 --note "a" --agent A1 --files "src/a.js" >/dev/null
+o1="$(rec stop-check --session s1 --agent A1)"
+has "함께 · 사람이 고침: 에이전트는 막히지 않고 확인 단계로" "읽을 파일: src/a.js" "$o1"
+hasnt "함께 · 사람이 고침: 확인 글에 h.txt 가 없다" "h.txt" "$o1"
+eq "함께 · 사람이 고침: A2 가 아직 도는 동안은 알리지 않는다" "" "$(rec notice)"
+n1="$(grep -o '확인: 맞음 [^ ]*' <<<"$o1" | head -n 1 | awk '{print $3}')"
+rec stop-check --session s1 --agent V9 --last "확인: 맞음 $n1" >/dev/null
+rec stop-check --session s1 --agent A1 >/dev/null
+printf 'end\t300\ts1\tA1\tp-real\t2\tauto\t-\t-\n' >> "$R/scv/journal/.lead-ledger"
+rec stop-check --session s1 --agent A2 >/dev/null
+nt="$(rec notice)"
+has "함께 · 사람이 고침: 모두 끝나면 주인 모름으로 알린다" "주인 모름" "$nt"
+has "함께 · 사람이 고침: 알림에 h.txt" "src/h.txt" "$nt"
+hasnt "함께 · 사람이 고침: 에이전트 파일 a.js 는 주인 모름이 아니다" "src/a.js" "$nt"
+rec stop-check --session s1 --agent A2 >/dev/null
+eq "함께 · 사람이 고침: 같은 파일을 두 번 알리지 않는다" "" "$(rec notice)"
+
+# (6) 확인을 받은 뒤 남이 자기 파일을 또 고쳐도 A1 은 다시 확인받지 않는다(지문은 자기 파일만)
+duo d6; setw src/a.js one; own A1 src/a.js; setw src/b.js two; own A2 src/b.js
+plink progress p-real --step 2 --note "a" --agent A1 --files "src/a.js" >/dev/null
+o1="$(rec stop-check --session s1 --agent A1)"; n1="$(grep -o '확인: 맞음 [^ ]*' <<<"$o1" | head -n 1 | awk '{print $3}')"
+rec stop-check --session s1 --agent V9 --last "확인: 맞음 $n1" >/dev/null
+setw src/b.js three
+eq "함께 · 지문: 남이 자기 파일을 또 고쳐도 A1 은 그대로 끝난다" "" "$(rec stop-check --session s1 --agent A1)"
+eq "함께 · 지문: 통과 줄 1개" 1 "$(grep -c "^pass${T}[0-9]*${T}A1${T}" "$R/scv/journal/.record-ledger")"
+
+# (7) 남의 파일을 기록에 적어도 "남음"으로 막지 않는다
+duo d7; setw src/a.js one; own A1 src/a.js; setw src/b.js two; own A2 src/b.js
+plink progress p-real --step 2 --note "a" --agent A1 --files "src/a.js, src/b.js" >/dev/null
+has "함께 · 남의 파일을 적어도 막히지 않는다" "읽을 파일: src/a.js" "$(rec stop-check --session s1 --agent A1)"
+
+# (8) 혼자 도는 에이전트도 같은 규칙: 자기 파일은 기록해야 하고, 사람이 고친 파일로는 안 막힌다
+R="$(mkrepo d8)"; : > "$R/scv/journal/.lead-files"; rec snap --session s1 --agent A1
+setw src/a.js one; own A1 src/a.js; setw src/h.txt human
+o1="$(rec stop-check --session s1 --agent A1)"
+has "혼자 · 자기 a.js 는 기록해야 한다" "빠짐: src/a.js" "$o1"
+hasnt "혼자 · 사람이 고친 h.txt 는 까닭이 아니다" "h.txt" "$o1"
+plink progress p-real --step 2 --note "a" --agent A1 --files "src/a.js" >/dev/null
+o1="$(rec stop-check --session s1 --agent A1)"; n1="$(grep -o '확인: 맞음 [^ ]*' <<<"$o1" | head -n 1 | awk '{print $3}')"
+rec stop-check --session s1 --agent V9 --last "확인: 맞음 $n1" >/dev/null
+eq "혼자 · 확인 뒤 끝난다" "" "$(rec stop-check --session s1 --agent A1)"
+has "혼자 · 끝나면 사람이 고친 h.txt 를 주인 모름으로 한 번 알린다" "src/h.txt" "$(rec notice)"
 
 echo "통과 $pass · 실패 $failc"
 [[ "$failc" -eq 0 ]]

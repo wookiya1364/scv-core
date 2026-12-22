@@ -42,7 +42,8 @@ _scv_last="$(printf '%s' "$INPUT" | jq -r 'try ((.last_assistant_message // "") 
 # there lets the agent end (never trap it). A turned-back agent has not ended, so no end row is written.
 _scv_rec="$(dirname "$_scv_lead")/record.sh"
 if [[ "${SCV_RECORD_CHECK:-on}" != "off" && -f "$_scv_rec" ]]; then
-  _scv_why="$(bash "$_scv_rec" stop-check --session "$_scv_sid" --agent "$_scv_aid" --last "$_scv_last" 2>/dev/null | head -c 6000 || true)"
+  _scv_tp="$(printf '%s' "$INPUT" | jq -r 'try (.agent_transcript_path // "" | strings) catch empty' 2>/dev/null || true)"
+  _scv_why="$(bash "$_scv_rec" stop-check --session "$_scv_sid" --agent "$_scv_aid" --last "$_scv_last" --transcript "$_scv_tp" 2>/dev/null | head -c 6000 || true)"
   if [[ -n "${_scv_why//[[:space:]]/}" ]]; then
     jq -cn --arg r "$_scv_why" '{decision:"block",reason:$r}' 2>/dev/null || true
     exit 0

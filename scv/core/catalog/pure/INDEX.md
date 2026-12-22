@@ -38,7 +38,7 @@
 | 판정/gear | 입력을 보고 예/아니오나 판정 이름 하나를 낸다 | 19 | [judge-gear.md](judge-gear.md) |
 | 판정/lead | 입력을 보고 예/아니오나 판정 이름 하나를 낸다 | 14 | [judge-lead.md](judge-lead.md) |
 | 판정/measure | 입력을 보고 예/아니오나 판정 이름 하나를 낸다 | 7 | [judge-measure.md](judge-measure.md) |
-| 판정/plan-record | 입력을 보고 예/아니오나 판정 이름 하나를 낸다 | 4 | [judge-plan-record.md](judge-plan-record.md) |
+| 판정/plan-record | 입력을 보고 예/아니오나 판정 이름 하나를 낸다 | 6 | [judge-plan-record.md](judge-plan-record.md) |
 | 판정/plan | 입력을 보고 예/아니오나 판정 이름 하나를 낸다 | 1 | [judge-plan.md](judge-plan.md) |
 | 판정/release | 입력을 보고 예/아니오나 판정 이름 하나를 낸다 | 3 | [judge-release.md](judge-release.md) |
 | 판정/turn | 입력을 보고 예/아니오나 판정 이름 하나를 낸다 | 8 | [judge-turn.md](judge-turn.md) |
@@ -90,4 +90,4 @@
 | 변환 | 한 표기를 다른 표기로 바꾼다 — 경로 · 날짜 · 단위 · 인코딩 | 41 | [convert.md](convert.md) |
 | 지문 | 내용에서 짧은 식별값을 만든다 — 해시 · 키 · 이름 | 6 | [fingerprint.md](fingerprint.md) |
 
-전체 638개
+전체 640개

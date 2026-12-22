@@ -171,6 +171,70 @@ scv_pr_reason() {
 }
 
 # @pure
+# 역할: 한 에이전트가 부른 도구의 입력 글에서, 바뀐 파일 가운데 이름이 나오는 것을 "에이전트 탭 파일 탭 세기" 줄로 낸다(세기 S = 쓰기 도구, W = 셸 명령). 파일 이름은 앞뒤가 공백 · 따옴표 · 슬래시 같은 끊는 글자이거나 줄의 끝일 때만 나온 것으로 센다
+# 종류: 판정/plan-record
+# 예: A1 W $'sed -i s/x/y/ src/a.txt\nls' $'src/a.txt\nsrc/b.txt' → $'A1\tsrc/a.txt\tW'
+# 예: A1 S "/w/p/src/a.txt" "src/a.txt" → $'A1\tsrc/a.txt\tS'
+# 예: A1 W "cat src/ba.txt" "src/a.txt" → ""
+# 예: A1 W "" "src/a.txt" → ""
+scv_pr_claims() {
+  local agent="${1:-}" strength="${2:-}" chunk="${3:-}" files="${4:-}"
+  [[ -n "$agent" && -n "$strength" && -n "$chunk" && -n "$files" ]] || return 0
+  SCV_PR_CHUNK="$chunk" SCV_PR_FILES="$files" LC_ALL=C awk -v agent="$agent" -v st="$strength" '
+    function edge(c) { return c == "" || c ~ /[ \t"\047=:,;()|&\/\\]/ }
+    function mentioned(line, f,   at, rest, pos, before, after) {
+      rest = line; pos = 0
+      while ((at = index(rest, f)) != 0) {
+        before = (pos + at == 1) ? "" : substr(line, pos + at - 1, 1)
+        after = substr(rest, at + length(f), 1)
+        if (edge(before) && edge(after)) return 1
+        pos += at; rest = substr(rest, at + 1)
+      }
+      return 0
+    }
+    BEGIN {
+      nl = split(ENVIRON["SCV_PR_CHUNK"], ls, "\n"); nf = split(ENVIRON["SCV_PR_FILES"], fs, "\n")
+      for (j = 1; j != nf + 1; j++) {
+        if (fs[j] == "" || fs[j] in done) continue
+        for (i = 1; i != nl + 1; i++) if (mentioned(ls[i], fs[j])) { print agent "\t" fs[j] "\t" st; done[fs[j]] = 1; break }
+      }
+    }'
+}
+
+# @pure
+# 역할: 바뀐 파일마다 이 에이전트의 것인지 가린다 — 쓰기 도구로 고친 것(S)이 있으면 그 에이전트들의 것, 없으면 셸 명령에 이름이 나온 것(W)이 이 에이전트 하나뿐일 때만 이 에이전트의 것. 다른 에이전트만 고쳤거나 이름을 댔으면 other, 누구의 것인지 모르거나 둘 이상이 W 로 다투면 none. "파일 탭 mine|other|none" 줄을 낸다
+# 종류: 판정/plan-record
+# 예: $'a\nb\nc' $'A1\ta\tS\nB1\tb\tS' A1 → $'a\tmine\nb\tother\nc\tnone'
+# 예: "a" $'A1\ta\tW\nB1\ta\tW' A1 → $'a\tnone'
+# 예: "a" $'A1\ta\tW\nB1\ta\tS' A1 → $'a\tother'
+# 예: "a" $'A1\ta\tS\nB1\ta\tS' B1 → $'a\tmine'
+# 예: "a" $'A1\ta\tW' A1 → $'a\tmine'
+# 예: "" $'A1\ta\tS' A1 → ""
+scv_pr_owned() {
+  local files="${1:-}" claims="${2:-}" agent="${3:-}"
+  [[ -n "$files" && -n "$agent" ]] || return 0
+  SCV_PR_FILES="$files" SCV_PR_CLAIMS="$claims" LC_ALL=C awk -F'\t' -v me="$agent" '
+    BEGIN {
+      nc = split(ENVIRON["SCV_PR_CLAIMS"], cs, "\n")
+      for (i = 1; i != nc + 1; i++) {
+        n = split(cs[i], p, "\t"); if (n != 3) continue
+        if (p[3] == "S" && !((p[2] SUBSEP p[1]) in seenS)) { seenS[p[2] SUBSEP p[1]] = 1; sc[p[2]]++; if (p[1] == me) sm[p[2]] = 1 }
+        if (p[3] == "W" && !((p[2] SUBSEP p[1]) in seenW)) { seenW[p[2] SUBSEP p[1]] = 1; wc[p[2]]++; if (p[1] == me) wm[p[2]] = 1 }
+      }
+      nf = split(ENVIRON["SCV_PR_FILES"], fs, "\n")
+      for (j = 1; j != nf + 1; j++) {
+        f = fs[j]; if (f == "") continue
+        if (f in sm) c = "mine"
+        else if ((f in wm) && sc[f] + 0 == 0 && wc[f] == 1) c = "mine"
+        else if (sc[f] + 0 != 0) c = "other"
+        else if ((f in wc) && !(f in wm)) c = "other"
+        else c = "none"
+        print f "\t" c
+      }
+    }'
+}
+
+# @pure
 # 역할: 임시 계획의 일이 코드를 고쳤을 때 붙일 정식 계획을 점수로 고른다 — 후보 줄("이름 탭 계획 글")마다 고친 파일의 이름이 글에 나오면 3점, 말의 낱말(두 글자 이상)이 나오면 낱말마다 1점. 4점 이상이고 단독 1등이면 그 이름, 아니면 빈 글
 # 종류: 판정/plan-record
 # 예: $'p-a\t로그인 화면 login.js 를 고친다\np-b\t결제 pay.js' "src/login.js" "로그인 버튼" → "p-a"

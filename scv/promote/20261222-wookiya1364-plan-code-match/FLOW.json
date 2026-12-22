@@ -95,6 +95,16 @@
    "id": "unk",
    "label": "확인 못 함 · 막지 않음",
    "kind": "end"
+  },
+  {
+   "id": "own",
+   "label": "주인 분명한 파일만 가림",
+   "kind": "step"
+  },
+  {
+   "id": "orph",
+   "label": "주인 모름 · 끝에 한 번 알림",
+   "kind": "end"
   }
  ],
  "edges": [
@@ -152,10 +162,6 @@
    "to": "stop"
   },
   {
-   "from": "stop",
-   "to": "diff"
-  },
-  {
    "from": "diff",
    "to": "ver",
    "label": "맞음"
@@ -204,6 +210,20 @@
    "from": "stop",
    "to": "unk",
    "label": "대조가 실패하면"
+  },
+  {
+   "from": "stop",
+   "to": "own"
+  },
+  {
+   "from": "own",
+   "to": "diff",
+   "label": "내 파일만"
+  },
+  {
+   "from": "own",
+   "to": "orph",
+   "label": "주인 모르는 파일"
   }
  ]
 }
