@@ -69,7 +69,7 @@ out2="$(bash "$PL" settle scan)"; [[ -z "$out2" ]] && ok "S5b 다시 돌려도 �
 reset; mk h in_progress 3
 pr h 1 done "끝" >/dev/null; pr h 2 review "그림" >/dev/null; pr h 3 review "그림" >/dev/null
 out="$(bash "$PL" settle accept h)"
-if [[ "$(st h)" == done ]] && has "$out" "SETTLED: h" && grep -c '단계 끝: 사람이 확인함' "$PROMOTE_DIR/h/PLAN.md" | grep -qx 2; then ok "S6 accept 는 확인 기다림 단계 둘만 끝으로 적고 완료로 넘긴다"; else bad "S6 $(st h) / $out"; fi
+if [[ "$(st h)" == done ]] && has "$out" "SETTLED: h" && [[ "$(grep -c '단계 끝: 사람이 확인함' "$PROMOTE_DIR/h/PLAN.md")" == 2 ]]; then ok "S6 accept 는 확인 기다림 단계 둘만 끝으로 적고 완료로 넘긴다"; else bad "S6 $(st h) / $out"; fi
 mk i in_progress 2; pr i 1 doing "시작" >/dev/null
 out="$(bash "$PL" settle accept i)"; [[ "$(st i)" == in_progress ]] && has "$out" "NOT_SETTLED" && ok "S6b 끝나지 않은 단계가 있으면 accept 도 닫지 않는다" || bad "S6b $(st i) / $out"
 
@@ -94,7 +94,7 @@ reset; mk u in_progress 4
 pr u 1 doing "시작" >/dev/null; pr u 3 done "끝" >/dev/null; out="$(pr u 4 done "끝")"
 if [[ "$(st u)" == in_progress ]] && has "$out" "WAITING_REVIEW: u" && has "$out" "단계 1,2"; then ok "S10 앞 단계의 끝 기록이 빠진 듯하면 닫지 않고 그 단계를 묻는다"; else bad "S10 $(st u) / $out"; fi
 out="$(bash "$PL" settle accept u)"
-[[ "$(st u)" == done ]] && grep -c '단계 끝: 사람이 확인함' "$PROMOTE_DIR/u/PLAN.md" | grep -qx 2 && ok "S10b 사람이 맞다고 하면 그 두 단계만 끝으로 적고 완료로 넘긴다" || bad "S10b $(st u) / $out"
+[[ "$(st u)" == done && "$(grep -c '단계 끝: 사람이 확인함' "$PROMOTE_DIR/u/PLAN.md")" == 2 ]] && ok "S10b 사람이 맞다고 하면 그 두 단계만 끝으로 적고 완료로 넘긴다" || bad "S10b $(st u) / $out"
 mk u2 in_progress 4; pr u2 1 done "끝" >/dev/null; pr u2 2 doing "시작" >/dev/null; out="$(pr u2 4 done "끝")"
 [[ "$(st u2)" == in_progress ]] && has "$out" "WAITING_REVIEW: u2" && ok "S10c 시작만 있는 단계 뒤에 끝난 단계가 있어도 묻기만 한다(상태는 그대로)" || bad "S10c $out"
 
@@ -102,7 +102,8 @@ mk u2 in_progress 4; pr u2 1 done "끝" >/dev/null; pr u2 2 doing "시작" >/dev
 reset; mk s1 in_progress 1; pr s1 1 review "그림" >/dev/null
 HOOK="$CORE/template/hooks/on-session-start.sh"
 if [[ -f "$HOOK" ]]; then
-  (cd "$WORK" && mkdir -p scv && SCV_CORE_HOME="$CORE" CORE_HOME="$CORE" bash "$HOOK" </dev/null 2>/dev/null | grep -q 'SCV 계획 마무리') \
+  hook_out="$(cd "$WORK" && mkdir -p scv && SCV_CORE_HOME="$CORE" CORE_HOME="$CORE" bash "$HOOK" </dev/null 2>/dev/null || true)"
+  grep -q 'SCV 계획 마무리' <<<"$hook_out" \
     && ok "S9 세션을 여는 훅이 모아서 묻는 글을 싣는다" || { grep -q 'plan-link.sh" settle note' "$HOOK" && ok "S9 훅이 settle note 를 부른다(훅 실행은 이 시험 환경에서 못 돌림)" || bad "S9 훅에 settle note 가 없다"; }
 fi
 
