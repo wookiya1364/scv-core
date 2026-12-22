@@ -114,6 +114,7 @@ tests/test-actions.sh	0
 tests/test-turn-cost.sh	3
 tests/test-check-readme.sh	26
 tests/test-ci-plan.sh	0
+tests/test-mac-gap.sh	2
 tests/test-deck-runtime.sh	15
 tests/test-guard-consistency.sh	0
 tests/test-host-neutral.sh	1
