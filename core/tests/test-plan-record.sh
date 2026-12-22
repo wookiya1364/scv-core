@@ -38,7 +38,18 @@ eq "T3 파일이 맞아도 확인이 없으면 확인을 시킴" verify "$(scv_p
 eq "T3 확인이 다름이면 되돌림" back-verify "$(scv_pr_verdict 3 0 0 다름 1 2)"
 eq "T3 확인이 맞음이면 통과" pass "$(scv_pr_verdict 3 0 0 맞음 0 2)"
 eq "T3 두 번 되돌렸으면 안 맞음(기록)" unmatched "$(scv_pr_verdict 3 1 0 "" 2 2)"
-eq "T3 두 번 되돌렸으면 안 맞음(확인 없음)" unmatched "$(scv_pr_verdict 3 0 0 "" 2 2)"
+eq "T3 확인 요청은 되돌림으로 세지 않음(되돌림 2번 뒤에도 확인을 시킴)" verify "$(scv_pr_verdict 3 0 0 "" 2 2)"
+eq "T3 확인 요청이 한도에 닿으면 안 맞음(확인 없음)" unmatched "$(scv_pr_verdict 3 0 0 "" 0 2 4 4)"
+eq "T3 확인 요청이 한도 아래면 계속 시킴" verify "$(scv_pr_verdict 3 0 0 "" 0 2 3 4)"
+eq "T3 확인 다름 뒤 고치면 되돌림 1번만 센다" back-verify "$(scv_pr_verdict 3 0 0 다름 1 2 2 4)"
+eq "T3 기록이 빠졌으면 요청이 많아도 기록 되돌림이 먼저" back-record "$(scv_pr_verdict 3 1 0 "" 0 2 4 4)"
+# T3b — 되돌림 + 요청의 최대 막힘 수는 앱의 강제 종료(8번째)보다 작다
+ASKS=0; BK=0; BLOCKS=0
+for _ in $(seq 1 30); do
+  r="$(scv_pr_verdict 3 0 0 다름 "$BK" 2 "$ASKS" 4)"
+  case "$r" in back-verify) BK=$((BK + 1)); BLOCKS=$((BLOCKS + 1)); ASKS=$((ASKS + 1)); r2="$(scv_pr_verdict 3 0 0 "" "$BK" 2 "$ASKS" 4)"; [[ "$r2" == verify ]] && BLOCKS=$((BLOCKS + 1)) ;; *) break ;; esac
+done
+[[ "$BLOCKS" -le 7 ]] && ok "T3b 되돌림과 요청을 합친 막힘이 7번 이하($BLOCKS)" || bad "T3b 막힘 $BLOCKS"
 eq "T3 두 번 되돌렸으면 안 맞음(확인 다름)" unmatched "$(scv_pr_verdict 3 0 0 다름 2 2)"
 eq "T3 한도에 닿아도 맞음이면 통과" pass "$(scv_pr_verdict 3 0 0 맞음 2 2)"
 eq "T3 모르는 값은 통과(막지 않음)" pass "$(scv_pr_verdict x 0 0 "" 0 2)"
@@ -71,6 +82,27 @@ eq "확인 글에 번호가 든다" 1 "$(grep -c 'n7' <<<"$txt" | awk '{print ($
 eq "확인 글에 읽을 파일이 든다" 1 "$(grep -c '읽을 파일: a.js' <<<"$txt")"
 eq "확인 글에 설명을 믿지 말라고 적는다" 1 "$(grep -c '믿지 말고' <<<"$txt")"
 eq "번호가 없으면 빈 글" "" "$(scv_pr_verify_text "" "" "" "")"
+
+# T12 — 셸 명령에서 고친 파일 가려내기 (cd · 상대 경로 · 이름 · 읽기 전용 · 한계)
+R=/w/p
+W() { scv_pr_claims A1 W "$1" "$2" "$R"; }
+eq "T12 cd 한 뒤 이름만으로 고침(절대 경로 cd)" $'A1\tsrc/d.txt\tW' "$(W 'cd /w/p/src && printf x >> d.txt' $'src/d.txt\nsrc/a.txt')"
+eq "T12 cd 한 뒤 이름만으로 고침(상대 경로 cd)" $'A1\tsrc/d.txt\tW' "$(W 'cd src && printf x >> d.txt' $'src/d.txt\nsrc/a.txt')"
+eq "T12 따옴표 친 cd 와 파일" $'A1\tsrc/d.txt\tW' "$(W 'cd "/w/p/src" && echo hi >> "d.txt"' $'src/d.txt')"
+eq "T12 ../ 로 올라가도 푼다" $'A1\tsrc/d.txt\tW' "$(W 'cd src/sub && tee ../d.txt' $'src/d.txt\nsrc/sub/z.txt')"
+eq "T12 같은 이름이 둘이어도 cd 가 풀리면 그 파일" $'A1\tsub/d.txt\tW' "$(W 'cd sub && printf x >> d.txt' $'src/d.txt\nsub/d.txt')"
+eq "T12 같은 이름이 둘이고 cd 도 안 풀리면 세지 않음" "" "$(W 'cd /elsewhere && printf x >> d.txt' $'src/d.txt\nsub/d.txt')"
+eq "T12 cd 가 안 풀려도 이름이 하나뿐이면 이름으로 센다" $'A1\tsrc/d.txt\tW' "$(W 'cd /elsewhere && printf x >> d.txt' $'src/d.txt\nsub/e.txt')"
+eq "T12 읽기만 하는 명령은 세지 않음(cat)" "" "$(W 'cd src && cat d.txt' $'src/d.txt')"
+eq "T12 읽기만 하는 명령은 세지 않음(grep · ls)" "" "$(W 'grep -n x src/d.txt; ls src' $'src/d.txt')"
+eq "T12 sed -i 는 고침으로 센다" $'A1\tsrc/d.txt\tW' "$(W 'cd src && sed -i s/a/b/ d.txt' $'src/d.txt')"
+eq "T12 mv · cp · tee · touch 도 센다" $'A1\tsrc/d.txt\tW' "$(W 'touch src/d.txt' $'src/d.txt')"
+eq "T12 같은 줄에서 변수에 이름을 담아도 이름이 나오므로 센다" $'A1\tsrc/d.txt\tW' "$(W 'f=src/d.txt; echo x >> $f' $'src/d.txt')"
+eq "T12 한계: 변수가 앞 명령에서 정해졌으면 따라가지 못함" "" "$(W 'echo x >> $F' $'src/d.txt')"
+eq "T12 한계: 스크립트 파일을 돌려 고친 것은 따라가지 못함" "" "$(W 'bash fix.sh' $'src/d.txt')"
+eq "T12 한계: 고치는 신호가 없는 git 명령은 세지 않음" "" "$(W 'g''it -C src checkout d.txt' $'src/d.txt')"
+eq "T12 변경 없는 파일 이름은 세지 않음" "" "$(W 'cd src && printf x >> other.txt' $'src/d.txt')"
+eq "T12 쓰기 도구의 경로는 그대로(S)" $'A1\tsrc/d.txt\tS' "$(scv_pr_claims A1 S '/w/p/src/d.txt' 'src/d.txt' "$R")"
 
 echo "통과 $pass · 실패 $failc"
 [[ "$failc" -eq 0 ]]

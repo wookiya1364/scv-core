@@ -100,7 +100,11 @@ rec stop-check --session s1 --agent V9 --last "확인: 다름 $nz" >/dev/null
 out="$(rec stop-check --session s1 --agent A1)"
 has "T6 두 번째 되돌림(2/2)" "되돌림 2/2" "$out"
 out="$(rec stop-check --session s1 --agent A1)"
-eq "T6 두 번 되돌린 뒤에는 막지 않는다" "" "$out"
+has "T6 두 번 되돌린 뒤에도 고친 것은 다시 확인을 받는다(확인 요청은 되돌림이 아님)" "확인 요청 3/4" "$out"
+nz="$(grep -o '확인: 맞음 [^ ]*' <<<"$out" | head -n 1 | awk '{print $3}')"
+rec stop-check --session s1 --agent V9 --last "확인: 다름 $nz" >/dev/null
+out="$(rec stop-check --session s1 --agent A1)"
+eq "T6 되돌림 2번 뒤 또 다르면 막지 않고 안 맞음으로 끝" "" "$out"
 eq "T6 안 맞음 줄이 기록 장부에 1개" 1 "$(grep -c "^unmatched${T}" "$R/scv/journal/.record-ledger")"
 eq "T6 안 맞음 줄이 지휘 장부에 1개" 1 "$(grep -c "^unmatched${T}" "$R/scv/journal/.lead-ledger")"
 has "T6 계획 글에 안 맞음 줄" "안 맞음" "$(cat "$R/scv/promote/p-real/PLAN.md")"
@@ -303,6 +307,107 @@ o1="$(rec stop-check --session s1 --agent A1)"; n1="$(grep -o '확인: 맞음 [^
 rec stop-check --session s1 --agent V9 --last "확인: 맞음 $n1" >/dev/null
 eq "혼자 · 확인 뒤 끝난다" "" "$(rec stop-check --session s1 --agent A1)"
 has "혼자 · 끝나면 사람이 고친 h.txt 를 주인 모름으로 한 번 알린다" "src/h.txt" "$(rec notice)"
+
+# ================= 빠져나가는 길: 폴더를 옮긴 뒤 이름만으로 고치기 =================
+# (9) cd 뒤 이름만(절대 경로 cd): 쓰기 기록이 없어도 파일 주인이 가려져 기록이 없으면 되돌려진다
+duo d9; nowrite; setw src/a.js one; own A1 src/a.js; setw src/d.txt dd
+tr_bash "$R/tr/agent-A2.jsonl" "cd $R/src && printf 'x\n' >> d.txt"
+o2="$(rec stop-check --session s1 --agent A2 --transcript "$R/tr/agent-A2.jsonl")"
+has "빠져나감 · cd 뒤 이름만으로 고쳐도 기록이 없으면 되돌림" "빠짐: src/d.txt" "$o2"
+hasnt "빠져나감 · 남의 a.js 는 까닭이 아니다" "a.js" "$o2"
+# 상대 경로 cd
+duo d9b; nowrite; setw src/d.txt dd
+tr_bash "$R/tr/agent-A2.jsonl" "cd src && echo hi >> d.txt"
+has "빠져나감 · 상대 경로 cd 도 푼다" "빠짐: src/d.txt" "$(rec stop-check --session s1 --agent A2 --transcript "$R/tr/agent-A2.jsonl")"
+# 기록을 적으면 확인 단계로 간다
+plink progress p-real --step 3 --note "d" --agent A2 --files "src/d.txt" >/dev/null
+has "빠져나감 · 적으면 확인 단계로" "읽을 파일: src/d.txt" "$(rec stop-check --session s1 --agent A2 --transcript "$R/tr/agent-A2.jsonl")"
+
+# (10) 읽기만 한 파일은 내 일이 아니다 — 사람이 고친 파일을 cat · grep 으로 열어 봐도 막히지 않는다
+duo d10; nowrite; setw src/h.txt human
+tr_bash "$R/tr/agent-A2.jsonl" "cd $R/src && cat h.txt" "grep -n x src/h.txt"
+eq "읽기만 · 막히지 않는다" "" "$(rec stop-check --session s1 --agent A2 --transcript "$R/tr/agent-A2.jsonl")"
+grep -q "^orphan${T}[0-9]*${T}A2${T}src/h.txt${T}" "$R/scv/journal/.record-ledger" && ok "읽기만 · 주인 모름으로 남는다" || bad "읽기만 · 주인 모름 줄이 없다"
+
+# (11) 같은 이름이 둘이고 cd 도 못 풀면 막지 않는다(주인이 하나로 안 정해짐)
+duo d11; nowrite; mkdir -p "$R/src/x"; setw src/d.txt one; setw src/x/d.txt two
+tr_bash "$R/tr/agent-A2.jsonl" "cd /elsewhere && printf 'x\n' >> d.txt"
+eq "이름 겹침 · 하나로 못 정하면 막지 않는다" "" "$(rec stop-check --session s1 --agent A2 --transcript "$R/tr/agent-A2.jsonl")"
+
+# (12) 남의 것일 수 있는 파일은 막지 않는다: A1 이 Edit 로 고친 a.js 를 A2 가 cd 뒤 이름만 댔다
+duo d12; nowrite; setw src/a.js one; own A1 src/a.js
+tr_bash "$R/tr/agent-A2.jsonl" "cd $R/src && sed -i '' s/one/two/ a.js"
+eq "남의 파일 · 쓰기 도구로 고친 사람이 있으면 막지 않는다" "" "$(rec stop-check --session s1 --agent A2 --transcript "$R/tr/agent-A2.jsonl")"
+# 둘 다 셸로 이름만 댔으면 주인이 안 정해진다
+duo d12b; nowrite; setw src/d.txt dd
+tr_bash "$R/tr/agent-A1.jsonl" "cd $R/src && printf 'x\n' >> d.txt"
+tr_bash "$R/tr/agent-A2.jsonl" "cd $R/src && printf 'y\n' >> d.txt"
+eq "남의 파일 · 둘 다 셸로 댔으면 막지 않는다" "" "$(rec stop-check --session s1 --agent A2 --transcript "$R/tr/agent-A2.jsonl")"
+
+# (13) 어디까지 되고 어디부터 안 되는지 — 한계는 막지 않고 주인 모름으로 남는다
+duo d13; nowrite; setw src/d.txt dd
+tr_bash "$R/tr/agent-A2.jsonl" "cd $R/src && sed -i '' s/dd/ee/ d.txt"
+has "한계 · sed -i 는 따라간다" "빠짐: src/d.txt" "$(rec stop-check --session s1 --agent A2 --transcript "$R/tr/agent-A2.jsonl")"
+duo d13b; nowrite; setw src/d.txt dd
+tr_bash "$R/tr/agent-A2.jsonl" "F=src/d.txt" "echo x >> \$F"
+eq "한계 · 앞 명령에서 정한 변수에 든 경로는 따라가지 못해 막지 않는다" "" "$(rec stop-check --session s1 --agent A2 --transcript "$R/tr/agent-A2.jsonl")"
+duo d13c; nowrite; setw src/d.txt dd
+tr_bash "$R/tr/agent-A2.jsonl" "g""it -C src checkout d.txt"
+eq "한계 · 다른 폴더를 가리키는 git 명령은 따라가지 못해 막지 않는다" "" "$(rec stop-check --session s1 --agent A2 --transcript "$R/tr/agent-A2.jsonl")"
+duo d13d; nowrite; setw src/d.txt dd
+tr_bash "$R/tr/agent-A2.jsonl" "bash fix.sh"
+eq "한계 · 스크립트 파일이 고친 것은 따라가지 못해 막지 않는다" "" "$(rec stop-check --session s1 --agent A2 --transcript "$R/tr/agent-A2.jsonl")"
+grep -q "^orphan${T}[0-9]*${T}A2${T}src/d.txt${T}" "$R/scv/journal/.record-ledger" && ok "한계 · 따라가지 못한 파일은 주인 모름으로 남는다" || bad "한계 · 주인 모름 줄이 없다"
+
+# ================= 세는 법: 확인 요청은 되돌림이 아니다 =================
+# (14) 기록을 한 번 빠뜨려 되돌려진 뒤 확인 요청이 와도, 확인이 다름이면 한 번 더 고칠 기회가 있다
+R="$(mkrepo d14)"; : > "$R/scv/journal/.lead-files"; rec snap --session s1 --agent A1
+setw src/a.js one; own A1 src/a.js
+has "세기 · 기록 빠짐은 되돌림 1/2" "되돌림 1/2" "$(rec stop-check --session s1 --agent A1)"
+plink progress p-real --step 2 --note "a" --agent A1 --files "src/a.js" >/dev/null
+o1="$(rec stop-check --session s1 --agent A1)"
+has "세기 · 확인 요청은 요청 줄로 센다" "확인 요청 1/4" "$o1"
+hasnt "세기 · 확인 요청이 되돌림 숫자를 쓰지 않는다" "되돌림 2/2" "$o1"
+n1="$(grep -o '확인: 맞음 [^ ]*' <<<"$o1" | head -n 1 | awk '{print $3}')"
+rec stop-check --session s1 --agent V9 --last "다르다
+확인: 다름 $n1" >/dev/null
+o1="$(rec stop-check --session s1 --agent A1)"
+has "세기 · 확인이 다름이면 아직 고칠 기회(되돌림 2/2)" "되돌림 2/2" "$o1"
+# 고친 뒤 다시 확인을 받아 통과
+setw src/a.js fixed
+o1="$(rec stop-check --session s1 --agent A1)"
+has "다름 뒤 고치면 새 확인을 요구" "확인 요청 2/4" "$o1"
+n2="$(grep -o '확인: 맞음 [^ ]*' <<<"$o1" | head -n 1 | awk '{print $3}')"
+[[ "$n2" != "$n1" ]] && ok "다름 뒤 고치면 새 확인 번호" || bad "확인 번호가 그대로다"
+rec stop-check --session s1 --agent V8 --last "확인: 맞음 $n2" >/dev/null
+eq "다름 뒤 고치고 다시 확인받아 맞음이면 끝난다" "" "$(rec stop-check --session s1 --agent A1)"
+eq "다름 뒤 고쳐 통과: 안 맞음 줄이 없다" 0 "$(grep -c "^unmatched${T}" "$R/scv/journal/.record-ledger")"
+eq "다름 뒤 고쳐 통과: 통과 줄 1개" 1 "$(grep -c "^pass${T}[0-9]*${T}A1${T}" "$R/scv/journal/.record-ledger")"
+# 스스로 쓴 맞음은 인정되지 않는다(고친 에이전트가 자기 번호로 맞음을 쓴다)
+R="$(mkrepo d15)"; : > "$R/scv/journal/.lead-files"; rec snap --session s1 --agent A1
+setw src/a.js one; own A1 src/a.js
+plink progress p-real --step 2 --note "a" --agent A1 --files "src/a.js" >/dev/null
+o1="$(rec stop-check --session s1 --agent A1)"; n1="$(grep -o '확인: 맞음 [^ ]*' <<<"$o1" | head -n 1 | awk '{print $3}')"
+o1="$(rec stop-check --session s1 --agent A1 --last "다 했다
+확인: 맞음 $n1")"
+has "스스로 쓴 맞음 · 인정되지 않고 확인 요청이 이어진다" "확인 요청 2/4" "$o1"
+eq "스스로 쓴 맞음 · 확인 줄이 장부에 없다" 0 "$(grep -c "^verify${T}" "$R/scv/journal/.record-ledger")"
+
+# (16) 확인을 끝까지 안 받으면 앱의 강제 종료(8번째 막기)보다 먼저 안 맞음으로 끝낸다
+R="$(mkrepo d16)"; : > "$R/scv/journal/.lead-files"; rec snap --session s1 --agent A1
+setw src/a.js one; own A1 src/a.js
+plink progress p-real --step 2 --note "a" --agent A1 --files "src/a.js" >/dev/null
+BLK=0; for _ in 1 2 3 4 5 6 7 8 9 10; do o="$(rec stop-check --session s1 --agent A1)"; [[ -n "$o" ]] && BLK=$((BLK + 1)) || break; done
+[[ "$BLK" -le 7 ]] && ok "끝까지 확인 안 받음 · 막힌 횟수 $BLK 번(7 이하)" || bad "끝까지 확인 안 받음 · 막힘 $BLK 번"
+eq "끝까지 확인 안 받음 · 확인 요청 4번 뒤 끝난다" 4 "$BLK"
+eq "끝까지 확인 안 받음 · 안 맞음 줄 1개" 1 "$(grep -c "^unmatched${T}" "$R/scv/journal/.record-ledger")"
+has "끝까지 확인 안 받음 · 알림에 확인을 받지 못함" "확인을 받지 못함" "$(rec notice)"
+# 기록을 끝까지 안 적는 경우도 7번 이하
+R="$(mkrepo d17)"; : > "$R/scv/journal/.lead-files"; rec snap --session s1 --agent A1
+setw src/a.js one; own A1 src/a.js
+BLK=0; for _ in 1 2 3 4 5 6 7 8 9 10; do o="$(rec stop-check --session s1 --agent A1)"; [[ -n "$o" ]] && BLK=$((BLK + 1)) || break; done
+eq "끝까지 기록 안 함 · 되돌림 2번 뒤 안 맞음으로 끝난다" 2 "$BLK"
+eq "끝까지 기록 안 함 · 안 맞음 줄 1개" 1 "$(grep -c "^unmatched${T}" "$R/scv/journal/.record-ledger")"
 
 echo "통과 $pass · 실패 $failc"
 [[ "$failc" -eq 0 ]]

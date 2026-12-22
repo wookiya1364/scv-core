@@ -11,12 +11,16 @@
 - 예: `"" "a.js" "x" → ""`
 
 ### scv_pr_claims
-- 역할: 한 에이전트가 부른 도구의 입력 글에서, 바뀐 파일 가운데 이름이 나오는 것을 "에이전트 탭 파일 탭 세기" 줄로 낸다(세기 S = 쓰기 도구, W = 셸 명령). 파일 이름은 앞뒤가 공백 · 따옴표 · 슬래시 같은 끊는 글자이거나 줄의 끝일 때만 나온 것으로 센다
+- 역할: 한 에이전트가 부른 도구의 입력 글에서, 바뀐 파일 가운데 이름이 나오는 것을 "에이전트 탭 파일 탭 세기" 줄로 낸다(세기 S = 쓰기 도구, W = 셸 명령). 셸 명령은 고치는 명령(리다이렉트 · tee · mv · cp · rm · touch · sed -i · perl -i · 한 줄 파이썬/노드 등)일 때만 센다 — 읽기만 하는 명령(cat · grep · ls)은 세지 않는다. 파일 이름은 앞뒤가 끊는 글자이거나 줄의 끝일 때만 나온 것으로 세고, 셸 명령은 cd 를 따라가 상대 경로를 풀어 본 뒤, 못 풀면 바뀐 파일 가운데 이름이 하나뿐인 것에 한해 이름만으로 센다(같은 이름이 둘 이상이면 세지 않는다). 변수에 든 경로 · 다른 명령이 만든 경로 · 스크립트 파일 안의 고침은 따라가지 못한다
 - 위치: scripts/lib/plan-record.sh · @pure · sh
 - 예: `A1 W $'sed -i s/x/y/ src/a.txt\nls' $'src/a.txt\nsrc/b.txt' → $'A1\tsrc/a.txt\tW'`
 - 예: `A1 S "/w/p/src/a.txt" "src/a.txt" → $'A1\tsrc/a.txt\tS'`
 - 예: `A1 W "cat src/ba.txt" "src/a.txt" → ""`
 - 예: `A1 W "" "src/a.txt" → ""`
+- 예: `A1 W "cat src/a.txt" "src/a.txt" → ""`
+- 예: `A1 W "cd /w/p/src && printf x >> d.txt" "src/d.txt" "/w/p" → $'A1\tsrc/d.txt\tW'`
+- 예: `A1 W "cd sub && printf x >> d.txt" $'src/d.txt\nsub/d.txt' "/w/p" → $'A1\tsub/d.txt\tW'`
+- 예: `A1 W "cd /elsewhere && printf x >> d.txt" $'src/d.txt\nsub/d.txt' "/w/p" → ""`
 
 ### scv_pr_diff
 - 역할: 실제로 바뀐 파일과 기록이 가리킨 파일을 맞댄다 — 바뀌었는데 안 가리킨 것은 "빠짐", 가리켰는데 안 바뀐 것은 "남음". 계획 폴더(scv/) 아래 파일은 어느 쪽에서도 세지 않는다
@@ -49,14 +53,16 @@
 - 예: `"확인: 맞음 n7" "" → ""`
 
 ### scv_pr_verdict
-- 역할: 끝 훅이 낼 판정을 정한다 — 바뀐 파일이 없으면 pass, 기록과 파일이 안 맞으면 back-record, 맞는데 확인이 없으면 verify, 확인이 다름이면 back-verify, 확인이 맞음이면 pass. 되돌린 횟수가 한도에 닿았으면 pass 가 아닌 모든 판정은 unmatched
+- 역할: 끝 훅이 낼 판정을 정한다 — 바뀐 파일이 없으면 pass, 기록과 파일이 안 맞으면 back-record, 맞는데 확인이 없으면 verify, 확인이 다름이면 back-verify, 확인이 맞음이면 pass. 되돌림(기록 빠짐 · 확인 다름)은 되돌림 한도에서, 확인 요청은 따로 센 요청 한도에서 unmatched 가 된다 — 확인 요청은 되돌림으로 세지 않는다
 - 위치: scripts/lib/plan-record.sh · @pure · sh
 - 예: `0 0 0 "" 0 2 → "pass"`
 - 예: `3 1 0 "" 0 2 → "back-record"`
 - 예: `3 0 1 "" 1 2 → "back-record"`
 - 예: `3 1 0 "" 2 2 → "unmatched"`
 - 예: `3 0 0 "" 0 2 → "verify"`
-- 예: `3 0 0 "" 2 2 → "unmatched"`
+- 예: `3 0 0 "" 2 2 → "verify"`
+- 예: `3 0 0 "" 0 2 4 4 → "unmatched"`
+- 예: `3 0 0 "" 0 2 3 4 → "verify"`
 - 예: `3 0 0 맞음 2 2 → "pass"`
 - 예: `3 0 0 다름 1 2 → "back-verify"`
 - 예: `3 0 0 다름 2 2 → "unmatched"`

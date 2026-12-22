@@ -23,6 +23,11 @@ SNAPDIR="$JOURNAL/.record-snap"
 NOTICE="$JOURNAL/.record-notice"
 CAP="${SCV_RECORD_BACK_CAP:-2}"
 [[ "$CAP" =~ ^[0-9]+$ ]] || CAP=2
+[[ "$CAP" -le 5 ]] || CAP=5
+# 확인 요청은 되돌림과 따로 센다. 앱은 끝 훅의 막기가 8번째에서 강제로 끝내므로, 되돌림 + 요청이 7을 넘지 않게 눌러 둔다
+ASKCAP="${SCV_RECORD_ASK_CAP:-4}"
+[[ "$ASKCAP" =~ ^[0-9]+$ ]] || ASKCAP=4
+[[ "$ASKCAP" -le $((7 - CAP)) ]] || ASKCAP=$((7 - CAP))
 T=$'\t'
 
 # shellcheck source=lib/plan-record.sh
@@ -211,7 +216,7 @@ classify_files() {
     if [[ "$x" == "$AGENT" ]]; then chunk="$(tool_chunks "$TRANSCRIPT")"; elif [[ -n "$tdir" ]]; then chunk="$(tool_chunks "$tdir/agent-$x.jsonl")"; else chunk=""; fi
     [[ -n "$chunk" ]] || continue
     claims="$claims"$'\n'"$(scv_pr_claims "$x" S "$(LC_ALL=C awk -F'\t' '$1 == "S" { print $2 }' <<<"$chunk")" "$files")"
-    claims="$claims"$'\n'"$(scv_pr_claims "$x" W "$(LC_ALL=C awk -F'\t' '$1 == "W" { print substr($0, 3) }' <<<"$chunk")" "$files")"
+    claims="$claims"$'\n'"$(scv_pr_claims "$x" W "$(LC_ALL=C awk -F'\t' '$1 == "W" { print substr($0, 3) }' <<<"$chunk")" "$files" "$PWD")"
   done
   scv_pr_owned "$files" "$claims" "$AGENT"
 }
@@ -349,9 +354,7 @@ case "$CMD" in
     extra="$(scv_pr_diff "$allfiles" "$named" | grep '^남음' || true)"
     [[ "$adig" == "$digest" ]] || verdict_in=""
     nfiles="$(printf '%s\n' "$files" | grep -c .)"
-    eff="${backs:-0}"
-    [[ -z "$verdict_in" && "${asks:-0}" -gt "$CAP" ]] && eff="$CAP"
-    v="$(scv_pr_verdict "$nfiles" "$([[ -n "$miss" ]] && echo 1 || echo 0)" "$([[ -n "$extra" ]] && echo 1 || echo 0)" "$verdict_in" "$eff" "$CAP")"
+    v="$(scv_pr_verdict "$nfiles" "$([[ -n "$miss" ]] && echo 1 || echo 0)" "$([[ -n "$extra" ]] && echo 1 || echo 0)" "$verdict_in" "${backs:-0}" "$CAP" "${asks:-0}" "$ASKCAP")"
     step="${STEPS%%[!0-9]*}"; [[ -n "$step" && "$step" != "-" ]] || step=1
     [[ "$PLAN" == temp-* || -z "$PLAN" ]] && PLAN="${PLAN:-auto}"
     cmd="$SCRIPT_DIR/plan-link.sh"
@@ -370,7 +373,7 @@ case "$CMD" in
         newn="n$(now)${AGENT:0:4}$((${asks:-0} + 1))"
         rec_append ask "$newn" "$digest"
         vt="$(scv_pr_verify_text "$newn" "" "" "$(printf '%s' "$files" | tr '\n' ' ')")"
-        scv_pr_reason verify "$AGENT" "$PLAN" "$step" "" "" "$cmd" "$vt" "${backs:-0}" "$CAP"
+        scv_pr_reason verify "$AGENT" "$PLAN" "$step" "" "" "$cmd" "$vt" "${backs:-0}" "$CAP" "${asks:-0}" "$ASKCAP"
         ;;
       back-verify)
         rec_append back verify-diff "$nonce"
@@ -380,7 +383,7 @@ case "$CMD" in
         rec_append unmatched "$digest"
         why="되돌림 ${CAP}번에도 기록과 고친 파일이 안 맞음${miss:+ · $miss}${extra:+ · $extra}${shared:+ · $shared}"
         [[ "$verdict_in" == 다름 ]] && why="확인 에이전트가 다르다고 했고 ${CAP}번 되돌려도 안 맞음"
-        [[ -z "$verdict_in" && -z "$miss$extra" ]] && why="확인 에이전트의 확인을 받지 못함(${CAP}번 되돌려도)"
+        [[ -z "$verdict_in" && -z "$miss$extra" ]] && why="확인 에이전트의 확인을 받지 못함(확인 요청 ${asks:-0}번에도)"
         add_history "$PLAN" "$(printf '**%s 안 맞음** — %s\n에이전트: %s\n파일: %s' "$(today)" "$why" "$AGENT" "$(printf '%s' "$files" | tr '\n' ',' | sed 's/,$//; s/,/, /g')")"
         [[ -L "$LEDGER" ]] || printf '%s\n' "$(scv_lead_ledger_row unmatched "$(now)" "$SESSION" "$AGENT" "$PLAN" "$step" "" "" "$why")" >> "$LEDGER" 2>/dev/null || true
         notice_add "[SCV 안 맞음] 에이전트 $AGENT 의 코드와 계획 기록이 안 맞는 채로 끝났다 — $why. 계획 $PLAN 에 '안 맞음' 줄을 남겼다."

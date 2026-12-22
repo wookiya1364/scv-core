@@ -63,30 +63,37 @@ scv_pr_diff() {
 }
 
 # @pure
-# 역할: 끝 훅이 낼 판정을 정한다 — 바뀐 파일이 없으면 pass, 기록과 파일이 안 맞으면 back-record, 맞는데 확인이 없으면 verify, 확인이 다름이면 back-verify, 확인이 맞음이면 pass. 되돌린 횟수가 한도에 닿았으면 pass 가 아닌 모든 판정은 unmatched
+# 역할: 끝 훅이 낼 판정을 정한다 — 바뀐 파일이 없으면 pass, 기록과 파일이 안 맞으면 back-record, 맞는데 확인이 없으면 verify, 확인이 다름이면 back-verify, 확인이 맞음이면 pass. 되돌림(기록 빠짐 · 확인 다름)은 되돌림 한도에서, 확인 요청은 따로 센 요청 한도에서 unmatched 가 된다 — 확인 요청은 되돌림으로 세지 않는다
 # 종류: 판정/plan-record
 # 예: 0 0 0 "" 0 2 → "pass"
 # 예: 3 1 0 "" 0 2 → "back-record"
 # 예: 3 0 1 "" 1 2 → "back-record"
 # 예: 3 1 0 "" 2 2 → "unmatched"
 # 예: 3 0 0 "" 0 2 → "verify"
-# 예: 3 0 0 "" 2 2 → "unmatched"
+# 예: 3 0 0 "" 2 2 → "verify"
+# 예: 3 0 0 "" 0 2 4 4 → "unmatched"
+# 예: 3 0 0 "" 0 2 3 4 → "verify"
 # 예: 3 0 0 맞음 2 2 → "pass"
 # 예: 3 0 0 다름 1 2 → "back-verify"
 # 예: 3 0 0 다름 2 2 → "unmatched"
 # 예: x 0 0 "" 0 2 → "pass"
 scv_pr_verdict() {
-  local changed="${1:-0}" missing="${2:-0}" extra="${3:-0}" verify="${4:-}" backs="${5:-0}" cap="${6:-2}" bad=""
+  local changed="${1:-0}" missing="${2:-0}" extra="${3:-0}" verify="${4:-}" backs="${5:-0}" cap="${6:-2}" asks="${7:-0}" askcap="${8:-4}"
   [[ "$changed" =~ ^[0-9]+$ && "$changed" -gt 0 ]] || { printf 'pass'; return 0; }
   [[ "$missing" =~ ^[0-9]+$ ]] || missing=0
   [[ "$extra" =~ ^[0-9]+$ ]] || extra=0
   [[ "$backs" =~ ^[0-9]+$ ]] || backs=0
   [[ "$cap" =~ ^[0-9]+$ ]] || cap=2
-  if [[ "$missing" -gt 0 || "$extra" -gt 0 ]]; then bad="back-record"
-  elif [[ "$verify" == "맞음" ]]; then printf 'pass'; return 0
-  elif [[ "$verify" == "다름" ]]; then bad="back-verify"
-  else bad="verify"; fi
-  if [[ "$backs" -ge "$cap" ]]; then printf 'unmatched'; else printf '%s' "$bad"; fi
+  [[ "$asks" =~ ^[0-9]+$ ]] || asks=0
+  [[ "$askcap" =~ ^[0-9]+$ ]] || askcap=4
+  if [[ "$missing" -gt 0 || "$extra" -gt 0 ]]; then
+    if [[ "$backs" -ge "$cap" ]]; then printf 'unmatched'; else printf 'back-record'; fi
+  elif [[ "$verify" == "맞음" ]]; then printf 'pass'
+  elif [[ "$verify" == "다름" ]]; then
+    if [[ "$backs" -ge "$cap" ]]; then printf 'unmatched'; else printf 'back-verify'; fi
+  else
+    if [[ "$asks" -ge "$askcap" ]]; then printf 'unmatched'; else printf 'verify'; fi
+  fi
 }
 
 # @pure
@@ -149,9 +156,10 @@ scv_pr_verify_text() {
 # 예: back-verify A1 p 2 "" "" "" "" 1 2 → "[SCV 확인 · 되돌림 2/2] 확인 에이전트가 기록과 변경이 다르다고 했다. 코드나 기록을 바로잡고, 다시 끝내면 새 확인을 받는다."
 # 예: pass A1 p 2 "" "" "" "" 0 2 → ""
 scv_pr_reason() {
-  local verdict="${1:-}" agent="${2:-}" plan="${3:-}" step="${4:-1}" missing="${5:-}" extra="${6:-}" cmd="${7:-}" vtext="${8:-}" backs="${9:-0}" cap="${10:-2}" n
+  local verdict="${1:-}" agent="${2:-}" plan="${3:-}" step="${4:-1}" missing="${5:-}" extra="${6:-}" cmd="${7:-}" vtext="${8:-}" backs="${9:-0}" cap="${10:-2}" asks="${11:-0}" askcap="${12:-4}" n m
   [[ "$backs" =~ ^[0-9]+$ ]] || backs=0
-  n=$((backs + 1))
+  [[ "$asks" =~ ^[0-9]+$ ]] || asks=0
+  n=$((backs + 1)); m=$((asks + 1))
   case "$verdict" in
     back-record)
       printf '%s\n' "[SCV 기록 · 되돌림 $n/$cap] 코드를 고쳤는데 계획 기록과 고친 파일이 맞지 않는다."
@@ -160,7 +168,7 @@ scv_pr_reason() {
       printf '%s' "기록 명령(고친 파일을 모두 적는다): bash \"$cmd\" progress $plan --step $step --state doing --note \"한 일 한 줄\" --agent $agent --files \"파일, 파일\" — 하지 않은 일과 고치지 않은 파일은 적지 않는다. 기록한 뒤 다시 끝낸다."
       ;;
     verify)
-      printf '%s\n' "[SCV 확인 · 되돌림 $n/$cap] 기록과 고친 파일은 맞다. 이제 다른 에이전트의 확인이 필요하다 — 고친 에이전트 스스로의 맞음은 인정되지 않는다."
+      printf '%s\n' "[SCV 확인 요청 $m/$askcap] 기록과 고친 파일은 맞다. 이제 다른 에이전트의 확인이 필요하다 — 고친 에이전트 스스로의 맞음은 인정되지 않는다."
       printf '%s\n' "Agent 도구로 새 에이전트를 띄워 아래 글을 그대로 주고, 그 에이전트가 끝나면 다시 끝낸다. 확인 줄을 이 에이전트가 쓰면 세지 않는다."
       printf '%s' "$vtext"
       ;;
@@ -171,16 +179,41 @@ scv_pr_reason() {
 }
 
 # @pure
-# 역할: 한 에이전트가 부른 도구의 입력 글에서, 바뀐 파일 가운데 이름이 나오는 것을 "에이전트 탭 파일 탭 세기" 줄로 낸다(세기 S = 쓰기 도구, W = 셸 명령). 파일 이름은 앞뒤가 공백 · 따옴표 · 슬래시 같은 끊는 글자이거나 줄의 끝일 때만 나온 것으로 센다
+# 역할: 한 에이전트가 부른 도구의 입력 글에서, 바뀐 파일 가운데 이름이 나오는 것을 "에이전트 탭 파일 탭 세기" 줄로 낸다(세기 S = 쓰기 도구, W = 셸 명령). 셸 명령은 고치는 명령(리다이렉트 · tee · mv · cp · rm · touch · sed -i · perl -i · 한 줄 파이썬/노드 등)일 때만 센다 — 읽기만 하는 명령(cat · grep · ls)은 세지 않는다. 파일 이름은 앞뒤가 끊는 글자이거나 줄의 끝일 때만 나온 것으로 세고, 셸 명령은 cd 를 따라가 상대 경로를 풀어 본 뒤, 못 풀면 바뀐 파일 가운데 이름이 하나뿐인 것에 한해 이름만으로 센다(같은 이름이 둘 이상이면 세지 않는다). 변수에 든 경로 · 다른 명령이 만든 경로 · 스크립트 파일 안의 고침은 따라가지 못한다
 # 종류: 판정/plan-record
 # 예: A1 W $'sed -i s/x/y/ src/a.txt\nls' $'src/a.txt\nsrc/b.txt' → $'A1\tsrc/a.txt\tW'
 # 예: A1 S "/w/p/src/a.txt" "src/a.txt" → $'A1\tsrc/a.txt\tS'
 # 예: A1 W "cat src/ba.txt" "src/a.txt" → ""
 # 예: A1 W "" "src/a.txt" → ""
+# 예: A1 W "cat src/a.txt" "src/a.txt" → ""
+# 예: A1 W "cd /w/p/src && printf x >> d.txt" "src/d.txt" "/w/p" → $'A1\tsrc/d.txt\tW'
+# 예: A1 W "cd sub && printf x >> d.txt" $'src/d.txt\nsub/d.txt' "/w/p" → $'A1\tsub/d.txt\tW'
+# 예: A1 W "cd /elsewhere && printf x >> d.txt" $'src/d.txt\nsub/d.txt' "/w/p" → ""
 scv_pr_claims() {
-  local agent="${1:-}" strength="${2:-}" chunk="${3:-}" files="${4:-}"
+  local agent="${1:-}" strength="${2:-}" chunk="${3:-}" files="${4:-}" root="${5:-}"
   [[ -n "$agent" && -n "$strength" && -n "$chunk" && -n "$files" ]] || return 0
-  SCV_PR_CHUNK="$chunk" SCV_PR_FILES="$files" LC_ALL=C awk -v agent="$agent" -v st="$strength" '
+  SCV_PR_CHUNK="$chunk" SCV_PR_FILES="$files" SCV_PR_ROOT="$root" LC_ALL=C awk -v agent="$agent" -v st="$strength" '
+    function norm(p,   n, a, i, k, stk, out) {
+      n = split(p, a, "/"); k = 0
+      for (i = 1; i != n + 1; i++) {
+        if (a[i] == "" || a[i] == ".") continue
+        if (a[i] == "..") { if (k != 0) k--; continue }
+        stk[++k] = a[i]
+      }
+      out = ""
+      for (i = 1; i != k + 1; i++) out = out "/" stk[i]
+      return out
+    }
+    function base(p,   n, a) { n = split(p, a, "/"); return a[n] }
+    function writes(line,   gt) {
+      gt = sprintf("%c", 62)
+      if (index(line, gt) != 0) return 1
+      if (line ~ /(^|[^A-Za-z0-9_.\/-])(tee|mv|cp|rm|touch|install|truncate|dd|patch|ln|sponge|chmod|chown)([^A-Za-z0-9_]|$)/) return 1
+      if (line ~ /sed +(-[^ ]+ +)*-[A-Za-z]*i/) return 1
+      if (line ~ /perl +(-[^ ]+ +)*-[A-Za-z]*i/) return 1
+      if (line ~ /(python3?|node|ruby|perl|php) +-[ce]/) return 1
+      return 0
+    }
     function edge(c) { return c == "" || c ~ /[ \t"\047=:,;()|&\/\\]/ }
     function mentioned(line, f,   at, rest, pos, before, after) {
       rest = line; pos = 0
@@ -194,9 +227,37 @@ scv_pr_claims() {
     }
     BEGIN {
       nl = split(ENVIRON["SCV_PR_CHUNK"], ls, "\n"); nf = split(ENVIRON["SCV_PR_FILES"], fs, "\n")
+      root = norm(ENVIRON["SCV_PR_ROOT"])
       for (j = 1; j != nf + 1; j++) {
-        if (fs[j] == "" || fs[j] in done) continue
-        for (i = 1; i != nl + 1; i++) if (mentioned(ls[i], fs[j])) { print agent "\t" fs[j] "\t" st; done[fs[j]] = 1; break }
+        if (fs[j] == "") continue
+        bc[base(fs[j])]++; bf[base(fs[j])] = fs[j]
+        if (root != "") ab[norm(root "/" fs[j])] = fs[j]
+      }
+      sep = "[\"\047();|&\074\076=,`{}]"
+      for (i = 1; i != nl + 1; i++) {
+        if (st == "W" && !writes(ls[i])) continue
+        for (j = 1; j != nf + 1; j++) {
+          if (fs[j] == "" || fs[j] in done) continue
+          if (mentioned(ls[i], fs[j])) { print agent "\t" fs[j] "\t" st; done[fs[j]] = 1 }
+        }
+        if (st != "W") continue
+        line = ls[i]; gsub(sep, " ", line)
+        nt = split(line, tk, /[ \t]+/); cwd = root
+        for (t = 1; t != nt + 1; t++) {
+          tok = tk[t]
+          if (tok == "" || substr(tok, 1, 1) == "-" || index(tok, "$") != 0) continue
+          if (tok == "cd" || tok == "pushd") {
+            t++; tok = tk[t]
+            if (tok == "" || substr(tok, 1, 1) == "-" || substr(tok, 1, 1) == "~" || index(tok, "$") != 0) continue
+            cwd = (substr(tok, 1, 1) == "/") ? norm(tok) : norm(cwd "/" tok)
+            continue
+          }
+          p = (substr(tok, 1, 1) == "/") ? norm(tok) : norm(cwd "/" tok)
+          if (p in ab) { f = ab[p]; if (!(f in done)) { print agent "\t" f "\t" st; done[f] = 1 }; continue }
+          if (substr(tok, 1, 1) == "/") continue
+          b = base(tok)
+          if (bc[b] == 1 && !(bf[b] in done)) { print agent "\t" bf[b] "\t" st; done[bf[b]] = 1 }
+        }
       }
     }'
 }
