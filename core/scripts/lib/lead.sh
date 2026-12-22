@@ -200,8 +200,10 @@ scv_lead_brief() {
 }
 
 # @pure
-# 역할: 에이전트를 띄운 글에서 맡긴 계획 이름과 단계 묶음을 찾아 낸다 — 계획 목록의 이름이 맡긴 꼴로 적힌 첫 자리만 본다: "계획 이름" · "계획: 이름" · "scv/promote/이름" 이거나, 이름 바로 뒤에 "의 4~6단계"가 온다. 단계는 그 이름 바로 뒤의 것만("4~6단계" · "4 · 6단계" · "7단계", 없으면 -). 스쳐 나온 이름과 다른 자리의 "N단계"는 맡은 것이 아니다 — 맡긴 꼴이 없으면 아무것도 내지 않는다
+# 역할: 에이전트를 띄운 글에서 맡긴 계획 이름과 단계 묶음을 찾아 낸다 — 계획 목록의 이름이 맡긴 꼴로 적힌 첫 자리만 본다: "계획 이름" · "계획: 이름" · "scv/promote/이름" 이거나, 이름 바로 뒤에 "의 4~6단계"가 온다. 단계는 그 이름 바로 뒤의 것만("4~6단계" · "4 · 6단계" · "7단계", 없으면 -). 스쳐 나온 이름과 다른 자리의 "N단계"는 맡은 것이 아니다. 맡긴 꼴이 없거나 단계가 없으면 기록 명령 꼴("이름 --step 10")을 본다 — 그런 계획이 하나뿐이면 그 계획과 단계, 둘 이상이거나 맡긴 꼴의 계획과 다르면 정하지 않는다(아무것도 내지 않는다)
 # 종류: 꺼내기/lead
+# 예: "준비한다. 기록: progress 20261215-a-b --step 10" "20261215-a-b" → $'20261215-a-b\t10'
+# 예: "20261215-a-b --step 1 또는 20261215-c-d --step 2" $'20261215-a-b\n20261215-c-d' → ""
 # 예: "계획 scv/promote/20261215-a-b 의 4~6단계를 끝까지" "20261215-a-b" → $'20261215-a-b\t4-6'
 # 예: "20261215-a-b 의 7단계" $'20261215-a\n20261215-a-b' → $'20261215-a-b\t7'
 # 예: "계획 20261215-c-d 의 4 · 6단계. 참고: 20261130-a-long-name/PROMPTS.md" $'20261130-a-long-name\n20261215-c-d' → $'20261215-c-d\t4,6'
@@ -209,7 +211,7 @@ scv_lead_brief() {
 # 예: "장부에 made(20261215-a-b) 줄이 있고 화면에는 7단계라고 나온다" "20261215-a-b" → ""
 # 예: "그림 경로를 찾아라" "20261215-a-b" → ""
 scv_lead_launch_guess() {
-  local text="${1:-}" slugs="${2:-}" s best="" at=-1 pos rest seg before after steps found=""
+  local text="${1:-}" slugs="${2:-}" s best="" at=-1 pos rest seg before after steps found="" named
   local given='(계획[[:space:]]*(:|：)?[[:space:]]*(`|"|“)?|scv/promote/)$'
   local told='^(/|`|"|”)*[[:space:]]*(의[[:space:]]*)?([0-9]+([[:space:]]*(·|,|~|-)[[:space:]]*[0-9]+)*)[[:space:]]*단계'
   [[ -n "$text" && -n "$slugs" ]] || return 0
@@ -230,7 +232,43 @@ scv_lead_launch_guess() {
       before="$before$s"; pos=$((pos + ${#s}))
     done
   done <<< "$slugs"
-  [[ -z "$best" ]] || printf '%s\t%s' "$best" "$found"
+  if [[ -z "$found" || "$found" == "-" ]]; then
+    named="$(scv_lead_step_names "$text" "$slugs")"
+    if [[ -z "$best" ]]; then
+      [[ "$named" == *$'\n'* ]] || printf '%s' "$named"
+      return 0
+    fi
+    if [[ -n "$named" ]]; then
+      found=""
+      while IFS=$'\t' read -r s steps; do [[ "$s" != "$best" ]] || found="$steps"; done <<< "$named"
+      [[ -n "$found" ]] || return 0
+    fi
+  fi
+  printf '%s\t%s' "$best" "$found"
+}
+
+# @pure
+# 역할: 글에서 기록 명령 꼴("이름 --step 번호", 사이에 "--state doing" 같은 다른 값이 있어도 된다)로 적힌 계획을 모두 모아 "계획<탭>단계" 줄로 낸다 — 한 계획의 단계가 여럿이면 쉼표로 잇는다. 번호가 없는 보기("--step <번호>")와 이름이 더 긴 다른 계획은 세지 않는다
+# 종류: 꺼내기/lead
+# 예: "기록: progress 20261215-a-b --step 10" "20261215-a-b" → $'20261215-a-b\t10'
+# 예: "20261215-a-b --state doing --step 3 · 20261215-c-d --step=1 · 20261215-a-b --step 4" $'20261215-a-b\n20261215-c-d' → $'20261215-a-b\t3,4\n20261215-c-d\t1'
+# 예: "progress 20261215-a-b --step <번호>" "20261215-a-b" → ""
+# 예: "계획 20261215-a-b 의 4단계" "20261215-a-b" → ""
+scv_lead_step_names() {
+  local text="${1:-}" slugs="${2:-}" s rest after steps out=""
+  local cmd='^(`|"|”|'\'')*([[:space:]]+--[a-z]+([[:space:]]+|=)[^[:space:]-][^[:space:]]*)*[[:space:]]+--step([[:space:]]+|=)([0-9]+)'
+  [[ -n "$slugs" && "$text" == *--step* ]] || return 0
+  while IFS= read -r s; do
+    [[ -n "$s" ]] || continue
+    rest="$text"; steps=""
+    while [[ "$rest" == *"$s"* ]]; do
+      rest="${rest#*"$s"}"; after="${rest:0:120}"
+      [[ "$after" =~ $cmd ]] || continue
+      case ",$steps," in *",${BASH_REMATCH[5]},"*) ;; *) steps="$steps${steps:+,}${BASH_REMATCH[5]}" ;; esac
+    done
+    [[ -z "$steps" ]] || out="$out${out:+$'\n'}$s"$'\t'"$steps"
+  done <<< "$slugs"
+  printf '%s' "$out"
 }
 
 # @pure
