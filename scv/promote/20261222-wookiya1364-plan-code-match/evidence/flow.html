@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>흐름 그림 — 말을 넘기고 코드를 고쳐 끝낼 때까지 계획이 따라간다</title>
+<style>:root{--bg:#f4f6f8;--panel:#fff;--ink:#17222d;--muted:#5d6b79;--line:#cfd8e0;--accent:#0b6bcb;--accent-ink:#fff;--seen:#1f8a5b;--seen-bg:#e3f4ec;--stop:#b4472b;--stop-bg:#fbe9e3;--body:"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",system-ui,sans-serif;--mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#10161c;--panel:#18212a;--ink:#e6edf3;--muted:#94a3b1;--line:#33414e;--accent:#4da3ff;--accent-ink:#06121f;--seen:#4cc38a;--seen-bg:#153326;--stop:#f08a6c;--stop-bg:#3a1f17}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#10161c;--panel:#18212a;--ink:#e6edf3;--muted:#94a3b1;--line:#33414e;--accent:#4da3ff;--accent-ink:#06121f;--seen:#4cc38a;--seen-bg:#153326;--stop:#f08a6c;--stop-bg:#3a1f17}
+*{box-sizing:border-box}html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.55}
+main{max-width:1040px;margin:0 auto;padding:24px 16px 48px;display:flex;flex-direction:column;gap:16px}
+h1{font-size:21px;font-weight:600;margin:0}p{margin:0}.lead{color:var(--muted)}.note{font-size:13px;color:var(--muted)}
+.player{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.bar-top{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding:10px 14px;border-bottom:1px solid var(--line)}
+.bar-top .title{font-weight:600;margin-right:auto}
+.bar-top button{font:inherit;font-size:14px;padding:5px 12px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+.bar-top button.main{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600}
+.bar-top button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.bar-top .count{font-variant-numeric:tabular-nums;color:var(--muted);font-size:13px;min-width:5ch;text-align:right}
+.split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr)}
+.pane{padding:14px;min-width:0}.pane + .pane{border-left:1px solid var(--line)}
+.pane h2{margin:0 0 10px;font-size:12px;font-weight:600;color:var(--muted);letter-spacing:.04em}
+.log{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px;max-height:72vh;overflow:auto}
+.log li{border:1px solid var(--line);border-radius:8px;padding:8px 10px;display:flex;flex-direction:column;gap:4px;cursor:pointer}
+.log li.later{opacity:.38}.log li.now{border-color:var(--accent);box-shadow:inset 3px 0 0 var(--accent)}
+.log .head{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:13px;font-weight:600}
+.log .pill{font-size:12px;font-weight:600;border-radius:999px;padding:0 8px}
+.log .pill.pass{color:var(--seen);background:var(--seen-bg)}.log .pill.stop{color:var(--stop);background:var(--stop-bg)}
+.log .to{font-weight:400;color:var(--muted)}
+.log code{font-family:var(--mono);font-size:12px;overflow-wrap:anywhere;white-space:pre-wrap;color:var(--ink)}
+.log code.out{color:var(--muted)}.log li.later code{display:none}
+figure{margin:0;display:flex;flex-direction:column;gap:8px}
+.flowbox{overflow-x:auto}figure svg{max-width:100%;height:auto;min-width:260px}
+figcaption{font-size:13px;color:var(--muted)}.sum{font-weight:500;color:var(--ink)}
+.node .shape{fill:var(--panel);stroke:var(--line);stroke-width:1.5}
+.node text{fill:var(--muted);font-family:var(--body);font-size:12px;text-anchor:middle}
+.plain .node .shape{stroke:var(--muted)}.plain .node text{fill:var(--ink)}.plain .edge .ln{stroke:var(--muted)}.plain .edge .hd{fill:var(--muted)}
+.plain .node.k-decision .shape{stroke:var(--accent)}
+.node.seen .shape{fill:var(--seen-bg);stroke:var(--seen)}.node.seen text{fill:var(--ink)}
+.node.now .shape{fill:var(--accent);stroke:var(--accent)}.node.now text{fill:var(--accent-ink);font-weight:600}
+.edge .ln{fill:none;stroke:var(--line);stroke-width:1.5}.edge .hd{fill:var(--line)}
+.edge text{fill:var(--muted);font-family:var(--body);font-size:11px}
+.edge.seen .ln{stroke:var(--seen)}.edge.seen .hd{fill:var(--seen)}
+.edge.now .ln{stroke:var(--accent);stroke-width:2.5}.edge.now .hd{fill:var(--accent)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:var(--muted)}
+.legend span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px;border:1.5px solid var(--line);background:var(--panel)}
+.legend .l-now::before{background:var(--accent);border-color:var(--accent)}.legend .l-seen::before{background:var(--seen-bg);border-color:var(--seen)}
+@media (max-width:720px){.split{grid-template-columns:minmax(0,1fr)}.pane.flow{order:-1;border-bottom:1px solid var(--line)}.pane + .pane{border-left:0}.log{max-height:none}}
+@media (prefers-reduced-motion:no-preference){.node .shape,.edge .ln,.log li{transition:fill .25s,stroke .25s,opacity .25s,border-color .25s}}</style>
+</head>
+<body>
+<main>
+<h1>말을 넘기고 코드를 고쳐 끝낼 때까지 계획이 따라간다</h1>
+<p class="lead">만들기 전에 보는 흐름 그림입니다. 이 순서대로 만들고, 만든 뒤에는 같은 그림 위에서 실제 로그를 재생해 보입니다.</p>
+<figure class="plain"><div class="flowbox">
+<svg viewBox="0 0 380 1468" role="img" aria-label="말을 넘기고 코드를 고쳐 끝낼 때까지 계획이 따라간다">
+<g class="edge" id="e-send--recv"><polyline class="ln" points="102,86 102,134"/><polygon class="hd" points="98,127 106,127 102,134"/></g>
+<g class="edge" id="e-recv--temp"><polyline class="ln" points="102,182 102,220"/><polygon class="hd" points="98,213 106,213 102,220"/></g>
+<g class="edge" id="e-temp--hold"><polyline class="ln" points="102,288 102,326"/><polygon class="hd" points="98,319 106,319 102,326"/><text x="110" y="302" text-anchor="start">예</text></g>
+<g class="edge" id="e-temp--work"><polyline class="ln" points="184,254 188,254 188,830 176,830"/><polygon class="hd" points="183,826 183,834 176,830"/><text x="188" y="248" text-anchor="start">아니오</text></g>
+<g class="edge" id="e-hold--edit"><polyline class="ln" points="102,374 102,422"/><polygon class="hd" points="98,415 106,415 102,422"/><text x="110" y="388" text-anchor="start">코드를 고치면</text></g>
+<g class="edge" id="e-edit--pick"><polyline class="ln" points="102,470 102,508"/><polygon class="hd" points="98,501 106,501 102,508"/></g>
+<g class="edge" id="e-pick--attach"><polyline class="ln" points="102,576 102,614"/><polygon class="hd" points="98,607 106,607 102,614"/><text x="110" y="590" text-anchor="start">있음</text></g>
+<g class="edge" id="e-pick--make"><polyline class="ln" points="184,542 278,542 278,614"/><polygon class="hd" points="274,607 282,607 278,614"/><text x="190" y="536" text-anchor="start">없음</text></g>
+<g class="edge" id="e-attach--tell"><polyline class="ln" points="102,662 102,710"/><polygon class="hd" points="98,703 106,703 102,710"/></g>
+<g class="edge" id="e-make--tell"><polyline class="ln" points="204,638 102,638 102,710"/><polygon class="hd" points="98,703 106,703 102,710"/></g>
+<g class="edge" id="e-tell--work"><polyline class="ln" points="102,758 102,806"/><polygon class="hd" points="98,799 106,799 102,806"/></g>
+<g class="edge" id="e-work--stop"><polyline class="ln" points="102,854 102,902"/><polygon class="hd" points="98,895 106,895 102,902"/></g>
+<g class="edge" id="e-stop--diff"><polyline class="ln" points="102,950 102,988"/><polygon class="hd" points="98,981 106,981 102,988"/></g>
+<g class="edge" id="e-diff--ver"><polyline class="ln" points="102,1056 102,1084"/><polygon class="hd" points="98,1077 106,1077 102,1084"/><text x="110" y="1070" text-anchor="start">맞음</text></g>
+<g class="edge" id="e-diff--cap"><polyline class="ln" points="184,1022 188,1022 188,1214 184,1214"/><polygon class="hd" points="191,1210 191,1218 184,1214"/><text x="188" y="1016" text-anchor="start">다름</text></g>
+<g class="edge" id="e-ver--ok"><polyline class="ln" points="184,1118 278,1118 278,1190"/><polygon class="hd" points="274,1183 282,1183 278,1190"/><text x="190" y="1112" text-anchor="start">맞음</text></g>
+<g class="edge" id="e-ver--cap"><polyline class="ln" points="102,1152 102,1180"/><polygon class="hd" points="98,1173 106,1173 102,1180"/><text x="110" y="1166" text-anchor="start">없음 · 다름</text></g>
+<g class="edge" id="e-cap--back"><polyline class="ln" points="102,1248 102,1286"/><polygon class="hd" points="98,1279 106,1279 102,1286"/><text x="110" y="1262" text-anchor="start">아니오</text></g>
+<g class="edge" id="e-back--spawn"><polyline class="ln" points="102,1334 102,1382"/><polygon class="hd" points="98,1375 106,1375 102,1382"/><text x="110" y="1348" text-anchor="start">확인이 빠졌으면</text></g>
+<g class="edge" id="e-back--work"><polyline class="ln" points="176,1310 188,1310 188,830 176,830"/><polygon class="hd" points="183,826 183,834 176,830"/><text x="180" y="1304" text-anchor="start">기록이 틀렸으면</text></g>
+<g class="edge" id="e-spawn--stop"><polyline class="ln" points="176,1406 188,1406 188,926 176,926"/><polygon class="hd" points="183,922 183,930 176,926"/><text x="180" y="1400" text-anchor="start">확인이 끝나면</text></g>
+<g class="edge" id="e-cap--stuck"><polyline class="ln" points="184,1214 278,1214 278,1286"/><polygon class="hd" points="274,1279 282,1279 278,1286"/><text x="190" y="1208" text-anchor="start">예</text></g>
+<g class="node k-start" id="n-send"><rect class="shape" x="28" y="38" width="148" height="48" rx="24"/><text x="102" y="58">말을 넘김(지휘는</text><text x="102" y="74">풀려남)</text></g>
+<g class="node k-step" id="n-recv"><rect class="shape" x="28" y="134" width="148" height="48" rx="6"/><text x="102" y="162">훅이 접수 줄을 적음</text></g>
+<g class="node k-decision" id="n-temp"><polygon class="shape" points="102,220 184,254 102,288 20,254"/><text x="102" y="250">임시 계획의</text><text x="102" y="266">일인가?</text></g>
+<g class="node k-step" id="n-hold"><rect class="shape" x="28" y="326" width="148" height="48" rx="6"/><text x="102" y="346">접수 줄은</text><text x="102" y="362">장부에 보관</text></g>
+<g class="node k-step" id="n-edit"><rect class="shape" x="28" y="422" width="148" height="48" rx="6"/><text x="102" y="450">코드를 처음 고침</text></g>
+<g class="node k-decision" id="n-pick"><polygon class="shape" points="102,508 184,542 102,576 20,542"/><text x="102" y="538">같은 목표의</text><text x="102" y="554">계획 있나?</text></g>
+<g class="node k-step" id="n-attach"><rect class="shape" x="28" y="614" width="148" height="48" rx="6"/><text x="102" y="642">그 계획에 붙임</text></g>
+<g class="node k-step" id="n-make"><rect class="shape" x="204" y="614" width="148" height="48" rx="6"/><text x="278" y="642">새 계획(자동 표시)</text></g>
+<g class="node k-step" id="n-tell"><rect class="shape" x="28" y="710" width="148" height="48" rx="6"/><text x="102" y="738">간 곳을 한 줄 알림</text></g>
+<g class="node k-step" id="n-work"><rect class="shape" x="28" y="806" width="148" height="48" rx="6"/><text x="102" y="826">일하며</text><text x="102" y="842">기록(파일 이름)</text></g>
+<g class="node k-step" id="n-stop"><rect class="shape" x="28" y="902" width="148" height="48" rx="6"/><text x="102" y="930">끝내려 함(끝 훅)</text></g>
+<g class="node k-decision" id="n-diff"><polygon class="shape" points="102,988 184,1022 102,1056 20,1022"/><text x="102" y="1018">바뀐 파일 =</text><text x="102" y="1034">기록 파일?</text></g>
+<g class="node k-decision" id="n-ver"><polygon class="shape" points="102,1084 184,1118 102,1152 20,1118"/><text x="102" y="1114">확인 결과가</text><text x="102" y="1130">있나?</text></g>
+<g class="node k-decision" id="n-cap"><polygon class="shape" points="102,1180 184,1214 102,1248 20,1214"/><text x="102" y="1210">되돌림이</text><text x="102" y="1226">한도(2)인가?</text></g>
+<g class="node k-step" id="n-back"><rect class="shape" x="28" y="1286" width="148" height="48" rx="6"/><text x="102" y="1314">이유를 들어 되돌림</text></g>
+<g class="node k-step" id="n-spawn"><rect class="shape" x="28" y="1382" width="148" height="48" rx="6"/><text x="102" y="1410">다른 에이전트가 확인</text></g>
+<g class="node k-end" id="n-stuck"><rect class="shape" x="204" y="1286" width="148" height="48" rx="24"/><text x="278" y="1306">안 맞음</text><text x="278" y="1322">표시 · 알림</text></g>
+<g class="node k-end" id="n-ok"><rect class="shape" x="204" y="1190" width="148" height="48" rx="24"/><text x="278" y="1218">맞음 표시 · 끝</text></g>
+</svg>
+</div>
+<figcaption>칸 18개 · 화살표 22개. 마름모는 갈림입니다.</figcaption></figure>
+</main>
+</body>
+</html>
