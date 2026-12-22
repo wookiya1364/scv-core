@@ -250,6 +250,50 @@ end_hook "$R" "$MY" B "끝"
 go "끝난 에이전트가 남긴 폴더" "rm -rf $S/other-wt"
 eq "T14 지울 허가가 있어도 윗 폴더로 나가는 임시 경로는 덮지 않는다" "" "$(scv_lead_delete_covered "rm notes/c.txt /tmp/../usr/x" "grant${T}A${T}notes/c.txt" A /r /r)"
 
+# ---------- 맞추기 T23. 커밋 글(여기 문서)은 명령이 아니다 — 계획 20261222-wookiya1364-plan-code-match ----------
+R="$(new_repo m23)"; launch_hook "$R" s1 A "커밋 글을 넘긴다"
+H="git commit -q -F - <<'EOF'"
+free() { eq "맞추기 T23 지나감 — $1" "" "$(gc "$R" "$2")"; }
+held() { local o; o="$(gc "$R" "$2")"; [[ "$o" == *"되돌릴 수 없는 일(${3:-delete})"* ]] && ok "맞추기 T23 막음 — $1" || bad "맞추기 T23 막음 — $1: [$o]"; }
+# 2026-12-22 에 거절당한 바로 그 명령(폴더 이름을 줄이고 함께 쓴 이의 이름만 바꿨다)
+REAL="cd /w/wt; git diff | grep '^+' | grep -c '/Users/'; git branch --show-current; git config user.email >/dev/null && git add core/scripts/lib/lead.sh core/scripts/record.sh scv/core/catalog/pure && git commit -q -F - <<'EOF'
+fix: 임시로 맡긴 일을 남의 계획 · 끝난 계획에 붙이지 않고, 맡긴 글의 \"이름 --step 번호\"를 계획으로 읽는다
+
+- 고친 파일의 이름이 맞는 계획에만 붙인다. 낱말만 겹치면 자동 계획을 만든다.
+- 같은 낱말은 한 번만 세고, 셋 이상의 계획에 나오는 낱말과 흔한 파일 이름은 세지 않는다.
+
+Co-Authored-By: Helper Bot <bot@example.com>
+EOF
+git log --oneline -1; git status --short"
+free "거절당한 커밋 명령 그대로" "$REAL"
+O="$(gate_bash "$R" s1 "$REAL" A)"; denied "$O" && bad "맞추기 T23 셸 판정 훅 — 거절당한 커밋이 막힘 [$O]" || ok "맞추기 T23 셸 판정 훅 — 거절당한 커밋이 지나간다"
+free "글머리표로 시작하는 메모" "cat > /tmp/note.md <<'EOF'${NL}- 하나${NL}- 둘${NL}EOF"
+free "커밋 글의 줄이 지우는 명령을 말함" "git add -A && $H${NL}rm -rf src 를 막는다${NL}git reset --hard 도${NL}EOF"
+free "커밋 글이 푸시를 말함 · 큰따옴표 · --file" "git -C /w commit --file=- <<\"MSG\"${NL}git push 를 막는다${NL}MSG${NL}git status --short"
+free "커밋 둘" "$H${NL}rm a${NL}EOF${NL}git add \"b c\"${NL}$H${NL}git clean -fd${NL}EOF"
+held "여기 문서 앞의 진짜 지우기" "rm -rf src; $H${NL}- 글${NL}EOF"
+held "같은 줄 앞의 진짜 지우기" "git add -A && rm src/a.txt && $H${NL}- 글${NL}EOF"
+held "여기 문서 뒤의 진짜 지우기" "$H${NL}- 글${NL}EOF${NL}rm -rf src"
+held "뒤의 진짜 푸시" "$H${NL}- 글${NL}EOF${NL}git push origin main" push
+held "글 속의 다른 낱말 줄은 끝이 아니다" "$H${NL} EOF${NL}EOF${NL}git clean -fd${NL}EOF"
+held "bash 로 들어가는 글" "bash <<'EOF'${NL}rm -rf src${NL}EOF"
+held "sh -s 로 들어가는 글" "sh -s <<EOF${NL}git reset --hard${NL}EOF"
+held "스크립트 파일을 만들어 돌림" "cat > x.sh <<'EOF'${NL}rm -rf src${NL}EOF${NL}bash x.sh"
+held "커밋과 셸이 섞임" "$H${NL}- 글${NL}EOF${NL}bash <<'EOF'${NL}rm -rf src${NL}EOF"
+held "따옴표 없는 끝 낱말(글 안에서 명령 치환이 돈다)" "git commit -F - <<EOF${NL}rm -rf src${NL}EOF"
+held "주석으로 막은 커밋 줄 — 다음 줄은 진짜 명령" "# $H${NL}rm -rf src${NL}EOF"
+held "여러 줄 따옴표 안의 커밋 줄" "echo \"${NL}$H${NL}\"; rm -rf src${NL}EOF"
+held "다른 여기 문서 안의 커밋 줄" "cat <<'A'${NL}$H${NL}A${NL}rm -rf src${NL}EOF"
+held "git 이라는 함수" "git() { bash; }${NL}$H${NL}rm -rf src${NL}EOF"
+held "git 이라는 별명" "alias git=bash${NL}$H${NL}rm -rf src${NL}EOF"
+held "커밋 글을 다시 셸로 보냄" "$H${NL}rm -rf src${NL}EOF${NL}git log -1 --format=%B | sh"
+held "커밋 글을 명령으로 꺼냄" "$H${NL}rm -rf src${NL}EOF${NL}eval \"\$(git log -1 --format=%B)\""
+held "커밋 글을 파일로 꺼내 돌림" "$H${NL}rm -rf src${NL}EOF${NL}git log -1 --format=%B > x.sh; sh x.sh"
+held "커밋 글이 남는 파일을 셸로 돌림" "$H${NL}rm -rf src${NL}EOF${NL}bash .git/COMMIT_EDITMSG"
+held "커밋이 아닌 git 명령" "git hash-object -w --stdin <<'EOF'${NL}rm -rf src${NL}EOF"
+held "끝나지 않은 글" "$H${NL}rm -rf src"
+held "이어 쓴 줄(역빗금)" "bash \\${NL}$H${NL}rm -rf src${NL}EOF"
+
 # ---------- T11. 다른 길은 그대로다 ----------
 R="$(new_repo t11)"
 eq "T11 지휘 기록이 없는 프로젝트 — 막지 않는다" "" "$(gc "$R" "git push origin main")"

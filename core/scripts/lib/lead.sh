@@ -814,10 +814,61 @@ scv_lead_ask_route() {
 }
 
 # @pure
+# 역할: 셸 명령에서 git commit 에 여기 문서로 넘기는 커밋 글의 몸통만 뺀다 — 커밋 글은 실행되지 않는 글이라 지우기 · 푸시를 말해도 그 일이 아니다. 끝 낱말을 따옴표로 감싼 `git commit … -F - <<'EOF'` 가 줄 끝에 온 것만 빼고, 확실히 가를 수 없으면(다른 여기 문서가 섞임 · 줄을 넘는 따옴표 · 역빗금 · 주석 · 괄호 · 반복 · 별명 · 끝나지 않은 글, 커밋 뒤에 파이프 · 파일로 내보냄 · 글을 돌릴 수 있는 명령) 아무것도 빼지 않고 받은 그대로 낸다
+# 종류: 다듬기/gate
+# 예: $'git add a && git commit -F - <<\'EOF\'\nrm -rf src 를 막는다\nEOF\ngit status' → $'git add a && git commit -F -\ngit status'
+# 예: $'bash <<\'EOF\'\nrm -rf src\nEOF' → $'bash <<\'EOF\'\nrm -rf src\nEOF'
+# 예: $'git commit -F - <<EOF\nrm -rf src\nEOF' → $'git commit -F - <<EOF\nrm -rf src\nEOF'
+# 예: $'git commit -F - <<\'EOF\'\nrm a\nEOF\ngit log -1 | sh' → $'git commit -F - <<\'EOF\'\nrm a\nEOF\ngit log -1 | sh'
+# 예: "git status" → "git status"
+scv_lead_drop_commit_text() {
+  local cmd="${1:-}" nl=$'\n' lt=$'\x3c' gt=$'\x3e' line head s pre q clean word="" out="" seen=0 open=0
+  local doc="^(.*)${lt}${lt}[[:space:]]*('([A-Za-z_][A-Za-z0-9_]*)'|\"([A-Za-z_][A-Za-z0-9_]*)\")[[:space:]]*\$"
+  local quoted="^([^\"'\\\\]*)(\"[^\"\\\\]*\"|'[^']*')(.*)\$"
+  local commit="^[[:space:]]*git([[:space:]]+-C[[:space:]]+[^[:space:]]+)?[[:space:]]+commit([[:space:]]+[^[:space:]]+)*[[:space:]]+(-[a-zA-Z]*F[[:space:]]*-|--file(=|[[:space:]]+)-)([[:space:]]+[^[:space:]]+)*[[:space:]]*\$"
+  local loops='(^|[[:space:];&|])(do|while|until|for|function|coproc|alias)([[:space:]]|$)'
+  local known='^[[:space:]]*(rm|echo|printf|cd|ls|cat|head|tail|wc|grep|pwd|date|true|git([[:space:]]+-C[[:space:]]+[^[:space:]]+)?[[:space:]]+(add|commit|status|log|show|diff|branch|rev-parse|push|reset|clean|rm|mv|ls-files|tag|stash))([[:space:]]|$)'
+  if [[ "$cmd" != *commit*"$lt$lt"* ]]; then printf '%s' "$cmd"; return 0; fi
+  while IFS= read -r line; do
+    if (( open )); then [[ "$line" != "$word" ]] || open=0; continue; fi
+    head="$line"; word=""
+    if [[ "$line" =~ $doc ]]; then head="${BASH_REMATCH[1]}"; word="${BASH_REMATCH[3]}${BASH_REMATCH[4]}"; fi
+    # 따옴표 글을 Q 로 바꾼다 — 짝이 안 맞거나 안에서 명령이 돌 수 있으면 가를 수 없다
+    s="$head"; clean=""
+    while [[ "$s" =~ $quoted ]]; do
+      pre="${BASH_REMATCH[1]}"; q="${BASH_REMATCH[2]}"; s="${BASH_REMATCH[3]}"
+      [[ "$pre" != *'$' ]] || { printf '%s' "$cmd"; return 0; }
+      if [[ "$q" == '"'* && ( "$q" == *'$('* || "$q" == *'`'* ) ]]; then printf '%s' "$cmd"; return 0; fi
+      clean="$clean${pre}Q"
+    done
+    clean="$clean$s"
+    case "$clean" in *[\"\'\\\#\(\)\{\}\`]*|*"$lt"*) printf '%s' "$cmd"; return 0 ;; esac
+    if [[ "$clean" =~ $loops ]]; then printf '%s' "$cmd"; return 0; fi
+    if (( seen )); then
+      # 커밋한 글을 꺼내 돌릴 수 있는 길(파이프 · 파일로 내보내기)이 뒤에 있으면 가를 수 없다
+      s="${clean//2"$gt&1"/}"; s="${s//"$gt/dev/null"/}"; s="${s//||/}"
+      case "$s" in *"|"*|*"$gt"*) printf '%s' "$cmd"; return 0 ;; esac
+      # 글을 읽어 돌리는 다른 길(예: 커밋 글이 남는 파일을 셸로 돌림)까지 막으려고, 뒤의 명령은 아는 것만 받는다
+      while IFS= read -r pre; do
+        [[ -z "${pre//[[:space:]]/}" || "$pre" =~ $known ]] || { printf '%s' "$cmd"; return 0; }
+      done <<< "${s//[;&]/$nl}"
+    fi
+    if [[ -n "$word" ]]; then
+      s="${clean##*[;&|]}"
+      if [[ "$s" == *"$gt"* || ! "$s" =~ $commit ]]; then printf '%s' "$cmd"; return 0; fi
+      head="${head%"${head##*[![:space:]]}"}"; open=1; seen=1
+    fi
+    out="$out$nl$head"
+  done <<< "$cmd"
+  if (( open || ! seen )); then printf '%s' "$cmd"; else printf '%s' "${out#"$nl"}"; fi
+}
+
+# @pure
 # 역할: 셸 명령이 되돌릴 수 없는 일인지 본다 — 릴리스(release) · PR(pr) · 푸시(push) · 지우기(delete) 중 가장 무거운 것 하나, 아니면 빈 글. 따옴표 안의 글과 임시 폴더만 지우는 명령은 세지 않는다. 둘째 값으로 rest 를 주면 rm 은 세지 않는다(rm 이 지울 곳은 scv_lead_rm_targets 로 따로 본다)
 # 종류: 판정/lead
 # 예: 'rm -rf src/old && git clean -fd' rest → "delete"
 # 예: 'rm -rf src/old' rest → ""
+# 예: $'cat > /tmp/a.md\n- 글머리표 줄' rest → ""
 # 예: 'gh pr create --title "x" --body "y"' → "pr"
 # 예: 'cd /x && git -C /x push origin main' → "push"
 # 예: 'git push origin main && gh release create v2' → "release"
@@ -829,7 +880,8 @@ scv_lead_ask_route() {
 scv_lead_irreversible_kind() {
   local cmd="${1:-}" seg w first sub i n rank=0 r outside
   local g="git" h="gh" d="rm"
-  [[ "${2:-}" != "rest" ]] || d="-"
+  # 세지 않을 때는 낱말이 될 수 없는 빈칸을 둔다 — "-" 를 두었더니 "- " 로 시작하는 글 줄이 모두 지우기로 읽혔다(2026-12-22).
+  [[ "${2:-}" != "rest" ]] || d=" "
   local -a words
   while IFS= read -r seg; do
     seg="${seg//\"/}"; seg="${seg//\'/}"

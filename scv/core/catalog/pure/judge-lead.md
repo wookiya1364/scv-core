@@ -51,6 +51,7 @@
 - 위치: scripts/lib/lead.sh · @pure · sh
 - 예: `'rm -rf src/old && git clean -fd' rest → "delete"`
 - 예: `'rm -rf src/old' rest → ""`
+- 예: `$'cat > /tmp/a.md\n- 글머리표 줄' rest → ""`
 - 예: `'gh pr create --title "x" --body "y"' → "pr"`
 - 예: `'cd /x && git -C /x push origin main' → "push"`
 - 예: `'git push origin main && gh release create v2' → "release"`

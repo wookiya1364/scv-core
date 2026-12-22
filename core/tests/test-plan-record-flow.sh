@@ -555,5 +555,29 @@ has "T21 맡긴 글의 --step 이름이 띄움 줄에 적힌다" "Z1${T}$S${T}2$
 rec edit-first --session s1 --agent Z1 src/zzz.js
 eq "T21 이름으로 맡긴 끝난 계획은 옮기지 않는다" "" "$(went Z1)"
 
+# ================= T22 파일 이름은 계획 글 전체에서 찾는다(앞 6000바이트가 아니라) =================
+LONG="$(printf '설명을 길게 적은 줄이다.\\n%.0s' $(seq 1 300))"
+R="$(mkrepo t22a)"
+plan p-long in_progress "대조 되돌림" "기록을 본다" "$LONG- **2026-12-22 진행** — 1단계 시작: x\n  - 파일: core/check.sh, core/data.js, CHANGELOG.md\n"
+eq "T22 파일 이름이 6000바이트 뒤에 있다(장면 확인)" 0 "$(head -c 6000 "$R/scv/promote/p-long/PLAN.md" | grep -c 'check.sh')"
+loose F1 "대조 되돌림 고치기"
+rec edit-first --session s1 --agent F1 /w/wt/core/check.sh
+eq "T22 뒤쪽에만 나온 파일로도 맞는 계획에 붙는다" "p-long" "$(went F1)"
+loose F2 "대조 되돌림 고치기"
+rec edit-first --session s1 --agent F2 core/a.js
+eq "T22 뒤쪽에서도 이름의 일부(data.js 와 a.js)는 같은 파일이 아니다" "20261222-auto-F2" "$(went F2)"
+R="$(mkrepo t22b)"
+plan p-long in_progress "대조 되돌림" "기록을 본다" "$LONG  - 파일: CHANGELOG.md, core/check.sh\n"
+loose F3 "대조 되돌림 고치기"
+rec edit-first --session s1 --agent F3 CHANGELOG.md
+eq "T22 뒤쪽에서도 흔한 파일 이름은 세지 않는다" "20261222-auto-F3" "$(went F3)"
+R="$(mkrepo t22c)"
+plan p-long in_progress "대조 되돌림" "기록을 본다" "$LONG  - 파일: core/check.sh\n"
+plan p-two in_progress "둘" "본다" "$LONG  - 파일: core/check.sh\n"
+plan p-three in_progress "셋" "본다" "$LONG  - 파일: core/check.sh\n"
+loose F4 "대조 되돌림 고치기"
+rec edit-first --session s1 --agent F4 core/check.sh
+eq "T22 뒤쪽까지 세어 셋 이상의 계획에 나오는 파일은 근거가 아니다" "20261222-auto-F4" "$(went F4)"
+
 echo "통과 $pass · 실패 $failc"
 [[ "$failc" -eq 0 ]]
