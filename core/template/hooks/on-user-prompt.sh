@@ -208,7 +208,7 @@ _scv_sr_kind="$_scv_kind"
 if [[ -f "$_scv_srp" && "$INPUT" == *'"transcript_path"'* ]] && command -v jq >/dev/null 2>&1; then
   IFS=$'\t' read -r _scv_dgs _scv_dgt <<< "$(printf '%s' "$INPUT" | jq -r 'try ([.session_id // "", .transcript_path // ""] | @tsv) catch ""' 2>/dev/null || true)"
   [[ -n "$_scv_dgs" && -n "$_scv_dgt" ]] \
-    && { bash "$_scv_srp" gone --session "$_scv_dgs" --transcript "$_scv_dgt" --kind "$_scv_kind" 2>/dev/null || true; }
+    && { bash "$_scv_srp" gone --session "$_scv_dgs" --transcript "$_scv_dgt" --kind "${_scv_sr_kind:-human}" 2>/dev/null || true; }
 fi
 
 # ---------- show-real (v0.66.0+) ---------------------------------------------
