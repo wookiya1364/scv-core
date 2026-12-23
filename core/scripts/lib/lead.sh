@@ -1936,10 +1936,11 @@ scv_lead_said_kind() {
       or (has("멈췄|멈춥|멈춤|멈추고|막혔(습|고|음|어|다)|막혀|막힘|막아서|못 ?끝|못 ?했|못했|못함|못 ?받|절반|중간까지|일부만|남기고|남았|남음|남아 있(습|고|음|어)|남은 (것|일)(은|이) |나머지는|아직|unfinished|not finished|stopped|blocked|remain")
         and (has("커밋|배포|확인|시험|서버[^.]*(올리|올려|반영|적용|켜|시작)|실제|눈으로|귀로|보지|들어 ?보|기록|지시|commit|deploy|막힘을|막혔던|못 받던|멈춤 없이|다른 (길|방법)(로|으로)") | not))
       # 남았다고 바로 말하면 무엇이 남았든(확인 · 시험 · 배포도) 마친 말이 아니다
-      or (has("남았([^던]|$)|남음|남습니다|남아 ?있(습|고|음|어|다|네)|남은 ?(건|게|(것|일|거|단계|작업|부분)(은|이|:| :))|아직(입니다|이다|임|이에요|이고|이며)|still remain|remains? to|not finished|unfinished")
+      or (has("남았([^던]|$)|남음|남습니다|남아 ?있(습|고|음|어|다|네|으)|남은 ?(건|게|(것|일|거|단계|작업|부분)(은|는|이|가|:| :))( |$)|아직(입니다|이다|임|이에요|이고|이며|\\W*$)|(is|are) left|still pending|still remain|remains? to|not finished|unfinished")
         and (has("(기록|로그|결과|파일|사진|흔적)(은|는|이|가|도|만)? ([가-힣/]+에 |그대로 |계속 )?(남았|남음|남아 ?있)|막힘을|막혔던|못 받던") | not));
     # 첫 문장이나 첫 줄의 끝이 못 했다 · 멈췄다로 끝나면 끝내지 못한 것이다
-    def short: has("(멈춤|멈췄음|중단함|중단됨|중단했습니다|못 ?끝냄|끝내지 못함|실패함|실패했습니다|막힘)\\W*$");
+    def short: has("(멈춤|멈췄음|멈췄습니다|멈췄다|중단함|중단됨|중단했습니다|못 ?끝냄|끝내지 못함|끝내지 못했습니다|실패함|실패했습니다|막힘|전용 세션 필요)[\\s.!…]*(\\([^)]*\\))?[\\s.!…]*$");
+    def halted: has("^\\W*(멈춤|중단|막힘|끝내지 못함|stopped|blocked|unfinished|not finished)\\s*([.:,·—–(-]|$)");
     def failed: has("(지 못했(습니다|음|다)|못 ?[가-힣]{1,5}(음|함|냄|김|됨|습니다))\\W*$");
     [gsub("\\*\\*|\r"; "") | split("\n")[] | gsub("^[ #*\u003e-]+|[ #*\u003e-]+$"; "") | select(. != "")] as $lines
     | select($lines != [])
@@ -1948,7 +1949,7 @@ scv_lead_said_kind() {
     | [$body[] | select(test("^다음|^(사용자에게 |사용자가 )?(물을|정할|고를|결정할|정해야 할|골라야 할) (것|일)"))] as $after
     | if any(($head + $after)[]; waits) then "said:wait"
       elif any(($head + $after + $body[-1:])[]; asks) then "said:ask"
-      elif any($head[]; stops) or any($head[0:1][]; short or failed) or any($head[-1:][]; short) then "said:left"
+      elif any($head[]; stops) or any($head[0:1][]; halted or short or failed) or any($head[-1:][]; short) then "said:left"
       elif any($body[-1:][]; test("(뒤|후|면|대로)[ ,에].*겠습니다\\W*$") and (test("시면") | not)) then "said:wait"
       else empty end' 2>/dev/null || true
 }
