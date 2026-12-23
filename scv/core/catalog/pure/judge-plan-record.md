@@ -1,6 +1,6 @@
 # 판정/plan-record — 입력을 보고 예/아니오나 판정 이름 하나를 낸다
 
-> 생성물 — 원본은 각 함수 위 주석(역할 · 종류 · 예). 7개.
+> 생성물 — 원본은 각 함수 위 주석(역할 · 종류 · 예). 8개.
 
 ### scv_pr_attach
 - 역할: "점수 탭 이름" 줄에서 붙일 계획 하나를 정한다 — 점수가 가장 높은 것이 하나뿐이면 그 이름, 1등이 둘 이상이거나 줄이 없으면 빈 글(확실하지 않으면 남의 계획에 붙이지 않는다)
@@ -66,6 +66,18 @@
 - 예: `$'> 확인: 맞음 n7' n7 → ""`
 - 예: `"" n7 → ""`
 - 예: `"확인: 맞음 n7" "" → ""`
+
+### scv_pr_timed
+- 역할: 셸 명령에 이름이 나온 것(W)을 고친 근거로 볼 수 있는지 때를 맞대어 거른다 — 파일이 바뀐 때(시각 줄 "파일 탭 시각 탭 시각")가 그 에이전트의 명령이 돌던 사이에 들고, 그 명령이 파일의 이름(끝 글자 .js 등은 없어도 됨)을 대거나 파일의 이름을 댄 앞 명령과 같은 스크립트를 돌릴 때만 남긴다. 읽어서 다른 곳에 저장한 명령, 남이 뒤에 고친 파일을 여기서 뺀다. 지워진 파일("파일 탭 gone")은 이름을 댄 명령에 지우거나 옮기는 말이 있을 때만 남긴다. 뒤에서 도는 명령과 결과가 안 보이는 명령은 끝난 때를 모르므로 그 뒤를 모두 본다. 명령이나 파일의 시각을 모르면 그대로 남긴다. 명령 줄은 "W 탭 번호 탭 시작 탭 뒤에서(1|0) 탭 명령", 끝난 때는 "R 탭 번호 탭 시각"
+- 위치: scripts/lib/plan-record.sh · @pure · sh
+- 예: `$'A\tsrc/a.js\tW' $'W\tb1\t100\t0\tsed -i s/x/y/ src/a.js\nR\tb1\t105\t' $'src/a.js\t103\t103' → $'A\tsrc/a.js\tW'`
+- 예: `$'A\tsrc/a.js\tW' $'W\tb1\t100\t0\tcmp src/a.js b > o\nR\tb1\t105\t' $'src/a.js\t500\t500' → ""`
+- 예: `$'A\tsrc/a.js\tW' $'W\tb1\t100\t0\tcat src/a.js > f.py\nR\tb1\t101\t\nW\tb2\t200\t0\tpython3 f.py\nR\tb2\t205\t' $'src/a.js\t203\t203' → $'A\tsrc/a.js\tW'`
+- 예: `$'A\tsrc/a.js\tW' $'W\tb1\t100\t1\tsleep 9; touch src/a.js\nR\tb1\t100\t' $'src/a.js\t500\t500' → $'A\tsrc/a.js\tW'`
+- 예: `$'A\tsrc/a.js\tW' $'W\tb1\t100\t0\tcat src/a.js > o\nR\tb1\t105\t' $'src/a.js\tgone' → ""`
+- 예: `$'A\tsrc/a.js\tW' $'W\tb1\t0\t0\tcat src/a.js > o' $'src/a.js\t500\t500' → $'A\tsrc/a.js\tW'`
+- 예: `$'A\tsrc/a.js\tW' $'W\tb1\t100\t0\tcat src/a.js > o' "" → $'A\tsrc/a.js\tW'`
+- 예: `"" "" "" → ""`
 
 ### scv_pr_verdict
 - 역할: 끝 훅이 낼 판정을 정한다 — 바뀐 파일이 없으면 pass, 기록과 파일이 안 맞으면 back-record, 맞는데 확인이 없으면 verify, 확인이 다름이면 back-verify, 확인이 맞음이면 pass. 되돌림(기록 빠짐 · 확인 다름)은 되돌림 한도에서, 확인 요청은 따로 센 요청 한도에서 unmatched 가 된다 — 확인 요청은 되돌림으로 세지 않는다

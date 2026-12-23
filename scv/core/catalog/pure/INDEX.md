@@ -40,7 +40,7 @@
 | 판정/gear | 입력을 보고 예/아니오나 판정 이름 하나를 낸다 | 19 | [judge-gear.md](judge-gear.md) |
 | 판정/lead | 입력을 보고 예/아니오나 판정 이름 하나를 낸다 | 14 | [judge-lead.md](judge-lead.md) |
 | 판정/measure | 입력을 보고 예/아니오나 판정 이름 하나를 낸다 | 7 | [judge-measure.md](judge-measure.md) |
-| 판정/plan-record | 입력을 보고 예/아니오나 판정 이름 하나를 낸다 | 7 | [judge-plan-record.md](judge-plan-record.md) |
+| 판정/plan-record | 입력을 보고 예/아니오나 판정 이름 하나를 낸다 | 8 | [judge-plan-record.md](judge-plan-record.md) |
 | 판정/plan | 입력을 보고 예/아니오나 판정 이름 하나를 낸다 | 1 | [judge-plan.md](judge-plan.md) |
 | 판정/release | 입력을 보고 예/아니오나 판정 이름 하나를 낸다 | 3 | [judge-release.md](judge-release.md) |
 | 판정/settle | 입력을 보고 예/아니오나 판정 이름 하나를 낸다 | 1 | [judge-settle.md](judge-settle.md) |
@@ -90,9 +90,9 @@
 | 변환/flow | 한 표기를 다른 표기로 바꾼다 — 경로 · 날짜 · 단위 · 인코딩 | 2 | [convert-flow.md](convert-flow.md) |
 | 변환/gear | 한 표기를 다른 표기로 바꾼다 — 경로 · 날짜 · 단위 · 인코딩 | 3 | [convert-gear.md](convert-gear.md) |
 | 변환/lead | 한 표기를 다른 표기로 바꾼다 — 경로 · 날짜 · 단위 · 인코딩 | 7 | [convert-lead.md](convert-lead.md) |
-| 변환/plan-record | 한 표기를 다른 표기로 바꾼다 — 경로 · 날짜 · 단위 · 인코딩 | 1 | [convert-plan-record.md](convert-plan-record.md) |
+| 변환/plan-record | 한 표기를 다른 표기로 바꾼다 — 경로 · 날짜 · 단위 · 인코딩 | 2 | [convert-plan-record.md](convert-plan-record.md) |
 | 변환/release | 한 표기를 다른 표기로 바꾼다 — 경로 · 날짜 · 단위 · 인코딩 | 1 | [convert-release.md](convert-release.md) |
 | 변환 | 한 표기를 다른 표기로 바꾼다 — 경로 · 날짜 · 단위 · 인코딩 | 44 | [convert.md](convert.md) |
 | 지문 | 내용에서 짧은 식별값을 만든다 — 해시 · 키 · 이름 | 6 | [fingerprint.md](fingerprint.md) |
 
-전체 655개
+전체 657개

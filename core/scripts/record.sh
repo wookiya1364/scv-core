@@ -347,16 +347,16 @@ others_running() {
 }
 
 # @effect tool_chunks
-# 이유: 에이전트 기록 파일(JSON 줄들)에서 그 에이전트가 부른 도구의 입력만 읽는다 — 쓰기 도구의 파일 이름은 S 줄, 셸 명령은 W 줄(그 명령이 다른 폴더에서 시작했으면 앞에 cd 를 붙이고, 기록 명령 plan-link.sh · record.sh 부터 뒤는 뺀다). 둘째 값(일이 시작된 시각)을 주면 그 전에 쓴 파일은 O 줄로 내고 그 전 셸 명령은 뺀다. 커밋 명령은 K 줄(번호 · 시각), 셸 결과는 R 줄(번호 · 시각 · 글에 찍힌 커밋 번호). 읽을 수 없으면 아무것도 안 낸다
+# 이유: 에이전트 기록 파일(JSON 줄들)에서 그 에이전트가 부른 도구의 입력만 읽는다 — 쓰기 도구의 파일 이름은 S 줄, 셸 명령은 W 줄(번호 · 시작한 시각 · 뒤에서 도는지 · 명령 — 그 명령이 다른 폴더에서 시작했으면 앞에 cd 를 붙이고, 기록 명령 plan-link.sh · record.sh 부터 뒤는 뺀다). 둘째 값(일이 시작된 시각)을 주면 그 전에 쓴 파일은 O 줄로 내고 그 전 셸 명령은 뺀다. 커밋 명령은 K 줄(번호 · 시각), 셸 결과는 R 줄(번호 · 시각 · 글에 찍힌 커밋 번호). 읽을 수 없으면 아무것도 안 낸다
 tool_chunks() {
   local tp="${1:-}" since="${2:-0}"
   [[ -n "$tp" && -f "$tp" && ! -L "$tp" ]] || return 0
   command -v jq >/dev/null 2>&1 || return 0
-  # 30MB 를 넘는 기록 파일은 그림이 대부분이다 — 도구를 부른 줄과 커밋 결과가 찍힌 줄만 골라 읽는다(건너뛰면 셸로 고친 파일의 주인을 모른다)
+  # 30MB 를 넘는 기록 파일은 그림이 대부분이다 — 도구를 부른 줄과 커밋 결과가 찍힌 줄만 골라 읽고, 그 밖의 결과는 번호와 시각만 남긴다(건너뛰면 셸로 고친 파일의 주인과 때를 모른다)
   local pick=(cat "$tp")
   if [[ "$(wc -c < "$tp" 2>/dev/null | tr -d ' ')" -gt "${SCV_RECORD_BIG:-30000000}" ]]; then
     # 맥의 grep 은 300MB 에 2초가 넘고 perl 은 0.2초다 — perl 이 없을 때만 grep 으로 고른다
-    if command -v perl >/dev/null 2>&1; then pick=(perl -ne 'print if /"tool_use"| changed, /' "$tp"); else pick=(grep -aF -e '"tool_use"' -e ' changed, ' "$tp"); fi
+    if command -v perl >/dev/null 2>&1; then pick=(perl -ne 'if (/"tool_use"| changed, /) { print } elsif (/"tool_use_id":"([^"\\]+)"/) { my $i = $1; print qq({"type":"user","timestamp":"$1","message":{"content":[{"type":"tool_result","tool_use_id":"$i","content":""}]}}\n) if /.*"timestamp":"([^"\\]+)"/ }' "$tp"); else pick=(grep -aF -e '"tool_use"' -e ' changed, ' "$tp"); fi
   fi
   # 시작 시각은 5초 봐준다 — 에이전트가 뜬 뒤에 모습을 찍는 훅이 돈다
   LC_ALL=C "${pick[@]}" 2>/dev/null | jq -r --argjson since "$((since - 5))" --arg here "$PWD" --arg real "$(pwd -P)" '
@@ -371,7 +371,7 @@ tool_chunks() {
           ((.input.command // "") | tostring | gsub("[\\n\\r\\t]"; " ")) as $c
           | (if $c | test("git( +-[cC] +[^ ]+| +-[^ ]+)* +commit( |$)") then "K\t\(.id // "")\t\($t // 0 | floor)" else empty end),
             (if $t != null and $t < $since then empty
-             else "W\t" + (if $d == "" or $d == $here or $d == $real then "" else "cd \($d) ; " end)
+             else "W\t\(.id // "")\t\($t // 0 | floor)\t\(if .input.run_in_background == true then 1 else 0 end)\t" + (if $d == "" or $d == $here or $d == $real then "" else "cd \($d) ; " end)
                + ($c | sub("(plan-link|record)\\.sh[\"\u0027]? +(progress|append|receipt|snap|edit-first|stop-check|reattach|notice)( .*)?$"; "")) end)
         else empty end
       elif $k == "user" and .type == "tool_result" then
@@ -396,25 +396,38 @@ written_names() {
 }
 
 # @effect agent_claims
-# 이유: 한 에이전트의 도구 입력(tool_chunks 의 줄)에서 바뀐 파일을 고친 근거를 "에이전트 탭 파일 탭 세기" 줄로 낸다 — 경로를 풀려고 파일 시스템을 본다. 받는 값은 에이전트 · 도구 입력 · 바뀐 파일 모두 · 프로젝트에서 커밋 안 한 것 · 그 밖의 것
+# 이유: 한 에이전트의 도구 입력(tool_chunks 의 줄)에서 바뀐 파일을 고친 근거를 "에이전트 탭 파일 탭 세기" 줄로 낸다 — 경로를 풀려고 파일 시스템을 본다. 받는 값은 에이전트 · 도구 입력 · 바뀐 파일 모두 · 프로젝트에서 커밋 안 한 것 · 그 밖의 것 · 파일이 바뀐 시각들(셸 명령은 파일이 바뀐 때와 맞는 것만 센다)
 agent_claims() {
-  local x="$1" chunk="$2" files="$3" near="$4" far="$5" wrote
+  local x="$1" chunk="$2" files="$3" near="$4" far="$5" times="${6:-}" wrote
   [[ -n "$chunk" ]] || return 0
   wrote="$(written_names "$(LC_ALL=C awk -F'\t' '$1 == "S" { print $2 }' <<<"$chunk")" "$files")"
   [[ -z "$wrote" ]] || LC_ALL=C awk -v x="$x" '{ print x "\t" $0 "\tS" }' <<<"$wrote"
-  wrote="$(LC_ALL=C awk -F'\t' '$1 == "W" { print substr($0, 3) }' <<<"$chunk")"
+  wrote="$(LC_ALL=C awk -F'\t' '$1 == "W" { print $5 }' <<<"$chunk")"
   # 두 묶음은 함께 센다
-  cat <(scv_pr_claims "$x" W "$wrote" "$near" "$ROOTS"; echo) <(scv_pr_claims "$x" W "$wrote" "$far" "$ROOTS" 1; echo)
+  wrote="$(cat <(scv_pr_claims "$x" W "$wrote" "$near" "$ROOTS"; echo) <(scv_pr_claims "$x" W "$wrote" "$far" "$ROOTS" 1; echo))"
+  scv_pr_timed "$wrote" "$chunk" "$times"
+}
+
+# @effect file_times
+# 이유: 바뀐 파일(gather_changes 의 표)이 언제 바뀌었는지 파일 시스템에서 읽어 "파일 탭 내용이 바뀐 시각 탭 상태가 바뀐 시각" 줄로 낸다 — 옮겨 온 파일은 상태가 바뀐 시각이 옮긴 때다. 지워졌으면 "파일 탭 gone". 커밋으로만 보이는 것은 자리를 모르므로 줄이 없다
+file_times() {
+  local rows fmt
+  if stat -c '%i' / >/dev/null 2>&1; then fmt=(-c "%Y$T%Z$T%n"); else fmt=(-f "%m$T%c$T%N"); fi
+  rows="$(LC_ALL=C awk -F'\t' -v here="$PWD" '$2 == "U" || $2 == "X" { print $1 "\t" ($2 == "U" ? here : $4) "/" $1 "\t" ($3 == "gone") }' <<<"$1")"
+  LC_ALL=C awk -F'\t' '$0 == "\036" { part = 1; next } part == 0 { p = $0; sub(/^[^\t]*\t[^\t]*\t/, "", p); t[p] = $1 "\t" $2; next }
+    ($2 in t) { print $1 "\t" t[$2]; next } $3 == 1 { print $1 "\tgone" }' \
+    <(LC_ALL=C awk -F'\t' '$3 != 1 && $2 != "" { print $2 }' <<<"$rows" | tr '\n' '\0' | xargs -0 stat "${fmt[@]}" -- 2>/dev/null; printf '\036\n%s\n' "$rows")
 }
 
 # @effect classify_files
 # 이유: 바뀐 파일마다 이 에이전트의 것인지(mine) · 다른 에이전트의 것인지(other) · 모르는지(none) 가른다 — 쓰기 기록(.lead-files)과, 이 에이전트와 장부의 다른 에이전트들의 기록 파일(같은 폴더의 agent-<번호>.jsonl)에서 도구 입력으로 읽고, 이 에이전트가 스스로 한 커밋도 본다. 받는 값은 gather_changes 의 표와 일이 시작된 시각
 classify_files() {
-  local tbl="$1" since="${2:-0}" files near far claims="" other chunk x tdir rows old own t base="$SNAPDIR/$AGENT" reads n=0
+  local tbl="$1" since="${2:-0}" files near far claims="" other chunk x tdir rows old own t base="$SNAPDIR/$AGENT" reads times n=0
   files="$(LC_ALL=C awk -F'\t' '!s[$1]++ { print $1 }' <<<"$tbl")"
   # 바뀐 자리(폴더)를 함께 넘긴다 — 다른 자리의 같은 이름 파일을 읽은 것을 고친 것으로 세지 않게. 커밋은 자리를 모른다
   near="$(LC_ALL=C awk -F'\t' -v here="${ROOTS%%$'\n'*}" '$2 == "U" && !s[$1]++ { print $1 "\t" here }' <<<"$tbl")"
   far="$(LC_ALL=C awk -F'\t' '$2 != "U" && NF { row = $1 (($2 == "X") ? "\t" $4 : ""); if (!s[row]++) print row }' <<<"$tbl")"
+  times="$(file_times "$tbl")"
   chunk="$(tool_chunks "$TRANSCRIPT" "$since")"
   if [[ -f "$JOURNAL/.lead-files" && ! -L "$JOURNAL/.lead-files" ]]; then
     # 쓰기 기록에는 시각이 없다 — 에이전트 기록 파일이 "앞 일에서만 썼다"고 말하는 파일은 이번 일의 것으로 세지 않는다
@@ -430,11 +443,11 @@ classify_files() {
   for x in $other; do
     t="$tdir/agent-$x.jsonl"
     [[ -n "$reads" && -n "$tdir" && "$x" != */* && -f "$t" && ! "$base" -nt "$t" ]] || continue
-    agent_claims "$x" "$(tool_chunks "$t" "$since")" "$files" "$near" "$far" > "$reads/$x" &
+    agent_claims "$x" "$(tool_chunks "$t" "$since")" "$files" "$near" "$far" "$times" > "$reads/$x" &
     n=$((n + 1)); [[ $((n % 6)) -ne 0 ]] || wait
   done
   if [[ -n "$chunk" ]]; then
-    claims="$claims"$'\n'"$(agent_claims "$AGENT" "$chunk" "$files" "$near" "$far")"
+    claims="$claims"$'\n'"$(agent_claims "$AGENT" "$chunk" "$files" "$near" "$far" "$times")"
     own="$(scv_pr_own_commits "$(LC_ALL=C awk -F'\t' '$1 == "K" || $1 == "R"' <<<"$chunk")" "$(LC_ALL=C awk -F'\t' '$2 == "K" { split($4, p, " "); if (!s[p[1]]++) print p[1] "\t" p[2] }' <<<"$tbl")")"
     # 일을 시작할 때(또는 말을 받은 때) 이미 바뀌어 있던 파일은 커밋에 함께 실렸어도 이 에이전트의 것으로 보지 않는다
     [[ -z "$own" ]] || claims="$claims"$'\n'"$(LC_ALL=C awk -F'\t' -v a="$AGENT" '$0 == "\036" { part++; next } part == 0 { c[$0] = 1; next } part == 1 { d[$1] = 1; next } part == 2 { if ($1 == "file") d[$3] = 1; if ($1 == "seen") d[$2] = 1; next } $2 == "K" { split($4, p, " "); if ((p[1] in c) && !($1 in d)) print a "\t" $1 "\tC" }' <<<"$own"$'\n\036\n'"$(<"$base")"$'\n\036\n'"$(cat "$base.more" 2>/dev/null)"$'\n\036\n'"$tbl")"
@@ -445,6 +458,30 @@ classify_files() {
     rm -rf "$reads" 2>/dev/null
   fi
   scv_pr_owned "$files" "$claims" "$AGENT"
+}
+
+# @effect judged_names
+# 이유: 기록에 적힌 이름 가운데 "안 바뀌었다"고 말할 수 있는 것과 바뀐 것만 남긴다 — 이 저장소에 없는 이름(다른 저장소의 파일), 저장소가 안 보는 파일(.gitignore), 이 에이전트가 이 저장소 밖에서 고친 같은 이름의 파일은 바뀌었는지 알 수 없으므로 뺀다. 파일 시스템과 git, 에이전트 기록 파일을 읽는다. 받는 값은 적힌 이름들 · 바뀐 파일들 · 일이 시작된 시각
+judged_names() {
+  local names="$1" files="$2" since="${3:-0}" left f here="" hidden="" away=""
+  left="$(LC_ALL=C awk 'NR == FNR { c[$0] = 1; next } $0 != "" && !($0 in c)' <(printf '%s\n' "$files") <(printf '%s\n' "$names"))"
+  while IFS= read -r f; do
+    [[ -n "$f" ]] || continue
+    if [[ -e "$f" || -L "$f" ]] || { [[ "$CHANGED_MODE" == git ]] && git ls-files --error-unmatch -- "$f" >/dev/null 2>&1; }; then here="$here$f"$'\n'; fi
+  done <<< "$left"
+  if [[ -n "$here" && "$CHANGED_MODE" == git ]]; then
+    hidden="$(printf '%s' "$here" | git -c core.quotepath=off check-ignore --stdin 2>/dev/null)"
+    away="$(tool_chunks "$TRANSCRIPT" "$since" | LC_ALL=C awk -F'\t' '$1 == "S" && substr($2, 1, 1) == "/" { print $2 }')"
+    [[ -z "$away" ]] || away="$(scv_pr_canon "$away" "$ROOTS" | LC_ALL=C awk 'substr($0, 1, 1) == "/"')"
+  fi
+  { LC_ALL=C awk 'NR == FNR { c[$0] = 1; next } $0 in c' <(printf '%s\n' "$files") <(printf '%s\n' "$names")
+    printf '%s\n\036\n%s\n\036\n%s\n' "$hidden" "$away" "$here" | LC_ALL=C awk '
+      $0 == "\036" { part++; next }
+      $0 == "" { next }
+      part == 0 { h[$0] = 1; next }
+      part == 1 { a[++n] = $0; next }
+      $0 in h { next }
+      { for (i = 1; i != n + 1; i++) if (length(a[i]) > length($0) && substr(a[i], length(a[i]) - length($0)) == "/" $0) next; print }'; }
 }
 
 # @effect content_digest
@@ -476,6 +513,7 @@ orphan_sweep() {
   REC_AT="$(now)"
   named="$(cat "$PROMOTE"/*/PLAN.md 2>/dev/null | LC_ALL=C awk '/^  - 파일: / { s = $0; sub(/^  - 파일: /, "", s); n = split(s, p, ","); for (i = 1; i != n + 1; i++) { gsub(/^[ \t]+|[ \t]+$/, "", p[i]); if (p[i] != "") print p[i] } }')"
   list="$(LC_ALL=C awk -F'\t' '$1 == "orphan" { s[$4] = $5; w[$4] = ($6 == "") ? "-" : $6 } $1 == "orphan-told" { t[$4 SUBSEP $5] = 1 } END { for (f in s) if (!((f SUBSEP s[f]) in t)) print f "\t" s[f] "\t" w[f] }' "$RL" | LC_ALL=C sort)"
+  named="$(scv_pr_unglob "$named" "$(cut -f1 <<<"$list")")"
   # 계획에 적힌 이름을 빼고, 읽을 경로를 붙인다 — 다른 작업 폴더의 파일은 그 폴더에서 본다
   list="$(LC_ALL=C awk -F'\t' 'NR == FNR { n[$0] = 1; next } $1 != "" && !($1 in n) { print $1 "\t" $2 "\t" ($3 == "-" ? "" : $3 "/") $1 }' <(printf '%s\n' "$named") <(printf '%s\n' "$list"))"
   [[ -n "$list" ]] || return 0
@@ -749,6 +787,7 @@ case "$CMD" in
     named=""; [[ "$rf" == *$'\n'* ]] && named="${rf#*$'\n'}"
     # 전체 경로로 적었거나 다른 작업 폴더의 경로로 적었어도 같은 파일이면 맞는 것으로 본다
     [[ "$CHANGED_MODE" != git ]] || named="$(scv_pr_canon "$named" "$ROOTS")"
+    named="$(scv_pr_unglob "$named" "$allfiles")"
     # 지금 계획에도 기록이 있으면 그대로 두고, 스스로 만든 계획에서 자동 계획으로는 되돌아가지 않는다
     land=""
     for f in $LANDED; do case "$f" in *-auto-"${AGENT:0:6}") ;; *) [[ -n "$land" && "$f" != "$PLAN" ]] || land="$f" ;; esac; done
@@ -759,7 +798,7 @@ case "$CMD" in
     fi
     # 빠짐은 이 에이전트의 파일만으로, 남음은 바뀐 파일 전체로 본다 — 남의 파일을 적었다고 막지 않는다
     miss="$(scv_pr_diff "$files" "$named" | grep '^빠짐' || true)"
-    extra="$(scv_pr_diff "$allfiles" "$named" | grep '^남음' || true)"
+    extra="$(scv_pr_diff "$allfiles" "$(judged_names "$named" "$allfiles" "$since")" | grep '^남음' || true)"
     [[ "$adig" == "$digest" ]] || verdict_in=""
     nfiles="$(printf '%s\n' "$files" | grep -c .)"
     v="$(scv_pr_verdict "$nfiles" "$([[ -n "$miss" ]] && echo 1 || echo 0)" "$([[ -n "$extra" ]] && echo 1 || echo 0)" "$verdict_in" "${backs:-0}" "$CAP" "${asks:-0}" "$ASKCAP")"

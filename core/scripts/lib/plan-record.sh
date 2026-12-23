@@ -403,6 +403,95 @@ scv_pr_claims() {
 }
 
 # @pure
+# 역할: 셸 명령에 이름이 나온 것(W)을 고친 근거로 볼 수 있는지 때를 맞대어 거른다 — 파일이 바뀐 때(시각 줄 "파일 탭 시각 탭 시각")가 그 에이전트의 명령이 돌던 사이에 들고, 그 명령이 파일의 이름(끝 글자 .js 등은 없어도 됨)을 대거나 파일의 이름을 댄 앞 명령과 같은 스크립트를 돌릴 때만 남긴다. 읽어서 다른 곳에 저장한 명령, 남이 뒤에 고친 파일을 여기서 뺀다. 지워진 파일("파일 탭 gone")은 이름을 댄 명령에 지우거나 옮기는 말이 있을 때만 남긴다. 뒤에서 도는 명령과 결과가 안 보이는 명령은 끝난 때를 모르므로 그 뒤를 모두 본다. 명령이나 파일의 시각을 모르면 그대로 남긴다. 명령 줄은 "W 탭 번호 탭 시작 탭 뒤에서(1|0) 탭 명령", 끝난 때는 "R 탭 번호 탭 시각"
+# 종류: 판정/plan-record
+# 예: $'A\tsrc/a.js\tW' $'W\tb1\t100\t0\tsed -i s/x/y/ src/a.js\nR\tb1\t105\t' $'src/a.js\t103\t103' → $'A\tsrc/a.js\tW'
+# 예: $'A\tsrc/a.js\tW' $'W\tb1\t100\t0\tcmp src/a.js b > o\nR\tb1\t105\t' $'src/a.js\t500\t500' → ""
+# 예: $'A\tsrc/a.js\tW' $'W\tb1\t100\t0\tcat src/a.js > f.py\nR\tb1\t101\t\nW\tb2\t200\t0\tpython3 f.py\nR\tb2\t205\t' $'src/a.js\t203\t203' → $'A\tsrc/a.js\tW'
+# 예: $'A\tsrc/a.js\tW' $'W\tb1\t100\t1\tsleep 9; touch src/a.js\nR\tb1\t100\t' $'src/a.js\t500\t500' → $'A\tsrc/a.js\tW'
+# 예: $'A\tsrc/a.js\tW' $'W\tb1\t100\t0\tcat src/a.js > o\nR\tb1\t105\t' $'src/a.js\tgone' → ""
+# 예: $'A\tsrc/a.js\tW' $'W\tb1\t0\t0\tcat src/a.js > o' $'src/a.js\t500\t500' → $'A\tsrc/a.js\tW'
+# 예: $'A\tsrc/a.js\tW' $'W\tb1\t100\t0\tcat src/a.js > o' "" → $'A\tsrc/a.js\tW'
+# 예: "" "" "" → ""
+scv_pr_timed() {
+  local claims="${1:-}" chunk="${2:-}" times="${3:-}"
+  [[ -n "$claims" ]] || return 0
+  printf '%s\n\036\n%s\n\036\n%s\n' "$times" "$chunk" "$claims" | LC_ALL=C awk -F'\t' '
+    # is a at or after b? (written without the comparison signs the purity check reads as a redirect)
+    function since(a, b) { return (a - b) !~ /^-/ }
+    function inside(i, f,   k) {
+      for (k = 1; k != nt[f] + 1; k++) if (since(at[f, k] + 1, from[i]) && (to[i] == "" || since(to[i] + 2, at[f, k]))) return 1
+      return 0
+    }
+    # does this command run a script file that an earlier command naming b also names?
+    function runs(i, b,   n, w, j, k, s, on, m, q) {
+      n = split(cmd[i], w, /[ \t;|&()"\047`]+/); on = 0
+      for (j = 1; j != n + 1; j++) {
+        if (w[j] == "") continue
+        if (w[j] ~ /(^|\/)(python[0-9.]*|node|bun|deno|tsx|bash|sh|zsh|perl|ruby|php|source)$/) { on = 1; continue }
+        if (on && (substr(w[j], 1, 1) == "-" || w[j] == "run")) continue
+        s = w[j]
+        if ((on || s ~ /^\.\.?\//) && s ~ /\.(py|sh|mjs|cjs|js|ts|pl|rb|php)$/) {
+          m = split(s, q, "/"); s = q[m]
+          if (s != b) for (k = 1; k != i; k++) if (index(cmd[k], b) != 0 && index(cmd[k], s) != 0) return 1
+        }
+        on = 0
+      }
+      return 0
+    }
+    function wrote(f,   n, p, b, stem, i) {
+      if (!(f in nt) && !(f in gone)) return 1
+      n = split(f, p, "/"); b = p[n]; stem = b
+      if (match(stem, /\.[^.]*$/) && RSTART != 1) stem = substr(stem, 1, RSTART - 1)
+      for (i = 1; i != nc + 1; i++) {
+        if (from[i] + 0 == 0 && index(cmd[i], b) != 0) return 1
+        if (f in gone) {
+          if (index(cmd[i], b) != 0 && cmd[i] ~ /(^|[^A-Za-z0-9_])(rm|mv|git|unlink|unlinkSync|rmSync|rename|renameSync|remove|rmtree|move|clean|delete|rsync)([^A-Za-z0-9_]|$)/) return 1
+          continue
+        }
+        if (from[i] + 0 != 0 && inside(i, f) && (index(cmd[i], stem) != 0 || runs(i, b))) return 1
+      }
+      return 0
+    }
+    $0 == "\036" { part++; if (part == 2) for (i = 1; i != nc + 1; i++) to[i] = (bg[i] == 1 || !(id[i] in ended)) ? "" : ended[id[i]]; next }
+    part == 0 { if ($1 == "") next; if ($2 == "gone") { gone[$1] = 1; next } for (i = 2; i != NF + 1; i++) if ($i != "") at[$1, ++nt[$1]] = $i + 0; next }
+    part == 1 && $1 == "W" { nc++; id[nc] = $2; from[nc] = $3 + 0; bg[nc] = $4 + 0; cmd[nc] = $5; next }
+    part == 1 && $1 == "R" { if ($3 + 0 != 0) ended[$2] = $3 + 0; next }
+    part == 1 { next }
+    $0 == "" { next }
+    { if (!($2 in kept)) kept[$2] = wrote($2); if (kept[$2]) print }'
+}
+
+# @pure
+# 역할: 기록에 묶어 적은 이름(별표가 든 part-* , 끝이 / 인 폴더)을 바뀐 파일 이름들로 푼다 — 별표는 폴더를 넘지 않고, 폴더는 그 아래 모두다. 맞는 파일이 없는 묶음은 뺀다(저장소가 안 보는 파일이거나 다른 저장소의 것이라 바뀌었는지 모른다). 그 밖의 이름은 그대로 두고, 같은 이름은 한 번만 낸다
+# 종류: 변환/plan-record
+# 예: $'src/part-*\nb.js' $'src/part-1.js\nsrc/part-2.js\nsrc/x.js' → $'src/part-1.js\nsrc/part-2.js\nb.js'
+# 예: "src/*" "src/d/a.js" → ""
+# 예: "src/" $'src/d/a.js\nsrcs/b.js' → "src/d/a.js"
+# 예: "a.js" "b.js" → "a.js"
+# 예: "" "a.js" → ""
+scv_pr_unglob() {
+  local names="${1:-}" files="${2:-}"
+  [[ -n "$names" ]] || return 0
+  printf '%s\n\036\n%s\n' "$files" "$names" | LC_ALL=C awk '
+    function put(p) { if (!(p in seen)) { seen[p] = 1; print p } }
+    function covers(g, p,   n, a, i, rest, at) {
+      n = split(g, a, "*")
+      if (substr(p, 1, length(a[1])) != a[1]) return 0
+      rest = substr(p, length(a[1]) + 1)
+      for (i = 2; i != n; i++) { at = index(rest, a[i]); if (a[i] == "") continue; if (at == 0 || index(substr(rest, 1, at - 1), "/") != 0) return 0; rest = substr(rest, at + length(a[i])) }
+      if ((length(rest) - length(a[n])) ~ /^-/ || substr(rest, length(rest) - length(a[n]) + 1) != a[n]) return 0
+      return index(substr(rest, 1, length(rest) - length(a[n])), "/") == 0
+    }
+    $0 == "\036" { part = 1; next }
+    $0 == "" { next }
+    part == 0 { f[++nf] = $0; next }
+    $0 ~ /[^\/]\/$/ && index($0, "*") == 0 { for (i = 1; i != nf + 1; i++) if (index(f[i], $0) == 1) put(f[i]); next }
+    index($0, "*") == 0 { put($0); next }
+    { for (i = 1; i != nf + 1; i++) if (covers($0, f[i])) put(f[i]) }'
+}
+
+# @pure
 # 역할: 바뀐 파일마다 이 에이전트의 것인지 가린다 — 쓰기 도구로 고친 것(S)이 있으면 그 에이전트들의 것, 없으면 셸 명령에 이름이 나온 것(W)이 이 에이전트 하나뿐일 때만 이 에이전트의 것. 다른 에이전트만 고쳤거나 이름을 댔으면 other, 누구의 것인지 모르거나 둘 이상이 W 로 다투면 none. 남이 고친 흔적이 없고 이 에이전트가 스스로 커밋한 파일(C)이면 이 에이전트의 것 — 스크립트로 고친 뒤 커밋한 것이 여기 잡힌다. "파일 탭 mine|other|none" 줄을 낸다
 # 종류: 판정/plan-record
 # 예: $'a\nb\nc' $'A1\ta\tS\nB1\tb\tS' A1 → $'a\tmine\nb\tother\nc\tnone'
