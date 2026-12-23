@@ -370,6 +370,86 @@ scv_lead_left_end() {
 }
 
 # @deterministic
+# 역할: 지휘 장부의 줄들에서 아직 닫히지 않은 채 끝난 에이전트(단계를 맡고, 마지막 줄이 끝남인 것)를 "left<탭>에이전트<탭>계획<탭>단계<탭>마지막으로 일을 받은 시각<탭>끝난 시각<탭>끝 글"로, 그 끝 뒤에 같은 계획에 새로 띄워져 이미 끝난 에이전트를 "next<탭>앞 에이전트<탭>에이전트<탭>끝난 시각<탭>끝 글"로 바로 밑에 낸다. 임시 계획은 내지 않는다
+# 종류: 꺼내기/lead
+# 예: $'launch\t1\ts1\tA\tP\t4\t일\t-\tauto\nend\t2\ts1\tA\tP\t4\tauto\t-\t다 함\nlaunch\t3\ts1\tB\tP\t-\t일\t-\tauto\nend\t5\ts1\tB\tP\t-\tauto\t-\t이어서 함' → $'left\tA\tP\t4\t1\t2\t다 함\nnext\tA\tB\t5\t이어서 함'
+# 예: $'launch\t1\ts1\tA\tP\t4\t일\t-\tauto\nend\t2\ts1\tA\tP\t4\tauto\t-\t다 함\nresume\t3\ts1\tA\tP\t4\tresumed\t-\t더' → ""
+# 예: $'launch\t1\ts1\tA\tP\t4\t일\t-\tauto\nend\t2\ts1\tA\tP\t4\tauto\t-\t다 함\nclose\t3\ts1\tA\tP\t4\t-\t-\t-' → ""
+# 예: $'launch\t1\ts1\tA\tP\t-\t일\t-\tauto\nend\t2\ts1\tA\tP\t-\tauto\t-\t다 함' → ""
+# 예: "" → ""
+scv_lead_left_scopes() {
+  [[ "${1:-}" == *$'end\t'* ]] || return 0
+  printf '%s\n' "$1" | LC_ALL=C awk -F'\t' '
+    $4 == "" || $4 == "-" { next }
+    $1 == "launch" { if (!($4 in plan)) order[++n] = $4; plan[$4] = $5; steps[$4] = $6; from[$4] = $2 }
+    $1 == "launch" || $1 == "resume" || $1 == "forward" { given[$4] = $2 }
+    $1 ~ /^(launch|resume|forward|report|stop|block|end|close)$/ { last[$4] = $1 }
+    $1 == "end" || $1 == "close" { at[$4] = $2 }
+    $1 == "end" { note[$4] = $9 }
+    END {
+      for (i = 1; i <= n; i++) {
+        a = order[i]
+        if (last[a] != "end" || steps[a] !~ /[0-9]/ || plan[a] == "" || plan[a] == "-" || plan[a] ~ /^temp-/) continue
+        print "left\t" a "\t" plan[a] "\t" steps[a] "\t" given[a] "\t" at[a] "\t" note[a]
+        for (j = 1; j <= n; j++) {
+          b = order[j]
+          if (b == a || plan[b] != plan[a] || (from[b] + 0 < at[a] + 0) || (last[b] != "end" && last[b] != "close")) continue
+          print "next\t" a "\t" b "\t" at[b] "\t" note[b]
+        }
+      }
+    }'
+}
+
+# @deterministic
+# 역할: 에이전트 기록 파일의 줄들(JSON)에서 그 계획의 단계 기록이 정말 적힌 것(기록 명령이 낸 PROGRESS 줄)을 "시각(초)<탭>단계<탭>상태" 줄로 낸다 — 상태는 doing · done · review · blocked. 명령만 부르고 적히지 않은 것과 다른 계획의 기록은 세지 않는다
+# 종류: 꺼내기/lead
+# 예: '{"type":"user","timestamp":"1970-01-01T00:00:20.5Z","message":{"content":[{"type":"tool_result","content":"PROGRESS: P (4단계 review: 다 함)"}]}}' P → $'20\t4\treview'
+# 예: '{"type":"user","timestamp":"1970-01-01T00:00:20.5Z","message":{"content":[{"type":"tool_result","content":"PROGRESS: Q (4단계 review: 다 함)"}]}}' P → ""
+# 예: "" P → ""
+scv_lead_step_records() {
+  [[ "${1:-}" == *"PROGRESS: "* && -n "${2:-}" ]] || return 0
+  printf '%s\n' "$1" | jq -Rr --arg plan "$2" '
+    fromjson? | objects | select(.type == "user")
+    | (.timestamp | strings | sub("\\.[0-9]+"; "") | fromdateiso8601) as $at
+    | .message.content[]? | objects | select(.type == "tool_result") | .content
+    | if type == "string" then . else ([.[]? | objects | .text // empty | strings] | join("\n")) end
+    | split("\n")[] | select(startswith("PROGRESS: "))
+    | capture("^PROGRESS: (?<name>[^ ]+) \\((?<step>[0-9]+)[a-z]?단계 (?<state>doing|done|review|blocked):")
+    | select((.name | sub("/PLAN\\.md$"; "") | sub("/$"; "") | split("/") | last) == $plan)
+    | "\($at)\t\(.step)\t\(.state)"' 2>/dev/null || true
+}
+
+# @pure
+# 역할: 끝난 에이전트의 맡은 단계가 계획에는 "시작"이나 없음으로 남아 있을 때, 남은 일이 없는지 증거로 정한다 — 단계마다 계획에서 끝이나 확인 기다림이거나, 그 에이전트가 마지막에 스스로 끝이나 확인 기다림으로 적었거나(그 뒤에 다른 이가 다시 연 것), 그 끝 뒤에 다른 에이전트가 그 단계를 이어받아 적고 끝났어야 한다. 모두 그러면 까닭 한 줄, 하나라도 막힘이거나 증거가 없으면 아무것도 내지 않는다. 계획이 이미 다 끝이어도 내지 않는다(닫을 것이 없다). 받는 값은 맡은 단계 번호들(빈칸으로 이음) · 계획의 단계 상태 줄 · 그 에이전트의 기록 줄 · 이어받은 에이전트들의 기록 줄("에이전트<탭>시각<탭>단계<탭>상태")
+# 종류: 판정/lead
+# 예: "4" $'4\t시작' $'20\t4\tdoing' $'B\t30\t4\tdoing' → "4단계는 B 가 이어받아 끝남"
+# 예: "4" $'4\t시작' $'20\t4\treview' "" → "4단계는 스스로 끝을 적음"
+# 예: "4" $'4\t시작' $'20\t4\tdoing' "" → ""
+# 예: "4 5" $'4\t시작\n5\t없음' $'20\t4\tdone' "" → ""
+# 예: "4" $'4\t막힘' $'20\t4\tdone' $'B\t30\t4\tdone' → ""
+# 예: "4" $'4\t시작' "" $'B\t30\t4\tdone\nC\t40\t4\tblocked' → ""
+# 예: "4" $'4\t끝' "" "" → ""
+scv_lead_scope_over() {
+  local steps="${1:-}" states="${2:-}" own="${3:-}" next="${4:-}" T=$'\t' n row state mine who a b c d out=""
+  for n in $steps; do
+    state=""; mine=""; who=""
+    while IFS="$T" read -r a b; do [[ "$a" != "$n" ]] || state="$b"; done <<< "$states"
+    case "$state" in 끝|"확인 기다림") continue ;; 시작|없음) ;; *) return 0 ;; esac
+    while IFS="$T" read -r a b c; do [[ "$b" != "$n" ]] || mine="$c"; done <<< "$own"
+    while IFS="$T" read -r a b c d; do
+      [[ "$c" == "$n" ]] || continue
+      [[ "$d" != "blocked" ]] || return 0
+      who="$a"
+    done <<< "$next"
+    if [[ "$mine" == "done" || "$mine" == "review" ]]; then row="${n}단계는 스스로 끝을 적음"
+    elif [[ -n "$who" ]]; then row="${n}단계는 $who 가 이어받아 끝남"
+    else return 0; fi
+    out="$out${out:+ · }$row"
+  done
+  printf '%s' "$out"
+}
+
+# @deterministic
 # 역할: 계획 이름 없이 띄운 에이전트를 넣을 임시 계획의 이름(temp-<날짜>-<번호>)을 정한다 — 장부에서 그날의 가장 큰 번호를 보고, 그 번호에 든 에이전트가 한도보다 적으면 그 번호, 한도에 닿았으면 다음 번호, 그날의 것이 없으면 1번. 날짜(2026-12-16 모양)가 그 모양이 아니면 아무것도 내지 않는다
 # 종류: 판정/lead
 # 예: "" 2026-12-16 10 → "temp-20261216-1"

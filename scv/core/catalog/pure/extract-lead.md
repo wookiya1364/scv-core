@@ -1,6 +1,6 @@
 # 꺼내기/lead — 글 · JSON · 표에서 값이나 필드를 뽑는다
 
-> 생성물 — 원본은 각 함수 위 주석(역할 · 종류 · 예). 14개.
+> 생성물 — 원본은 각 함수 위 주석(역할 · 종류 · 예). 16개.
 
 ### scv_lead_agent_field
 - 역할: 장부 상태에서 한 에이전트의 것 하나를 꺼낸다 — 무엇(scope · start · plan · steps)을 주면 도는 그 에이전트의 범위 · 띄운 시각 · 계획 · 단계 묶음. 도는 에이전트가 아니면 빈 글
@@ -71,6 +71,15 @@
 - 예: `$'launch\t1\ts1\tA\tP\t4-6\t범위\t-\t-\nstop\t2\ts1\tA\tP\t4-6\tpr\t-\t-\npermit\t3\ts1\tA\tP\t4-6\tpr\t-\t됨' → $'worker\tA\tP\t4-6\t범위\t1\trunning\npermit\tA\tpr'`
 - 예: `"" → ""`
 
+### scv_lead_left_scopes
+- 역할: 지휘 장부의 줄들에서 아직 닫히지 않은 채 끝난 에이전트(단계를 맡고, 마지막 줄이 끝남인 것)를 "left<탭>에이전트<탭>계획<탭>단계<탭>마지막으로 일을 받은 시각<탭>끝난 시각<탭>끝 글"로, 그 끝 뒤에 같은 계획에 새로 띄워져 이미 끝난 에이전트를 "next<탭>앞 에이전트<탭>에이전트<탭>끝난 시각<탭>끝 글"로 바로 밑에 낸다. 임시 계획은 내지 않는다
+- 위치: scripts/lib/lead.sh · @deterministic · sh
+- 예: `$'launch\t1\ts1\tA\tP\t4\t일\t-\tauto\nend\t2\ts1\tA\tP\t4\tauto\t-\t다 함\nlaunch\t3\ts1\tB\tP\t-\t일\t-\tauto\nend\t5\ts1\tB\tP\t-\tauto\t-\t이어서 함' → $'left\tA\tP\t4\t1\t2\t다 함\nnext\tA\tB\t5\t이어서 함'`
+- 예: `$'launch\t1\ts1\tA\tP\t4\t일\t-\tauto\nend\t2\ts1\tA\tP\t4\tauto\t-\t다 함\nresume\t3\ts1\tA\tP\t4\tresumed\t-\t더' → ""`
+- 예: `$'launch\t1\ts1\tA\tP\t4\t일\t-\tauto\nend\t2\ts1\tA\tP\t4\tauto\t-\t다 함\nclose\t3\ts1\tA\tP\t4\t-\t-\t-' → ""`
+- 예: `$'launch\t1\ts1\tA\tP\t-\t일\t-\tauto\nend\t2\ts1\tA\tP\t-\tauto\t-\t다 함' → ""`
+- 예: `"" → ""`
+
 ### scv_lead_message_fact
 - 역할: 본 세션이 에이전트에게 보낸 말에서 장부에 적을 것을 꺼낸다 — "에이전트<탭>갈래<탭>제목". 갈래는 넘기는 명령 · 허가를 전하는 글이면 routed(이미 적힌 말이다), 끝난 에이전트를 깨웠으면 resumed, 도는 에이전트에게 갔으면 queued. 제목이 없으면 글의 첫 줄. 보내지 못했거나 받은 에이전트를 모르면 아무것도 내지 않는다
 - 위치: scripts/lib/lead.sh · @pure · sh
@@ -110,6 +119,13 @@
 - 예: `"20261215-a-b --state doing --step 3 · 20261215-c-d --step=1 · 20261215-a-b --step 4" $'20261215-a-b\n20261215-c-d' → $'20261215-a-b\t3,4\n20261215-c-d\t1'`
 - 예: `"progress 20261215-a-b --step <번호>" "20261215-a-b" → ""`
 - 예: `"계획 20261215-a-b 의 4단계" "20261215-a-b" → ""`
+
+### scv_lead_step_records
+- 역할: 에이전트 기록 파일의 줄들(JSON)에서 그 계획의 단계 기록이 정말 적힌 것(기록 명령이 낸 PROGRESS 줄)을 "시각(초)<탭>단계<탭>상태" 줄로 낸다 — 상태는 doing · done · review · blocked. 명령만 부르고 적히지 않은 것과 다른 계획의 기록은 세지 않는다
+- 위치: scripts/lib/lead.sh · @deterministic · sh
+- 예: `'{"type":"user","timestamp":"1970-01-01T00:00:20.5Z","message":{"content":[{"type":"tool_result","content":"PROGRESS: P (4단계 review: 다 함)"}]}}' P → $'20\t4\treview'`
+- 예: `'{"type":"user","timestamp":"1970-01-01T00:00:20.5Z","message":{"content":[{"type":"tool_result","content":"PROGRESS: Q (4단계 review: 다 함)"}]}}' P → ""`
+- 예: `"" P → ""`
 
 ### scv_lead_stop_time
 - 역할: 지휘 장부의 줄들에서 한 에이전트가 한 일로 마지막에 멈춘 시각(초)을 꺼낸다 — 그런 멈춤 보고가 없으면 빈 글(사람의 답이 멈춘 뒤에 왔는지 볼 때 쓴다)

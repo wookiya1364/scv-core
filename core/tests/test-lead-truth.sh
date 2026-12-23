@@ -391,6 +391,38 @@ hook_fills t16p on-user-prompt.sh '{"prompt":"어디까지 됐어?"}'
 hook_fills t16s on-session-start.sh '{"source":"resume"}'
 hook_fills t16e on-stop.sh '{"last_assistant_message":"끝"}'
 
+# ---------- T17. 일을 마쳤는데 계획의 단계만 "시작"으로 남은 에이전트는 증거가 있을 때만 닫힌다 ----------
+# 에이전트마다 단계 하나씩: A 이어받아 끝냄 · B 스스로 끝을 적은 뒤 남이 다시 엶 · C 증거 없음 · D 못 끝냈다고 말함 · E 막힘 · F 이미 끝 · G 이어받은 이가 못 끝냄
+R="$(new_repo t17)"; TR="$WORK/t17-log/s1.jsonl"; mkdir -p "$WORK/t17-log/s1/subagents" "$R/scv/promote/p17"; : > "$TR"
+L="$R/scv/journal/.lead-ledger"
+{ printf -- '---\ntitle: t\nstatus: testing\n---\n# t\n\n## Suggested path\n\n'
+  for n in 1 2 3 4 5 6 7; do printf '%s. 일 %s\n' "$n" "$n"; done; printf '\n## 변경 이력\n\n'
+  for n in 1 2 3 4 7; do printf -- '- **2026-12-22 진행** — %s단계 시작: x\n' "$n"; done
+  printf -- '- **2026-12-22 진행** — 5단계 막힘: x\n- **2026-12-22 진행** — 6단계 끝: x\n'; } > "$R/scv/promote/p17/PLAN.md"
+srow() { printf '%s\t%s\ts1\t%s\tp17\t%s\t%s\t-\t%s\n' "$@"; }
+wrote() { printf '{"type":"user","timestamp":"1970-01-01T00:%s.250Z","message":{"content":[{"type":"tool_result","content":"%s"}]}}\n' "$1" "$2" >> "$WORK/t17-log/s1/subagents/agent-$3.jsonl"; }
+{ n=0; for a in A B C D E F G; do n=$((n + 1)); srow launch 100 "$a" "$n" "일 $a" auto; done
+  srow end 200 A 1 auto "그림을 넣었습니다."; srow end 200 B 2 auto "고쳤습니다."; srow end 200 C 3 auto "고쳤습니다."
+  srow end 200 D 4 auto "도구가 없어 끝내지 못했습니다."; srow end 200 E 5 auto "고쳤습니다."; srow end 200 F 6 auto "고쳤습니다."; srow end 200 G 7 auto "고쳤습니다."
+  srow launch 300 N - "이어서" auto; srow end 400 N - auto "마저 넣었습니다."
+  srow launch 300 M - "이어서" auto; srow end 400 M - auto "도구가 없어 멈춤"; } > "$L"
+for a in A C D E G; do wrote 02:30 "PROGRESS: p17 (1단계 doing: x)" "$a"; done
+wrote 02:30 "PROGRESS: scv/promote/p17 (2단계 review: x)" B
+wrote 02:30 "PROGRESS: p17 (5단계 done: x)" E
+wrote 02:30 "PROGRESS: other (3단계 done: x)" C
+wrote 01:00 "PROGRESS: p17 (3단계 done: 이번 일을 받기 전의 것)" C
+wrote 06:00 "PROGRESS: p17 (1단계 doing: x)" N; wrote 06:10 "PROGRESS: p17 (4단계 doing: x)" N; wrote 06:20 "PROGRESS: p17 (7단계 doing: x)" M
+BEFORE="$(ledger "$R")"; PLAN_WAS="$(cat "$R/scv/promote/p17/PLAN.md")"
+lead "$R" fill-ends --session s1 --transcript "$TR"
+eq "T17 이어받아 끝난 것과 스스로 끝을 적은 것만 닫는다" \
+  "close${T}200${T}s1${T}A${T}p17${T}-${T}auto${T}-${T}1단계는 N 가 이어받아 끝남${NL}close${T}200${T}s1${T}B${T}p17${T}-${T}auto${T}-${T}2단계는 스스로 끝을 적음" \
+  "$(ledger "$R" | tail -n +"$(( $(grep -c . <<<"$BEFORE") + 1 ))")"
+eq "T17 계획의 단계는 고치지 않는다" "$PLAN_WAS" "$(cat "$R/scv/promote/p17/PLAN.md")"
+hasnt_closed="$(scv_lead_ledger_state "$(ledger "$R")" | grep -c '^closed' || true)"
+eq "T17 닫힘 줄은 단계가 끝났다는 말이 아니다" 0 "$hasnt_closed"
+AFTER="$(ledger "$R")"; lead "$R" fill-ends --session s1 --transcript "$TR"
+eq "T17 다시 불러도 두 번 적지 않는다" "$AFTER" "$(ledger "$R")"
+
 echo
 echo "PASS $pass · FAIL $failc"
 [[ "$failc" -eq 0 ]]
