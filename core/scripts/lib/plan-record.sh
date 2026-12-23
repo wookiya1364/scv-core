@@ -273,7 +273,7 @@ scv_pr_reason() {
 }
 
 # @pure
-# 역할: 한 에이전트가 부른 도구의 입력 글에서, 바뀐 파일 가운데 이름이 나오는 것을 "에이전트 탭 파일 탭 세기" 줄로 낸다(세기 S = 쓰기 도구, W = 셸 명령). 셸 명령은 고치는 명령(리다이렉트 · tee · mv · cp · rm · touch · sed -i · perl -i · 한 줄 파이썬/노드 등)일 때만 센다 — 읽기만 하는 명령(cat · grep · ls)은 세지 않는다. 파일 이름은 앞뒤가 끊는 글자이거나 줄의 끝일 때만 나온 것으로 세고, 셸 명령은 cd 를 따라가 상대 경로를 풀어 본 뒤, 못 풀면 바뀐 파일 가운데 이름이 하나뿐인 것에 한해 이름만으로 센다(같은 이름이 둘 이상이면 세지 않는다). 폴더를 여러 줄로 받으면 첫 줄이 프로젝트이고 나머지는 같은 저장소의 다른 작업 폴더라, 거기서 고친 파일도 같은 이름으로 센다. 여섯째 값이 1 이면 이름만으로 세는 것을 cd 가 안 풀린 자리에서만 한다. 변수에 든 경로 · 다른 명령이 만든 경로 · 스크립트 파일 안의 고침은 따라가지 못한다
+# 역할: 한 에이전트가 부른 도구의 입력 글에서, 바뀐 파일 가운데 이름이 나오는 것을 "에이전트 탭 파일 탭 세기" 줄로 낸다(세기 S = 쓰기 도구, W = 셸 명령). 셸 명령은 고치는 명령(리다이렉트 · tee · mv · cp · rm · touch · sed -i · perl -i · 한 줄 파이썬/노드 등)일 때만 센다 — 읽기만 하는 명령(cat · grep · ls)은 세지 않는다. 파일 이름은 앞뒤가 끊는 글자이거나 줄의 끝일 때만 나온 것으로 세고, 셸 명령은 cd 를 따라가 상대 경로를 풀어 본 뒤, 못 풀면 바뀐 파일 가운데 이름이 하나뿐인 것에 한해 이름만으로 센다(같은 이름이 둘 이상이면 세지 않는다). 폴더를 여러 줄로 받으면 첫 줄이 프로젝트이고 나머지는 같은 저장소의 다른 작업 폴더라, 거기서 고친 파일도 같은 이름으로 센다. 파일 줄에 탭 뒤로 폴더를 붙이면 그 폴더에서 바뀐 파일이라, 다른 자리의 같은 이름은 세지 않는다. 여섯째 값이 1 이면 이름만으로 세는 것을 cd 가 안 풀린 자리에서만 한다. 변수에 든 경로 · 다른 명령이 만든 경로 · 스크립트 파일 안의 고침은 따라가지 못한다
 # 종류: 판정/plan-record
 # 예: A1 W $'sed -i s/x/y/ src/a.txt\nls' $'src/a.txt\nsrc/b.txt' → $'A1\tsrc/a.txt\tW'
 # 예: A1 S "/w/p/src/a.txt" "src/a.txt" → $'A1\tsrc/a.txt\tS'
@@ -286,6 +286,8 @@ scv_pr_reason() {
 # 예: A1 W "cd /w/wt && printf x >> src/d.txt" "src/d.txt" $'/w/p\n/w/wt' 1 → $'A1\tsrc/d.txt\tW'
 # 예: A1 W "cd /elsewhere && printf x >> d.txt" "src/d.txt" "/w/p" 1 → ""
 # 예: A1 S "/w/wt/src/d.txt" "src/d.txt" $'/w/p\n/w/wt' → $'A1\tsrc/d.txt\tS'
+# 예: A1 W "cd /w/p && cat src/d.txt > /tmp/o" $'src/d.txt\t/w/wt' $'/w/p\n/w/wt' 1 → ""
+# 예: A1 W "cd /w/wt && printf x >> src/d.txt" $'src/d.txt\t/w/wt' $'/w/p\n/w/wt' 1 → $'A1\tsrc/d.txt\tW'
 scv_pr_claims() {
   local agent="${1:-}" strength="${2:-}" chunk="${3:-}" files="${4:-}" roots="${5:-}" strict="${6:-0}"
   [[ -n "$agent" && -n "$strength" && -n "$chunk" && -n "$files" ]] || return 0
@@ -325,15 +327,39 @@ scv_pr_claims() {
     }
     function hit(f) { if (!(f in done)) { print agent "\t" f "\t" st; done[f] = 1 } }
     function elsewhere(p,   i) { for (i = 2; i != nr + 1 && nr != 0; i++) if (!(i in same) && index(p "/", rs[i] "/") == 1) return 1; return 0 }
-    function ready(   i, j) {
+    # A name can only be mentioned where its last part stands as a whole word: a command is split into words once and
+    # only the files with one of those last parts are looked for (hundreds of files times hundreds of commands took
+    # seconds). A last part that holds a separator itself (odd) is looked for in every command.
+    function ready(   i, j, b) {
       root = (nr == 0) ? "" : rs[1]
       sep = "[\"\047();|&\074\076=,`{}]"
+      gap = "[ \t\"\047=:,;()|&/\\\\\074\076`{}]+"
       for (j = 1; j != nf + 1; j++) {
-        bc[base(fs[j])]++; bf[base(fs[j])] = fs[j]
-        for (i = 1; i != nr + 1; i++) ab[norm(rs[i] "/" fs[j])] = fs[j]
+        b = base(fs[j])
+        if (!(fs[j] in known)) {
+          known[fs[j]] = 1; bc[b]++; bf[b] = fs[j]
+          if (b ~ gap) odd[++no] = fs[j]; else same_end[b, bc[b]] = fs[j]
+        }
+        # the folder where the file changed is given: only that place counts (the first root also under its other names)
+        if (fd[j] != "") {
+          ab[norm(fd[j] "/" fs[j])] = fs[j]
+          if (index(fd[j], "/private/") == 1) ab[norm(substr(fd[j], 9) "/" fs[j])] = fs[j]
+        }
+        for (i = 1; i != nr + 1; i++) if (fd[j] == "" || (norm(fd[j]) == rs[1] && (i in same))) ab[norm(rs[i] "/" fs[j])] = fs[j]
       }
     }
-    function claim(raw,   i, j, line, nt, tk, t, tok, p, b, cwd, lost, text) {
+    # near: the files whose names may stand in this command (nn of them)
+    function look(raw,   i, j, n, w) {
+      nn = 0; turn++
+      for (j = 1; j != no + 1 && no != 0; j++) near[++nn] = odd[j]
+      n = split(raw, w, gap)
+      for (i = 1; i != n + 1; i++) {
+        if (w[i] == "" || !(w[i] in bf) || at_turn[w[i]] == turn) continue
+        at_turn[w[i]] = turn
+        for (j = 1; (w[i], j) in same_end; j++) near[++nn] = same_end[w[i], j]
+      }
+    }
+    function claim(raw,   i, j, line, nt, tk, t, tok, p, b, q, cwd, lost, moved, text) {
       if (raw == "" || (st == "W" && !writes(raw))) return
       if (st == "S" && nr != 0) {
         p = (substr(raw, 1, 1) == "/") ? norm(raw) : norm(root "/" raw)
@@ -342,26 +368,29 @@ scv_pr_claims() {
       }
       text = !strict
       for (i = 2; i != nr + 1 && nr != 0; i++) if (!(i in same) && index(raw, rs[i]) != 0) text = 0
-      for (j = 1; j != nf + 1; j++) if ((text || index(fs[j], " ") != 0) && !(fs[j] in done) && mentioned(raw, fs[j])) hit(fs[j])
+      look(raw)
+      for (j = 1; j != nn + 1; j++) if ((text || index(near[j], " ") != 0) && !(near[j] in done) && mentioned(raw, near[j])) hit(near[j])
       if (st != "W") return
       line = raw; gsub(sep, " ", line)
-      nt = split(line, tk, /[ \t]+/); cwd = root; lost = 0
+      nt = split(line, tk, /[ \t]+/); cwd = root; lost = 0; moved = 0
       for (t = 1; t != nt + 1; t++) {
         tok = tk[t]
         if (tok == "" || substr(tok, 1, 1) == "-") continue
         if (tok == "cd" || tok == "pushd") {
-          t++; tok = tk[t]
+          t++; tok = tk[t]; moved = 1
           if (tok == "" || substr(tok, 1, 1) == "-" || substr(tok, 1, 1) == "~" || index(tok, "$") != 0) { lost = 1; continue }
           if (substr(tok, 1, 1) == "/") { cwd = norm(tok); lost = 0 } else cwd = norm(cwd "/" tok)
           continue
         }
         if (index(tok, "$") != 0) {
-          for (j = 1; j != nf + 1; j++) if (!(fs[j] in done) && mentioned(tok, fs[j])) hit(fs[j])
+          for (j = 1; j != nn + 1; j++) if (!(near[j] in done) && mentioned(tok, near[j])) hit(near[j])
           continue
         }
         p = (substr(tok, 1, 1) == "/") ? norm(tok) : norm(cwd "/" tok)
         if (p in ab) { hit(ab[p]); continue }
         if (substr(tok, 1, 1) == "/") continue
+        # a relative path while the folder of the command is not known counts by its own name
+        if ((lost || !moved) && nr != 0) { q = substr(norm(tok), 2); if (q in known) { hit(q); continue } }
         b = base(tok)
         if (bc[b] != 1 || (!lost && (strict || elsewhere(p)))) continue
         hit(bf[b])
@@ -369,7 +398,7 @@ scv_pr_claims() {
     }
     $0 == "\036" { part++; if (part == 2) ready(); next }
     part == 0 { if ($0 != "") { nr++; if (sub(/^=/, "")) same[nr] = 1; rs[nr] = norm($0) }; next }
-    part == 1 { if ($0 != "") fs[++nf] = $0; next }
+    part == 1 { if ($0 == "") next; at = index($0, "\t"); nf++; fs[nf] = at ? substr($0, 1, at - 1) : $0; fd[nf] = at ? substr($0, at + 1) : ""; next }
     { claim($0) }'
 }
 
@@ -437,7 +466,7 @@ scv_pr_file_named() {
 # 예: $'p-a\t릴리스 a.js\np-b\t릴리스\np-c\t릴리스' "a.js" "릴리스" → ""
 # 예: "" "a.js" "x" → ""
 scv_pr_attach_scores() {
-  local cands="${1:-}" files="${2:-}" said="${3:-}" T=$'\t' names="" words="" list slug text f w hits n rows="" out="" s
+  local cands="${1:-}" files="${2:-}" said="${3:-}" names="" words="" list f w
   [[ -n "$cands" && -n "$files" ]] || return 0
   while IFS= read -r f; do
     f="${f##*/}"
@@ -450,24 +479,32 @@ scv_pr_attach_scores() {
     [[ "${#w}" -ge 2 ]] || continue
     [[ $'\n'"$words" == *$'\n'"$w"$'\n'* ]] || words="$words$w"$'\n'
   done
-  # 이름 · 낱말마다 나온 계획을 모으고, 둘 이하의 계획에만 나온 것을 "종류 탭 계획" 줄로 남긴다
-  while IFS="$T" read -r s w; do
-    [[ -n "$w" ]] || continue
-    hits=""; n=0
-    while IFS="$T" read -r slug text; do
-      [[ -n "$slug" && "$text" == *"$w"* ]] || continue
-      [[ "$s" != 3 || "$(scv_pr_file_named "$text" "$w")" == yes ]] || continue
-      hits="$hits$s$T$slug"$'\n'; n=$((n + 1))
-    done <<< "$cands"
-    [[ "$n" -ge 3 ]] || rows="$rows$hits"
-  done <<< "$(while IFS= read -r f; do printf '3\t%s\n' "$f"; done <<< "${names%$'\n'}"; while IFS= read -r w; do printf '1\t%s\n' "$w"; done <<< "${words%$'\n'}")"
-  while IFS="$T" read -r slug text; do
-    [[ -n "$slug" && $'\n'"$rows" == *$'\n'"3$T$slug"$'\n'* ]] || continue
-    n=0
-    while IFS="$T" read -r s w; do [[ "$w" != "$slug" ]] || n=$((n + s)); done <<< "$rows"
-    [[ "$n" -lt 4 ]] || out="$out${out:+$'\n'}$n$T$slug"
-  done <<< "$cands"
-  printf '%s' "$out"
+  # 이름 · 낱말마다 나온 계획을 모아, 둘 이하의 계획에만 나온 것만 센다(이름 3점 · 낱말 1점). 이름이 하나도 안 나온 계획과
+  # 4점 아래는 뺀다. 계획마다 셸로 글을 훑으면 계획 수십 개에 초가 걸려 awk 한 번으로 한다
+  { printf '%s\n' "$cands"; printf '\036\n'; printf '%s' "$names"; printf '\036\n'; printf '%s' "$words"; } | LC_ALL=C awk '
+    # the name stands as a file name of its own, not inside a longer one (same rule as scv_pr_file_named)
+    function named(text, name,   at, before) {
+      before = ""
+      while ((at = index(text, name)) != 0) {
+        if (at != 1) before = substr(text, at - 1, 1)
+        text = substr(text, at + length(name))
+        if (before !~ /[A-Za-z0-9_.-]/ && text !~ /^[A-Za-z0-9_-]/) return 1
+        before = substr(name, length(name), 1)
+      }
+      return 0
+    }
+    $0 == "\036" { part++; next }
+    $0 == "" { next }
+    part == 0 { at = index($0, "\t"); if (at != 1 && at != 0) { slug[++n] = substr($0, 1, at - 1); body[n] = substr($0, at + 1) }; next }
+    { worth = (part == 1) ? 3 : 1; got = 0; hit[1] = 0; hit[2] = 0
+      for (i = 1; i != n + 1; i++) {
+        if (index(body[i], $0) == 0 || (part == 1 && !named(body[i], $0))) continue
+        got++; if (got == 3) next
+        hit[got] = i
+      }
+      for (i = 1; i != got + 1; i++) { score[slug[hit[i]]] += worth; if (part == 1) byname[slug[hit[i]]] = 1 }
+    }
+    END { for (i = 1; i != n + 1; i++) if ((slug[i] in byname) && score[slug[i]] !~ /^[0-3]$/) { printf "%s%s\t%s", sep, score[slug[i]], slug[i]; sep = "\n" } }'
 }
 
 # @pure

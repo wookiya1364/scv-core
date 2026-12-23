@@ -214,5 +214,30 @@ eq "말을 보내는 훅 · 깨운 에이전트" "빠짐: src/a.js" "$(miss)"
 setup e15 nosnap; rm -rf "$R/.git"; begin; one; run_cmd "$(chk)" "$R" "src/a.js" >/dev/null; say
 has "git 없음 · 말을 받기 전에 적은 기록을 센다" "읽을 파일: src/a.js" "$(chk)"
 
+# ================= T24 · 안 고친 파일을 고친 것으로 세지 않는다(다른 작업 폴더에 전부터 있던 변화) =================
+# 실제 경우(2026-12-23): 오래된 작업 폴더에서 파일이 며칠 전에 지워져 있었고, 에이전트는 작업 폴더 목록을 한 번 본 뒤
+# 자기 폴더에서 같은 이름의 파일을 읽기만 했다(출력을 다른 곳에 담는 > 가 있어 고친 것으로 셌다).
+seen_wt() { t_sh "$TP" "git worktree list" "$SCV_NOW" w1; t_res "$TP" "$R abc [main]
+$W def [side]" "$SCV_NOW" w1; }
+setup g1 nosnap; rm "$W/src/b.js"; begin; seen_wt; t_sh "$TP" "grep -n y src/b.js > /tmp/out.txt" "$SCV_NOW" g1
+eq "일이 시작되기 전에 지워진 다른 작업 폴더의 파일은 세지 않는다" "" "$(chk)"
+eq "되풀이해도 같다" "" "$(chk)"
+setup g2 nosnap; printf 'old\n' >> "$W/src/b.js"; begin; seen_wt; t_sh "$TP" "grep -n y src/b.js > /tmp/out.txt" "$SCV_NOW" g1
+eq "일이 시작되기 전에 고쳐진 다른 작업 폴더의 파일은 세지 않는다" "" "$(chk)"
+# 다른 세션이 같은 때 다른 작업 폴더에서 고친 것 — 이 에이전트는 다른 자리의 같은 이름 파일을 경로를 대고 읽었다
+setup g3; printf 'theirs\n' >> "$W/src/b.js"; seen_wt; t_sh "$TP" "cd $R && grep -n y src/b.js > /tmp/out.txt; cat $R/src/b.js > /tmp/out2.txt" "$SCV_NOW" g1
+eq "다른 자리의 같은 이름 파일을 읽은 것은 고친 것이 아니다" "" "$(chk)"
+setup g4; printf 'theirs\n' >> "$R/src/b.js"; t_sh "$TP" "cd $W && grep -n y src/b.js > /tmp/out.txt" "$SCV_NOW" g1
+eq "반대쪽(내 폴더의 파일이 바뀌고 다른 작업 폴더에서 읽음)도 같다" "" "$(chk)"
+# 진짜 빠짐은 그대로 잡는다
+setup g5; seen_wt; rm "$W/src/b.js"; t_sh "$TP" "rm $W/src/b.js" "$SCV_NOW" g1
+has "일이 시작된 뒤 다른 작업 폴더에서 지운 파일은 되돌린다" "빠짐: src/b.js" "$(chk)"
+setup g6; seen_wt; ( cd "$W" && rm -r src ); t_sh "$TP" "cd $W && rm -r src/a.js src/b.js" "$SCV_NOW" g1
+has "폴더째 지워도 되돌린다" "빠짐: src/a.js, src/b.js" "$(chk)"
+setup g7 nosnap; printf 'kept\n' > "$WORK/g7/old.js"; touch -t 202001010000 "$WORK/g7/old.js"; begin; mv "$WORK/g7/old.js" "$W/src/b.js"; t_sh "$TP" "mv $WORK/g7/old.js $W/src/b.js" "$SCV_NOW" g1
+has "고친 시각이 옛날인 파일을 옮겨 놓아도 되돌린다" "빠짐: src/b.js" "$(chk)"
+setup g8; printf 'both\n' >> "$R/src/b.js"; printf 'both\n' >> "$W/src/b.js"; t_sh "$TP" "cd $W && sed -i '' s/y/z/ src/b.js" "$SCV_NOW" g1
+has "내 폴더에서도 바뀐 이름을 다른 작업 폴더에서 고친 것은 되돌린다" "빠짐: src/b.js" "$(chk)"
+
 echo "통과 $pass · 실패 $failc"
 [[ "$failc" -eq 0 ]]
