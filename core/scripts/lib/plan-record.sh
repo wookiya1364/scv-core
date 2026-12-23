@@ -527,25 +527,6 @@ scv_pr_owned() {
 }
 
 # @pure
-# 역할: 글에 그 파일 이름이 온전히 나오는지 본다 — 앞뒤에 이름을 잇는 글자가 붙어 있으면(data.js 속의 a.js) 다른 파일이다. 나오면 yes, 아니면 no
-# 종류: 판정/plan-record
-# 예: "src/a.js 를 고친다" a.js → yes
-# 예: "data.js 를 고친다" a.js → no
-# 예: "a.json 다음 a.js" a.js → yes
-# 예: "" a.js → no
-scv_pr_file_named() {
-  local text="${1:-}" name="${2:-}" rest seg last=""
-  rest="$text"
-  while [[ -n "$name" && "$rest" == *"$name"* ]]; do
-    seg="${rest%%"$name"*}"; rest="${rest#*"$name"}"
-    [[ -z "$seg" ]] || last="${seg:${#seg}-1}"
-    if [[ "$last" != [A-Za-z0-9_.-] && "$rest" != [A-Za-z0-9_-]* ]]; then printf 'yes'; return 0; fi
-    last="${name:${#name}-1}"
-  done
-  printf 'no'
-}
-
-# @pure
 # 역할: 임시 계획의 일이 코드를 고쳤을 때 붙일 만한 계획을 "점수 탭 이름" 줄로 낸다 — 후보 줄("이름 탭 계획 글")마다 고친 파일의 이름이 글에 나오면 3점, 말의 낱말(두 글자 이상)이 나오면 1점(같은 이름 · 낱말은 한 번만). 셋 이상의 계획에 나오는 이름 · 낱말과 어느 프로젝트에나 있는 파일 이름(CHANGELOG · README · VERSION · package.json · index 등)은 세지 않는다. 파일이 하나도 안 맞으면 낱말이 아무리 많이 맞아도 내지 않고, 4점 이상만 낸다
 # 종류: 고르기/plan-record
 # 예: $'p-a\t로그인 화면 login.js 를 고친다\np-b\t결제 pay.js' "src/login.js" "로그인 버튼" → $'4\tp-a'
@@ -571,7 +552,7 @@ scv_pr_attach_scores() {
   # 이름 · 낱말마다 나온 계획을 모아, 둘 이하의 계획에만 나온 것만 센다(이름 3점 · 낱말 1점). 이름이 하나도 안 나온 계획과
   # 4점 아래는 뺀다. 계획마다 셸로 글을 훑으면 계획 수십 개에 초가 걸려 awk 한 번으로 한다
   { printf '%s\n' "$cands"; printf '\036\n'; printf '%s' "$names"; printf '\036\n'; printf '%s' "$words"; } | LC_ALL=C awk '
-    # the name stands as a file name of its own, not inside a longer one (same rule as scv_pr_file_named)
+    # the name stands as a file name of its own, not inside a longer one (data.js does not hold a.js)
     function named(text, name,   at, before) {
       before = ""
       while ((at = index(text, name)) != 0) {

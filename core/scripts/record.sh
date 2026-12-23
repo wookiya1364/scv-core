@@ -536,7 +536,7 @@ plan_open() {
 }
 
 # @effect plans_naming
-# 이유: 계획 글들을 처음부터 끝까지 한 번에 읽어, 고친 파일의 이름이 온전히 나오는 계획을 "계획 탭 파일 이름" 줄로 낸다 — 가르는 법은 scv_pr_file_named 와 같다(앞뒤에 이름을 잇는 글자가 붙으면 다른 파일)
+# 이유: 계획 글들을 처음부터 끝까지 한 번에 읽어, 고친 파일의 이름이 온전히 나오는 계획을 "계획 탭 파일 이름" 줄로 낸다 — 앞뒤에 이름을 잇는 글자가 붙으면 다른 파일이다(data.js 속의 a.js)
 plans_naming() {
   local f; local -a list=()
   for f in "$PROMOTE"/*/PLAN.md; do [[ ! -f "$f" ]] || list+=("$f"); done
