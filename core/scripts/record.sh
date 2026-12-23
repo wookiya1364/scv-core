@@ -131,14 +131,15 @@ file_sums() {
   [[ -d "$SNAPDIR" ]] || mkdir -p "$SNAPDIR" 2>/dev/null
   if stat -c '%i' / >/dev/null 2>&1; then fmt=(-c "%i:%s:%.Y:%.Z$T%n"); else fmt=(-f "%i:%z:%Fm:%Fc$T%N"); fi
   tagged="$(printf '%s\n' "$paths" | tr '\n' '\0' | xargs -0 stat "${fmt[@]}" -- 2>/dev/null)"
-  # H 줄 = 저장한 합계를 쓴다, M 줄 = 읽는다(묶음 번호 · 이름표 · 경로). 소수점 아래 시각이 없는 이름표와 방금 바뀐 파일의
-  # 이름표는 "-" 로 두고 저장하지 않는다 — 같은 시각 안에 또 바뀌면 이름표로는 모른다
+  # H 줄 = 저장한 합계를 쓴다, M 줄 = 읽는다(묶음 번호 · 이름표 · 경로). 상태가 바뀐 시각에 소수점 아래가 없는 이름표와 방금
+  # 바뀐 파일의 이름표는 "-" 로 두고 저장하지 않는다 — 같은 시각 안에 또 바뀌면 이름표로는 모른다. 내용이 바뀐 시각은 소수점이
+  # 없어도 된다: 어떤 Linux(Ubuntu 26.04)의 stat 은 1초로 떨어지는 시각을 소수점 없이 적고, 내용이 바뀌면 상태가 바뀐 시각도 바뀐다
   tagged="$(LC_ALL=C awk -F'\t' -v now="$stamp" -v per=1000000000 '
     FILENAME == ARGV[1] { if (NF == 2 && $2 ~ /^[0-9]+-[0-9]+$/) sum[$1] = $2; next }
     FILENAME == ARGV[2] { k = $1; sub(/^[^\t]*\t/, ""); tag[$0] = k; next }
     $0 == "" { next }
     { k = tag[$0]; n = split(k, a, ":")
-      if (n != 4 || a[3] !~ /^[0-9]+\.[0-9]+$/ || a[4] !~ /^[0-9]+\.[0-9]+$/) k = "-"
+      if (n != 4 || a[3] !~ /^[0-9]+(\.[0-9]+)?$/ || a[4] !~ /^[0-9]+\.[0-9]+$/) k = "-"
       if (k != "-" && (k in sum)) { print "H\t" $0 "\t" sum[k]; next }
       if (k != "-" && (a[3] + 2 >= now + 0 || a[4] + 2 >= now + 0)) k = "-"
       size += a[2]; print "M\t" int(size / per) "\t" k "\t" $0 }' \

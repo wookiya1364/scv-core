@@ -652,6 +652,13 @@ if [[ "$tags" == *.* ]]; then
   ( cd "$R" && printf 'TWO\n' > src/p2.png && touch -t 202001010000 src/p2.png )
   eq "T26 크기와 고친 시각이 같아도 내용이 바뀐 파일은 다시 읽는다" "src/p2.png " "$(reads snap --session s1 --agent A3)"
   hasnt "T26 저장한 합계로 만든 모습도 다르다" "$(grep p2.png "$R/scv/journal/.record-snap/A1")" "$(cat "$R/scv/journal/.record-snap/A3")"
+  # 어떤 Linux(Ubuntu 26.04)의 stat 은 1초 단위로 떨어지는 시각을 소수점 없이 적는다 — 그 모양을 내는 stat 으로 부른다
+  R="$(mkrepo t26d)"; ( cd "$R" && printf 'one\n' > src/p1.png && printf 'two\n' > src/p2.png && touch -t 202001010000 src/p1.png src/p2.png )
+  printf '#!/bin/sh\nout="$("%s" "$@")" || exit $?\nprintf "%%s\\n" "$out" | sed "s/\\.00*\\([:[:blank:]]\\)/\\1/g"\n' "$(command -v stat)" > "$STUB/log/stat"; chmod +x "$STUB/log/stat"
+  eq "T26 소수점 없는 시각: 처음에는 둘 다 읽는다" "src/p1.png src/p2.png " "$(reads snap --session s1 --agent A1)"
+  eq "T26 소수점 없는 시각: 그대로인 파일은 다시 읽지 않는다" "" "$(reads snap --session s1 --agent A2)"
+  ( cd "$R" && printf 'TWO\n' > src/p2.png && touch -t 202001010000 src/p2.png )
+  eq "T26 소수점 없는 시각: 내용이 바뀐 파일은 다시 읽는다" "src/p2.png " "$(reads snap --session s1 --agent A3)"
 fi
 
 # ---- 큰 기록 파일도 건너뛰지 않는다: 셸로 고친 파일의 주인을 안다
