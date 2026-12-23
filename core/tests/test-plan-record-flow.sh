@@ -17,6 +17,8 @@ T=$'\t'
 WORK="$(mktemp -d "${TMPDIR:-/tmp}/scv-prf.XXXXXX")"; trap 'rm -rf "$WORK"' EXIT
 export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_SYSTEM=/dev/null GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t
 export SCV_TODAY=2026-12-22 SCV_CORE_ROOT="$CORE"
+# 끝 대조의 자체 제한은 그것을 보는 시험(SCV_RECORD_LIMIT=1)에서만 건다 — 바쁜 맥에서 다른 시험이 제한에 걸려 갈리지 않게
+export SCV_RECORD_LIMIT=120
 
 mkrepo() {  # 새 저장소 — 계획 하나(p-real), 에이전트 A1 이 띄워진 장부
   local d="$WORK/$1"; mkdir -p "$d/scv/promote/p-real" "$d/scv/journal" "$d/src"

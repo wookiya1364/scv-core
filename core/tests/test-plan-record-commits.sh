@@ -17,6 +17,8 @@ WORK="$(mktemp -d "${TMPDIR:-/tmp}/scv-prc.XXXXXX")"; trap 'rm -rf "$WORK"' EXIT
 WORK="$(cd "$WORK" && pwd -P)"
 export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_SYSTEM=/dev/null GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t
 export SCV_TODAY=2026-12-22 SCV_CORE_ROOT="$CORE" SCV_NOW=1000
+# 여기서는 무엇을 잡는지만 본다. 바쁜 맥에서 끝 대조의 자체 제한(7초)에 걸려 갈리지 않게 넉넉히 둔다 — 제한은 test-plan-record-flow.sh 가 본다
+export SCV_RECORD_LIMIT=120
 
 # 새 저장소 R 과 다른 작업 폴더 W — 계획 하나(p-real), 에이전트 A1 · A2 가 띄워진 장부, 둘 다 시작 때 모습을 찍음(둘째 값 nosnap 이면 아직 안 찍음 — begin 으로 찍는다)
 setup() {
