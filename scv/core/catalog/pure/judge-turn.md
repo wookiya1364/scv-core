@@ -1,6 +1,48 @@
 # 판정/turn — 입력을 보고 예/아니오나 판정 이름 하나를 낸다
 
-> 생성물 — 원본은 각 함수 위 주석(역할 · 종류 · 예). 8개.
+> 생성물 — 원본은 각 함수 위 주석(역할 · 종류 · 예). 12개.
+
+### scv_dash_from
+- 역할: 기록 크기 · 지난번에 읽은 곳 · 지난 상태 · 한 번에 읽을 한도로 이번에 읽기 시작할 곳과 이어받을 상태를 낸다 — 처음부터 다 읽을 수 있으면 fresh, 앞을 못 보면 unsure
+- 위치: scripts/lib/dash-dropped.sh · @pure · sh
+- 예: `100 "" "" 1000 → $'0\tfresh'`
+- 예: `5000 "" "" 1000 → $'4000\tunsure'`
+- 예: `5000 4800 gone 1000 → $'4800\tgone'`
+- 예: `5000 1000 fresh 1000 → $'4000\tunsure'`
+- 예: `5000 1000 here 1000 → $'4000\there'`
+- 예: `300 900 gone 1000 → $'0\tfresh'`
+
+### scv_dash_on
+- 역할: 켜짐 표시와 설정 글들(뒤의 것이 이긴다)로 대시보드를 켜 두었는지 가린다 — 이름만 견주고 @ 뒤의 배포처 이름과 빈칸은 견주지 않는다(배포처는 옮겨진다). "이름@배포처": true 꼴이 아닌 표시는 off
+- 위치: scripts/lib/dash-dropped.sh · @pure · sh
+- 예: `'"d@m": true' '{"p": {"d@m": true}}' → "on"`
+- 예: `'"d@m": true' '{"p": {"d@m": true}}' '{"p": {"d@m":false}}' → "off"`
+- 예: `'"d@m": true' '{"p": {"d@m": false}}' '{"p": {"d@m": true}}' → "on"`
+- 예: `'"d@m": true' '{"p": {"d@m": true}}' '{"p": {}}' → "on"`
+- 예: `'"d@m": true' '{"p": {"d@new-place": true}}' → "on"`
+- 예: `'"d@m": true' '{"p": {"other-d@m": true}}' → "off"`
+- 예: `'"d@m": true' '{}' → "off"`
+- 예: `"" '{"p": {"d@m": true}}' → "off"`
+
+### scv_dash_state
+- 역할: 더해짐 · 빠짐 · 없음의 글자 줄과 지난 상태로 지금 상태를 낸다 — 있음(here) · 빠짐(gone) · 처음부터 없음(missing) · 아직 모름(fresh · unsure). 처음부터 없음은 기록을 처음부터 보았을 때만 말한다
+- 위치: scripts/lib/dash-dropped.sh · @pure · sh
+- 예: `"+-" fresh → "gone"`
+- 예: `"-+" here → "here"`
+- 예: `"." fresh → "missing"`
+- 예: `"." unsure → "unsure"`
+- 예: `"." here → "here"`
+- 예: `"" gone → "gone"`
+
+### scv_dash_told_after
+- 역할: 상태 · 이제까지 알린 정도 · 이번 턴 종류로 이 턴 뒤의 알린 정도를 낸다 — 빠졌을 때만 나아간다. 자동 턴에 알린 것은 사람 턴에 한 번 더 알린다
+- 위치: scripts/lib/dash-dropped.sh · @pure · sh
+- 예: `gone none human → "human"`
+- 예: `gone none auto → "auto"`
+- 예: `gone auto auto → "auto"`
+- 예: `missing auto human → "human"`
+- 예: `gone human auto → "human"`
+- 예: `here none human → "none"`
 
 ### scv_light_turn
 - 역할: 사람 메시지가 일을 시키는 글이 아니라 질문 · 진행 확인으로 보이는지 1 또는 0 으로 낸다 — 한 줄이고 짧고(200바이트 안), 고쳐 달라는 단서와 시키는 끝말이 없고, 물음표로 끝나거나 진행을 묻는 말이 있을 때만 1
