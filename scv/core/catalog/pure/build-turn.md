@@ -1,6 +1,13 @@
 # 조립/turn — 조각을 받아 정해진 모양의 글을 만든다 — 줄 · 표 · 메시지
 
-> 생성물 — 원본은 각 함수 위 주석(역할 · 종류 · 예). 6개.
+> 생성물 — 원본은 각 함수 위 주석(역할 · 종류 · 예). 7개.
+
+### scv_dash_project_files
+- 역할: 홈 아래 호스트 설정 파일 경로에서 같은 이름의 프로젝트 설정 파일 둘(공유용 · 개인용)의 상대 경로를 만든다 — 홈 아래가 아니면 빈 글
+- 위치: scripts/lib/dash-dropped.sh · @pure · sh
+- 예: `"~/.host/settings.json" → $'.host/settings.json\n.host/settings.local.json'`
+- 예: `"~/.host/conf" → ".host/conf"`
+- 예: `"/etc/host/settings.json" → ""`
 
 ### scv_light_turn_line
 - 역할: 가벼운 턴에 싣는 안내 한 줄을 만든다(언어에 따라)

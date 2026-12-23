@@ -1,6 +1,6 @@
 # 꺼내기 — 글 · JSON · 표에서 값이나 필드를 뽑는다
 
-> 생성물 — 원본은 각 함수 위 주석(역할 · 종류 · 예). 62개.
+> 생성물 — 원본은 각 함수 위 주석(역할 · 종류 · 예). 63개.
 
 ### pc_extract_entries
 - 역할: 소스 글에서 표식(어떤 주석 모양이든 '@pure 이름', 셸은 이름 없이도) 달린 함수마다 역할 · 종류 · 예시를 뽑아 항목 줄로 낸다
@@ -52,6 +52,14 @@
 - 위치: scripts/lib/choices.sh · @pure · sh
 - 예: `"할까요? 추천은 예." → " 추천은 예."`
 - 예: `"끝났다." → [1]`
+
+### scv_dash_marks
+- 역할: 대화 기록 줄들에서 도구 목록이 바뀐 줄만 차례로 읽어 그 도구가 더해짐(+) · 빠짐(-) · 목록에 없음(.) 의 글자 줄을 낸다 — 글 속에 같은 이름이 든 줄 · 하위 에이전트의 줄 · 깨진 줄은 세지 않는다
+- 위치: scripts/lib/dash-dropped.sh · @deterministic · sh
+- 예: `$'{"attachment":{"type":"deferred_tools_delta","addedNames":["a","t"]}}\n{"attachment":{"type":"deferred_tools_delta","removedNames":["t"]}}' t → "+-"`
+- 예: `'{"attachment":{"type":"deferred_tools_delta","addedNames":["a"]}}' t → "."`
+- 예: `'{"type":"user","message":{"content":"deferred_tools_delta removedNames t"}}' t → ""`
+- 예: `$'broken\n{"attachment":{"type":"deferred_tools_delta","addedNames":[]}}' t → ""`
 
 ### scv_evidence_test_first
 - 역할: 근거 목록에서 시험 파일을 바꾼 뒤 실패하는 시험 실행을 한 번도 보지 못한 시험 파일 이름을 꺼낸다
