@@ -8,7 +8,7 @@
 |---|---|---|---|
 | 다듬기/gate | 글자를 정리한다 — 공백 · 대소문자 · 이스케이프 · 자르기 | 1 | [tidy-gate.md](tidy-gate.md) |
 | 다듬기/install | 글자를 정리한다 — 공백 · 대소문자 · 이스케이프 · 자르기 | 1 | [tidy-install.md](tidy-install.md) |
-| 다듬기/turn | 글자를 정리한다 — 공백 · 대소문자 · 이스케이프 · 자르기 | 3 | [tidy-turn.md](tidy-turn.md) |
+| 다듬기/turn | 글자를 정리한다 — 공백 · 대소문자 · 이스케이프 · 자르기 | 4 | [tidy-turn.md](tidy-turn.md) |
 | 다듬기/words | 글자를 정리한다 — 공백 · 대소문자 · 이스케이프 · 자르기 | 2 | [tidy-words.md](tidy-words.md) |
 | 다듬기 | 글자를 정리한다 — 공백 · 대소문자 · 이스케이프 · 자르기 | 22 | [tidy.md](tidy.md) |
 | 꺼내기/arrange | 글 · JSON · 표에서 값이나 필드를 뽑는다 | 1 | [extract-arrange.md](extract-arrange.md) |
@@ -21,6 +21,7 @@
 | 꺼내기/measure | 글 · JSON · 표에서 값이나 필드를 뽑는다 | 6 | [extract-measure.md](extract-measure.md) |
 | 꺼내기/register | 글 · JSON · 표에서 값이나 필드를 뽑는다 | 1 | [extract-register.md](extract-register.md) |
 | 꺼내기/settle | 글 · JSON · 표에서 값이나 필드를 뽑는다 | 2 | [extract-settle.md](extract-settle.md) |
+| 꺼내기/turn | 글 · JSON · 표에서 값이나 필드를 뽑는다 | 1 | [extract-turn.md](extract-turn.md) |
 | 꺼내기/words | 글 · JSON · 표에서 값이나 필드를 뽑는다 | 1 | [extract-words.md](extract-words.md) |
 | 꺼내기/wrapup | 글 · JSON · 표에서 값이나 필드를 뽑는다 | 1 | [extract-wrapup.md](extract-wrapup.md) |
 | 꺼내기 | 글 · JSON · 표에서 값이나 필드를 뽑는다 | 62 | [extract.md](extract.md) |
@@ -44,7 +45,7 @@
 | 판정/plan | 입력을 보고 예/아니오나 판정 이름 하나를 낸다 | 1 | [judge-plan.md](judge-plan.md) |
 | 판정/release | 입력을 보고 예/아니오나 판정 이름 하나를 낸다 | 3 | [judge-release.md](judge-release.md) |
 | 판정/settle | 입력을 보고 예/아니오나 판정 이름 하나를 낸다 | 1 | [judge-settle.md](judge-settle.md) |
-| 판정/turn | 입력을 보고 예/아니오나 판정 이름 하나를 낸다 | 8 | [judge-turn.md](judge-turn.md) |
+| 판정/turn | 입력을 보고 예/아니오나 판정 이름 하나를 낸다 | 12 | [judge-turn.md](judge-turn.md) |
 | 판정/variants | 입력을 보고 예/아니오나 판정 이름 하나를 낸다 | 2 | [judge-variants.md](judge-variants.md) |
 | 판정/words | 입력을 보고 예/아니오나 판정 이름 하나를 낸다 | 3 | [judge-words.md](judge-words.md) |
 | 판정/wrapup | 입력을 보고 예/아니오나 판정 이름 하나를 낸다 | 2 | [judge-wrapup.md](judge-wrapup.md) |
@@ -76,11 +77,11 @@
 | 조립/lang | 조각을 받아 정해진 모양의 글을 만든다 — 줄 · 표 · 메시지 | 1 | [build-lang.md](build-lang.md) |
 | 조립/lead | 조각을 받아 정해진 모양의 글을 만든다 — 줄 · 표 · 메시지 | 15 | [build-lead.md](build-lead.md) |
 | 조립/measure | 조각을 받아 정해진 모양의 글을 만든다 — 줄 · 표 · 메시지 | 7 | [build-measure.md](build-measure.md) |
-| 조립/notice | 조각을 받아 정해진 모양의 글을 만든다 — 줄 · 표 · 메시지 | 2 | [build-notice.md](build-notice.md) |
+| 조립/notice | 조각을 받아 정해진 모양의 글을 만든다 — 줄 · 표 · 메시지 | 3 | [build-notice.md](build-notice.md) |
 | 조립/plan-record | 조각을 받아 정해진 모양의 글을 만든다 — 줄 · 표 · 메시지 | 6 | [build-plan-record.md](build-plan-record.md) |
 | 조립/release | 조각을 받아 정해진 모양의 글을 만든다 — 줄 · 표 · 메시지 | 3 | [build-release.md](build-release.md) |
 | 조립/settings | 조각을 받아 정해진 모양의 글을 만든다 — 줄 · 표 · 메시지 | 1 | [build-settings.md](build-settings.md) |
-| 조립/turn | 조각을 받아 정해진 모양의 글을 만든다 — 줄 · 표 · 메시지 | 6 | [build-turn.md](build-turn.md) |
+| 조립/turn | 조각을 받아 정해진 모양의 글을 만든다 — 줄 · 표 · 메시지 | 7 | [build-turn.md](build-turn.md) |
 | 조립/variants | 조각을 받아 정해진 모양의 글을 만든다 — 줄 · 표 · 메시지 | 2 | [build-variants.md](build-variants.md) |
 | 조립/words | 조각을 받아 정해진 모양의 글을 만든다 — 줄 · 표 · 메시지 | 3 | [build-words.md](build-words.md) |
 | 조립/wrapup | 조각을 받아 정해진 모양의 글을 만든다 — 줄 · 표 · 메시지 | 3 | [build-wrapup.md](build-wrapup.md) |
@@ -95,4 +96,4 @@
 | 변환 | 한 표기를 다른 표기로 바꾼다 — 경로 · 날짜 · 단위 · 인코딩 | 44 | [convert.md](convert.md) |
 | 지문 | 내용에서 짧은 식별값을 만든다 — 해시 · 키 · 이름 | 6 | [fingerprint.md](fingerprint.md) |
 
-전체 657개
+전체 665개
