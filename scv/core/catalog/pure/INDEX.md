@@ -21,9 +21,10 @@
 | 꺼내기/measure | 글 · JSON · 표에서 값이나 필드를 뽑는다 | 6 | [extract-measure.md](extract-measure.md) |
 | 꺼내기/register | 글 · JSON · 표에서 값이나 필드를 뽑는다 | 1 | [extract-register.md](extract-register.md) |
 | 꺼내기/settle | 글 · JSON · 표에서 값이나 필드를 뽑는다 | 2 | [extract-settle.md](extract-settle.md) |
+| 꺼내기/turn | 글 · JSON · 표에서 값이나 필드를 뽑는다 | 1 | [extract-turn.md](extract-turn.md) |
 | 꺼내기/words | 글 · JSON · 표에서 값이나 필드를 뽑는다 | 1 | [extract-words.md](extract-words.md) |
 | 꺼내기/wrapup | 글 · JSON · 표에서 값이나 필드를 뽑는다 | 1 | [extract-wrapup.md](extract-wrapup.md) |
-| 꺼내기 | 글 · JSON · 표에서 값이나 필드를 뽑는다 | 63 | [extract.md](extract.md) |
+| 꺼내기 | 글 · JSON · 표에서 값이나 필드를 뽑는다 | 62 | [extract.md](extract.md) |
 | 세기/arrange | 개수 · 길이 · 합계를 센다 | 3 | [count-arrange.md](count-arrange.md) |
 | 세기/dead | 개수 · 길이 · 합계를 센다 | 1 | [count-dead.md](count-dead.md) |
 | 세기/gear | 개수 · 길이 · 합계를 센다 | 2 | [count-gear.md](count-gear.md) |
