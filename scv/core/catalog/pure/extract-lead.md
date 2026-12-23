@@ -1,6 +1,6 @@
 # 꺼내기/lead — 글 · JSON · 표에서 값이나 필드를 뽑는다
 
-> 생성물 — 원본은 각 함수 위 주석(역할 · 종류 · 예). 13개.
+> 생성물 — 원본은 각 함수 위 주석(역할 · 종류 · 예). 14개.
 
 ### scv_lead_agent_field
 - 역할: 장부 상태에서 한 에이전트의 것 하나를 꺼낸다 — 무엇(scope · start · plan · steps)을 주면 도는 그 에이전트의 범위 · 띄운 시각 · 계획 · 단계 묶음. 도는 에이전트가 아니면 빈 글
@@ -37,6 +37,13 @@
 - 위치: scripts/lib/lead.sh · @pure · sh
 - 예: `$'launch\t1\ts1\tA\tP\t4-6\t일\t-\tauto\nend\t2\ts1\tA\tP\t4-6\tauto\t-\t끝' A → $'P\t4-6'`
 - 예: `$'launch\t1\ts1\tA\tP\t4-6\t일\t-\tauto' B → ""`
+- 예: `"" A → ""`
+
+### scv_lead_given_at
+- 역할: 장부의 줄들에서 한 에이전트가 마지막으로 일을 받은 시각(띄움 · 다시 맡김 · 전달 줄 가운데 가장 늦은 것)을 꺼낸다. 없으면 빈 글
+- 위치: scripts/lib/lead.sh · @pure · sh
+- 예: `$'launch\t10\ts1\tA\tP\t4\t일\t-\tauto\nresume\t30\ts1\tA\tP\t4\tresumed\t-\t말\nend\t40\ts1\tA\tP\t4\tauto\t-\t끝' A → "30"`
+- 예: `$'launch\t10\ts1\tA\tP\t4\t일\t-\tauto' B → ""`
 - 예: `"" A → ""`
 
 ### scv_lead_launch_guess

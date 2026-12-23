@@ -1,6 +1,6 @@
 # 판정/lead — 입력을 보고 예/아니오나 판정 이름 하나를 낸다
 
-> 생성물 — 원본은 각 함수 위 주석(역할 · 종류 · 예). 14개.
+> 생성물 — 원본은 각 함수 위 주석(역할 · 종류 · 예). 15개.
 
 ### scv_lead_call_kind
 - 역할: 본 세션의 이 도구 사용이 무엇인지 가른다 — 맡김(handed: 에이전트나 세션을 뒤에서 띄움 · 이어 말함. 끝까지 기다리는 부름 foreground 는 맡김이 아니다), 쓰기(wrote: 파일 내용을 바꿈), 명령(shell), 그 밖의 일(call: 파일 · 찾기 · 주소를 봄). 화면 조작 도구는 칸과 상관없이 그 밖의 일(call)이다. SCV 자신의 스크립트 · 장부 도구(| 로 이은 이름들) · 일하는 칸이 없는 도구면 아무것도 내지 않는다. 종류는 도구 이름이 아니라 입력 칸의 이름들로 본다(이름은 호스트마다 다르다)
@@ -60,6 +60,15 @@
 - 예: `'git stash push -m wip' → ""`
 - 예: `'echo "git push 는 나중에"' → ""`
 - 예: `'git branch -D old-work' → "delete"`
+
+### scv_lead_left_end
+- 역할: 에이전트 기록 파일의 끝부분(JSON 줄들)을 보고, 그 에이전트가 정말 끝나 있으면 "끝난 시각(초)"과 다음 줄부터 마지막 말을 낸다. 끝났다고 보는 때: 마지막 말이 스스로 마친 글(end_turn)이고, 그 뒤에 새 말 · 되돌림 · 새 부름이 없고, 마지막으로 일을 받은 시각보다 뒤이고, 끝난 지 60초가 넘었다(끝 훅이 아직 대조하는 중일 수 있다). 하나라도 아니거나 모르면 아무것도 내지 않는다. 받는 값은 끝부분 · 지금 시각 · 마지막으로 일을 받은 시각
+- 위치: scripts/lib/lead.sh · @deterministic · sh
+- 예: `'{"type":"assistant","timestamp":"1970-01-01T00:00:20.5Z","message":{"stop_reason":"end_turn","content":[{"type":"text","text":"끝냄"}]}}' 100 10 → $'20\n끝냄'`
+- 예: `'{"type":"assistant","timestamp":"1970-01-01T00:00:20.5Z","message":{"stop_reason":"end_turn","content":[{"type":"text","text":"끝냄"}]}}' 70 10 → ""`
+- 예: `'{"type":"assistant","timestamp":"1970-01-01T00:00:20.5Z","message":{"stop_reason":"end_turn","content":[{"type":"text","text":"끝냄"}]}}' 100 30 → ""`
+- 예: `'{"type":"assistant","timestamp":"1970-01-01T00:00:20Z","message":{"stop_reason":"tool_use","content":[{"type":"text","text":"고친다"}]}}' 100 10 → ""`
+- 예: `"" 100 10 → ""`
 
 ### scv_lead_made_seen
 - 역할: 지휘 장부에 그 에이전트가 그 계획을 만들었다는 줄(made)이 이미 있는지 본다 — 있으면 "yes", 없으면 아무것도 내지 않는다

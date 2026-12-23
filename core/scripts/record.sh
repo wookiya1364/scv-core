@@ -44,6 +44,9 @@ SUMS="$SNAPDIR/.sums"; [[ "$SUMS" == /* ]] || SUMS="$PWD/$SUMS"
 REC_AT=""
 LIMIT="${SCV_RECORD_LIMIT:-7}"
 [[ "$LIMIT" =~ ^[1-9][0-9]*$ ]] || LIMIT=7
+# 훅이 여기까지 오는 데 이미 쓴 시간(초)은 뺀다 — 바쁜 컴퓨터에서 앞부분이 느리면 그만큼 일찍 멈춘다. 적어도 1초는 본다
+if [[ "${SCV_RECORD_SPENT:-}" =~ ^[1-9][0-9]?$ ]]; then LIMIT=$((LIMIT - SCV_RECORD_SPENT)); [[ "$LIMIT" -ge 1 ]] || LIMIT=1; fi
+unset SCV_RECORD_SPENT
 
 # shellcheck source=lib/plan-record.sh
 source "$SCRIPT_DIR/lib/plan-record.sh" 2>/dev/null || exit 0

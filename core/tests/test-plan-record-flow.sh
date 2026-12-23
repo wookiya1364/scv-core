@@ -636,6 +636,12 @@ if command -v jq >/dev/null 2>&1; then
   eq "T26 견줄 바탕은 그대로다" "$(cat "$WORK/base-before")" "$(cat "$R/scv/journal/.record-snap/A1")"
   rec snap --session s1 --agent A1
   has "T26 말을 보내 다시 끝나면 못 견준 수정까지 견준다" "빠짐: src/a.js" "$(rec stop-check --session s1 --agent A1)"
+  # 제한은 훅이 시작한 때부터 센다 — 훅의 앞부분이 이미 쓴 시간은 뺀다
+  R="$(mkrepo t26c)"; rec snap --session s1 --agent A1
+  ( cd "$R" && printf 'new\n' > src/a.js ); own A1 src/a.js
+  ( PATH="$STUB:$PATH"; export SCV_RECORD_LIMIT=90 SCV_RECORD_SPENT=89; rec stop-check --session s1 --agent A1 >/dev/null )
+  exec 9<>"$WORK/hold"; printf '\n\n\n\n\n\n\n\n' >&9; exec 9>&-
+  has "T26 훅이 앞에서 쓴 시간은 제한에서 뺀다" "${T}1초 안에 못 견줌" "$(grep "^unmatched" "$R/scv/journal/.lead-ledger")"
 fi
 
 # ---- 내용 합계는 저장해 두고, 바뀐 파일만 다시 읽는다

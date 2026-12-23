@@ -20,6 +20,7 @@
 #                                                      에이전트의 되돌릴 수 없는 명령 — 허가가 없으면 막는 까닭을 낸다(지우기는 받은 지울 허가로도, 자기 임시 폴더 안이면 허가 없이도 지나간다)
 #   lead.sh auto-launch | auto-message | auto-end --session <S> --agent <A> …
 #                                                      훅이 부른다 — 에이전트를 띄움 · 이미 띄운 에이전트에게 말을 보냄 · 에이전트가 끝남을 장부에 적는다
+#   lead.sh fill-ends --session <S> --transcript <T>   끝 훅이 끊겨 빠진 끝 줄을 채운다 — 기록 파일이 정말 끝났다고 말하는 에이전트만
 #   lead.sh gate-tool --session <S> --agent <A> --tool <도구 이름>
 #                                                      에이전트의 화면 조작 도구 호출 — 막지 않는다(아무것도 내지 않고 적지 않는다). 옛 래퍼의 훅이 불러도 지나간다
 #   lead.sh plan-made --session <S> --agent <A> [<쓰려는 파일> | --command <명령>]
@@ -43,7 +44,7 @@ CMD="${1:-}"
 [[ $# -gt 0 ]] && shift
 # 장부가 없으면 읽을 것이 없다 — 매 턴 도는 길이므로 아무것도 불러오기 전에 끝낸다.
 case "$CMD" in
-  gate-cmd|gate-tool|plan-made|scope|state|forward-done) [[ -s "$LEDGER" && ! -L "$LEDGER" ]] || exit 0 ;;
+  gate-cmd|gate-tool|plan-made|scope|state|forward-done|fill-ends)[[ -s "$LEDGER" && ! -L "$LEDGER" ]] || exit 0 ;;
 esac
 
 # shellcheck source=lib/settings.sh
@@ -214,6 +215,20 @@ lead_temp_only() {
   scv_lead_temp_own "$(lead_real_paths "$targets")" "$(pwd -P)" "$names" "$(scv_lead_others_files "$state" "$edits" "$AGENT")"
 }
 
+# @effect lead_agent_log
+# 이유: 에이전트의 기록 파일을 찾는다 — 대화 기록 파일 옆, 이 세션과 이어받은 앞 세션들의 폴더에서. 여럿이면 가장 나중에 바뀐 것, 없으면 빈 글
+lead_agent_log() {
+  local id="${1:-}" names="${2:-}" s f best=""
+  [[ "$id" =~ ^[A-Za-z0-9_-]+$ ]] || return 0
+  for s in $names; do
+    [[ "$s" =~ ^[A-Za-z0-9_-]+$ ]] || continue
+    f="${TRANSCRIPT%/*}/$s/subagents/agent-$id.jsonl"
+    [[ -f "$f" && ! -L "$f" ]] || continue
+    [[ -n "$best" && ! "$f" -nt "$best" ]] || best="$f"
+  done
+  printf '%s' "$best"
+}
+
 # @effect lead_answer_time
 # 이유: 이 세션의 선택 창 답이 적힌 시각을 읽는다 — 답 파일이 없으면 아무것도 내지 않는다
 lead_answer_time() {
@@ -374,6 +389,37 @@ case "$CMD" in
     [[ -n "$fact" ]] || exit 0
     IFS=$'\t' read -r plan steps why <<< "$fact"
     lead_append "$(scv_lead_ledger_row end "$(lead_now)" "$SESSION" "$AGENT" "$plan" "$steps" "auto" "" "$why")"
+    ;;
+  fill-ends)
+    # 매 턴 훅 · 턴 끝 훅 · 세션 시작 훅이 뒤에서 부른다(훅은 기다리지 않는다): 끝 훅이 호스트의 제한에 끊기면 끝 줄이 남지 않아 그 에이전트가
+    # 계속 도는 것으로 보인다. 장부에서 아직 도는 에이전트마다 그 기록 파일의 끝을 보고, 정말 끝나 있으면 끝난 그 시각으로 끝 줄을 적는다.
+    # 기록 파일이 없거나 끝났는지 알 수 없으면 적지 않는다 — 도는 에이전트를 끝난 것으로 적는 것이 빠진 줄보다 나쁘다.
+    lead_on || exit 0
+    [[ -n "$SESSION" && "$TRANSCRIPT" == */* ]] || exit 0
+    command -v jq >/dev/null 2>&1 || exit 0
+    seen="$(lead_rows)"; raw="$(lead_my_rows_raw)"; rows="$(scv_lead_one_name "$raw")"
+    names="$(scv_lead_sessions "$raw" "$SESSION")"
+    while IFS=$'\t' read -r tag who plan rest; do
+      [[ "$tag" == "worker" && -n "$who" ]] || continue
+      log="$(lead_agent_log "$who" "$names")"
+      if [[ -z "$log" ]]; then
+        # 호스트가 지은 이름이 먼저 적힌 에이전트 — 같은 계획의 띄움 줄에서 이 이름으로 묶인 다른 이름을 찾는다
+        while IFS=$'\t' read -r kind _ _ id given _; do
+          [[ "$kind" == "launch" && "$id" != "$who" && "$given" == "$plan" && "$(scv_lead_one_name "$raw" "$id")" == "$who" ]] || continue
+          log="$(lead_agent_log "$id" "$names")"; [[ -z "$log" ]] || break
+        done <<< "$raw"
+      fi
+      [[ -n "$log" ]] || continue
+      left="$(scv_lead_left_end "$(tail -c 262144 "$log" 2>/dev/null)" "$(lead_now)" "$(scv_lead_given_at "$rows" "$who")")"
+      [[ -n "$left" ]] || continue
+      fact="$(scv_lead_end_fact "$rows" "$who" "${left#*$'\n'}")"
+      [[ -n "$fact" ]] || continue
+      IFS=$'\t' read -r plan steps why <<< "$fact"
+      # 그 사이 장부에 줄이 늘었으면(끝 줄이 적혔거나 새 말이 갔을 수 있다) 적지 않고 다음 부름에 맡긴다
+      [[ "$(lead_rows)" == "$seen" ]] || break
+      lead_append "$(scv_lead_ledger_row end "${left%%$'\n'*}" "$SESSION" "$who" "$plan" "$steps" "auto" "" "$why")"
+      seen="$(lead_rows)"
+    done <<< "$(scv_lead_ledger_state "$rows")"
     ;;
   auto-message)
     # 훅(on-agent-message.sh)이 부른다: 본 세션이 이미 띄운 에이전트에게 말을 보냈다 — 다시 맡김 줄을 적는다. 장부에 띄움 줄이 없는

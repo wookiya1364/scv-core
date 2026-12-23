@@ -335,6 +335,62 @@ hasnt "T15 하나를 다시 깨웠으면 도는 동안 안내가 없다" "$RETRY
 end_hook "$R" s1 A ""
 has "T15 깨운 것이 또 말없이 끝나면 다시 안내한다" "$RETRY" "$(lead "$R" turn --session s1)"
 
+# ---------- T16. 끝 훅이 끊겨 빠진 끝 줄은 뒤에 채운다 — 도는 에이전트는 건드리지 않는다 ----------
+# 시각은 모두 지어낸 옛 시각이다(장부의 100초, 기록 파일의 1970년) — 실제 시간을 재지 않는다.
+said() { printf '{"type":"assistant","timestamp":"1970-01-01T00:%s.250Z","message":{"stop_reason":"%s","content":[{"type":"%s","text":"%s"}]}}\n' "$1" "$2" "$3" "$4"; }
+told() { printf '{"type":"user","isMeta":true,"timestamp":"1970-01-01T00:%s.250Z","message":{"content":"%s"}}\n' "$1" "$2"; }
+note() { printf '{"type":"attachment","timestamp":"1970-01-01T00:%s.250Z","attachment":{"type":"%s"}}\n' "$1" "$2"; }
+OVER="$(said 05:00 end_turn text "소품을 고쳤습니다.")"
+left() { scv_lead_left_end "$1" 1000 100; }
+eq "T16 스스로 마친 글이 마지막이면 끝난 것이다" "300${NL}소품을 고쳤습니다." "$(left "$OVER")"
+eq "T16 끊긴 훅의 자취가 뒤에 있어도 끝난 것이다" "300${NL}소품을 고쳤습니다." "$(left "$OVER$NL$(note 05:10 hook_cancelled)$NL$(note 05:11 prompt_snapshot)")"
+eq "T16 끝부분의 첫 줄이 잘려 있어도 읽는다" "300${NL}소품을 고쳤습니다." "$(left "tamp\":1}$NL$OVER")"
+eq "T16 도구를 부른 채면 도는 중이다" "" "$(left "$(said 05:00 tool_use text "고칩니다")")"
+eq "T16 끝 대조가 되돌려 보냈으면 도는 중이다" "" "$(left "$OVER$NL$(told 05:07 "Stop hook feedback: 기록을 적어라")")"
+eq "T16 새 말을 받았으면 도는 중이다" "" "$(left "$OVER$NL$(told 08:00 "이어서 표도")")"
+eq "T16 줄에 선 말이 있으면 끝났다고 하지 않는다" "" "$(left "$OVER$NL$(note 05:10 queued_command)")"
+eq "T16 막은 훅의 자취가 있으면 끝났다고 하지 않는다" "" "$(left "$OVER$NL$(note 05:10 hook_blocking_error)")"
+eq "T16 모르는 줄이 뒤에 있으면 끝났다고 하지 않는다" "" "$(left "$OVER$NL{\"type\":\"api-request\"}")"
+eq "T16 끝난 지 60초가 안 됐으면 기다린다(끝 훅이 대조하는 중일 수 있다)" "" "$(scv_lead_left_end "$OVER" 360 100)"
+eq "T16 마지막으로 일을 받기 전의 끝은 이번 일의 끝이 아니다" "" "$(scv_lead_left_end "$OVER" 1000 300)"
+row() { printf '%s\t%s\ts1\t%s\t%s\t-\t%s\t-\t%s\n' "$@"; }
+R="$(new_repo t16)"; TR="$WORK/t16-log/s2.jsonl"; mkdir -p "$WORK/t16-log/s1/subagents" "$WORK/t16-log/s2/subagents"; : > "$TR"
+L="$R/scv/journal/.lead-ledger"; TP=temp-20261215-1
+{ for a in A B C D E; do row launch 100 "$a" "$TP" "맡긴 일 $a" auto; done
+  row end 150 A "$TP" auto "첫 끝"; row resume 200 A "$TP" resumed "소품 고치기"
+  row launch 100 늪 "$P" "늪 고치기" -; row launch 101 F "$P" "늪 고치기" auto
+  printf 'adopt\t210\ts2\t-\t-\t-\t-\t-\ts1\n'; } > "$L"
+awk -F'\t' -v OFS='\t' -v p="$P" '$1 == "launch" && $5 == p { $6 = "4" } { print }' "$L" > "$L.x" && mv "$L.x" "$L"
+logs() { cat > "$WORK/t16-log/$1/subagents/agent-$2.jsonl"; }
+{ told 03:20 "소품을 고쳐라"; printf '%s\n' "$OVER"; note 05:10 hook_cancelled; } | logs s1 A
+{ said 05:00 tool_use text "고칩니다"; } | logs s1 B
+{ printf '%s\n' "$OVER"; told 05:07 "Stop hook feedback: 기록을 적어라"; } | logs s1 C
+printf '%s\n' "$OVER" | logs s1 D; told 06:00 "비운 뒤에 받은 말" | logs s2 D; touch -t 202001010000 "$WORK/t16-log/s1/subagents/agent-D.jsonl"
+said 05:30 end_turn text "늪을 고쳤습니다." | logs s1 F
+BEFORE="$(ledger "$R")"
+lead "$R" fill-ends --session s2 --transcript "$TR"
+NEW="$(ledger "$R" | tail -n +"$(( $(grep -c . <<<"$BEFORE") + 1 ))")"
+eq "T16 빠진 끝 줄만 실제로 끝난 시각으로 채운다(기록 파일이 없는 E 도 그대로 둔다)" \
+  "end${T}300${T}s2${T}A${T}$TP${T}-${T}auto${T}-${T}소품을 고쳤습니다.${NL}end${T}330${T}s2${T}늪${T}$P${T}4${T}auto${T}-${T}늪을 고쳤습니다." "$NEW"
+eq "T16 앞의 줄은 그대로다" "$BEFORE" "$(ledger "$R" | head -n "$(grep -c . <<<"$BEFORE")")"
+AFTER="$(ledger "$R")"; lead "$R" fill-ends --session s2 --transcript "$TR"
+eq "T16 다시 불러도 두 번 적지 않는다" "$AFTER" "$(ledger "$R")"
+lead "$R" fill-ends --session other --transcript "$TR"; lead "$R" fill-ends --session s2
+eq "T16 다른 세션 · 기록 자리를 모르면 아무것도 적지 않는다" "$AFTER" "$(ledger "$R")"
+R2="$(new_repo t16off)"; printf '{"SCV_LEAD":"off"}\n' > "$R2/scv/scv_settings.json"; printf '%s\n' "$BEFORE" > "$R2/scv/journal/.lead-ledger"
+lead "$R2" fill-ends --session s2 --transcript "$TR"
+eq "T16 지휘를 끈 프로젝트는 적지 않는다" "$BEFORE" "$(ledger "$R2")"
+# 훅 셋이 뒤에서 부른다 — 훅은 기다리지 않으므로, 여기서만 줄이 생길 때까지 잠깐씩 다시 본다
+hook_fills() {  # <이름> <훅> <훅 입력에 더할 칸(JSON)>
+  local d i; d="$(new_repo "$1")"; printf '%s\n' "$BEFORE" > "$d/scv/journal/.lead-ledger"
+  (cd "$d" && jq -cn --arg t "$TR" --argjson more "$3" '{session_id:"s2",transcript_path:$t} + $more' | bash "$CORE/template/hooks/$2" >/dev/null 2>&1)
+  for ((i = 0; i < 300; i++)); do [[ "$(kinds "$d" end)" -ge 3 ]] && break; sleep 0.1; done
+  eq "T16 $2 이 빠진 끝 줄을 채우게 한다" 3 "$(kinds "$d" end)"
+}
+hook_fills t16p on-user-prompt.sh '{"prompt":"어디까지 됐어?"}'
+hook_fills t16s on-session-start.sh '{"source":"resume"}'
+hook_fills t16e on-stop.sh '{"last_assistant_message":"끝"}'
+
 echo
 echo "PASS $pass · FAIL $failc"
 [[ "$failc" -eq 0 ]]

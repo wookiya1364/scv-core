@@ -11,7 +11,7 @@
 #       made(에이전트가 일하다 새 계획을 만듦 — 계획 칸에 그 계획 폴더 이름. 에이전트 하나 · 계획 하나에 한 줄. 상태는 바꾸지 않는다) ·
 #       resume(다시 맡김 — 본 세션이 이미 띄운 에이전트에게 말을 보냄. 끝난 에이전트도 다시 도는 에이전트가 된다. 메모 칸에 말의 제목)
 # resume 줄의 일 칸: resumed(끝난 에이전트를 깨움) · queued(도는 에이전트에게 감) · routed(넘기는 명령 · 허가의 글 — 이미 적힌 말이라 세지 않는다).
-# end 줄의 일 칸: auto(끝 훅이 적음 — 한 에이전트가 다시 돌면 끝날 때마다 한 줄).
+# end 줄의 일 칸: auto(끝 훅이 적음 — 한 에이전트가 다시 돌면 끝날 때마다 한 줄. 훅이 끊겨 빠진 줄은 fill-ends 가 뒤에 적는다 — 시각은 실제로 끝난 때다).
 # forward 줄의 일 칸: add(추가) · change(변경) · delete(삭제) — 일하는 중에 온 말의 갈래. 메모 칸에 받은 말.
 # 지울 허가를 쓴 줄: use, 일 칸에 "grant", 메모 칸에 그 파일(다른 허가의 일 이름과 섞이지 않는다).
 #
@@ -325,6 +325,48 @@ scv_lead_end_fact() {
   why="$(scv_lead_end_note "${3:-}")"
   [[ "$last" != "close" && ! ( "$last" == "end" && "$said" == "$why" ) ]] || return 0
   printf '%s\t%s' "$given" "$why"
+}
+
+# @pure
+# 역할: 장부의 줄들에서 한 에이전트가 마지막으로 일을 받은 시각(띄움 · 다시 맡김 · 전달 줄 가운데 가장 늦은 것)을 꺼낸다. 없으면 빈 글
+# 종류: 꺼내기/lead
+# 예: $'launch\t10\ts1\tA\tP\t4\t일\t-\tauto\nresume\t30\ts1\tA\tP\t4\tresumed\t-\t말\nend\t40\ts1\tA\tP\t4\tauto\t-\t끝' A → "30"
+# 예: $'launch\t10\ts1\tA\tP\t4\t일\t-\tauto' B → ""
+# 예: "" A → ""
+scv_lead_given_at() {
+  local rows="${1:-}" agent="${2:-}" T=$'\t' top="" kind time session who rest
+  [[ -n "$agent" ]] || return 0
+  while IFS="$T" read -r kind time session who rest; do
+    [[ "$who" == "$agent" && "$time" =~ ^[0-9]{1,12}$ ]] || continue
+    case "$kind" in launch|resume|forward) [[ -n "$top" && "$time" -le "$top" ]] || top="$time" ;; esac
+  done <<< "$rows"
+  printf '%s' "$top"
+}
+
+# @deterministic
+# 역할: 에이전트 기록 파일의 끝부분(JSON 줄들)을 보고, 그 에이전트가 정말 끝나 있으면 "끝난 시각(초)"과 다음 줄부터 마지막 말을 낸다. 끝났다고 보는 때: 마지막 말이 스스로 마친 글(end_turn)이고, 그 뒤에 새 말 · 되돌림 · 새 부름이 없고, 마지막으로 일을 받은 시각보다 뒤이고, 끝난 지 60초가 넘었다(끝 훅이 아직 대조하는 중일 수 있다). 하나라도 아니거나 모르면 아무것도 내지 않는다. 받는 값은 끝부분 · 지금 시각 · 마지막으로 일을 받은 시각
+# 종류: 판정/lead
+# 예: '{"type":"assistant","timestamp":"1970-01-01T00:00:20.5Z","message":{"stop_reason":"end_turn","content":[{"type":"text","text":"끝냄"}]}}' 100 10 → $'20\n끝냄'
+# 예: '{"type":"assistant","timestamp":"1970-01-01T00:00:20.5Z","message":{"stop_reason":"end_turn","content":[{"type":"text","text":"끝냄"}]}}' 70 10 → ""
+# 예: '{"type":"assistant","timestamp":"1970-01-01T00:00:20.5Z","message":{"stop_reason":"end_turn","content":[{"type":"text","text":"끝냄"}]}}' 100 30 → ""
+# 예: '{"type":"assistant","timestamp":"1970-01-01T00:00:20Z","message":{"stop_reason":"tool_use","content":[{"type":"text","text":"고친다"}]}}' 100 10 → ""
+# 예: "" 100 10 → ""
+scv_lead_left_end() {
+  local tail="${1:-}" now="${2:-}" given="${3:-}"
+  [[ "$tail" == *'"end_turn"'* && "$now" =~ ^[0-9]{1,12}$ && "$given" =~ ^[0-9]{1,12}$ ]] || return 0
+  # 마지막 말 뒤에 붙어도 되는 것은 훅의 결과(막은 것은 빼고)와 앱의 갈무리뿐이다 — 모르는 것이 있으면 끝났다고 하지 않는다
+  printf '%s\n' "$tail" | jq -Rrs --arg now "$now" --arg given "$given" '
+    [split("\n")[] | fromjson? | objects] as $all
+    | ([range(0; $all | length) | select($all[.].type == "assistant" or $all[.].type == "user")] | last) as $i
+    | select($i != null) | $all[$i] as $word
+    | select(all($all[$i + 1:][]; .type == "attachment" and ((.attachment.type? // "") | tostring
+        | . == "prompt_snapshot" or . == "deferred_tools_record" or (startswith("hook_") and (contains("block") | not)))))
+    | select($word.type == "assistant" and $word.message.stop_reason? == "end_turn")
+    | ([$word.message.content[]? | objects | select(.type == "text") | .text | strings] | last // "") as $said
+    | select($said != "")
+    | ($word.timestamp | strings | sub("\\.[0-9]+"; "") | fromdateiso8601) as $at
+    | select($at > ($given | tonumber) and ($now | tonumber) - $at > 60)
+    | "\($at)\n\($said[0:2000])"' 2>/dev/null || true
 }
 
 # @deterministic

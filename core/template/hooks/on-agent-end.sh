@@ -10,7 +10,12 @@
 # ONE JSON object; session_id, agent_id and last_assistant_message are read.
 #
 # The agent's stop is never held: whatever goes wrong here, this hook prints nothing and leaves with code 0.
+#
+# The end row comes after the plan-record check: an agent the check turns back has not ended. The host cuts this hook
+# off at its own limit (10 s in the wrapper), and then no end row is written — so the check's own 7 s are counted from
+# the start of this hook. An end that is cut off all the same is written later (lead.sh fill-ends, behind the turn hooks).
 set -u
+SECONDS=0
 
 # >>> scv-project-root — keep these lines the same in every hook (tests/test-hooks-subfolder.sh checks it)
 # The session's working directory may sit in a subfolder of the project (a `cd` that stayed there). Testing
@@ -49,7 +54,7 @@ _scv_last="$(printf '%s' "$INPUT" | jq -r 'try ((.last_assistant_message // "") 
 _scv_rec="$(dirname "$_scv_lead")/record.sh"
 if [[ "${SCV_RECORD_CHECK:-on}" != "off" && -f "$_scv_rec" ]]; then
   _scv_tp="$(printf '%s' "$INPUT" | jq -r 'try (.agent_transcript_path // "" | strings) catch empty' 2>/dev/null || true)"
-  _scv_why="$(bash "$_scv_rec" stop-check --session "$_scv_sid" --agent "$_scv_aid" --last "$_scv_last" --transcript "$_scv_tp" 2>/dev/null | head -c 6000 || true)"
+  _scv_why="$(SCV_RECORD_SPENT="$SECONDS" bash "$_scv_rec" stop-check --session "$_scv_sid" --agent "$_scv_aid" --last "$_scv_last" --transcript "$_scv_tp" 2>/dev/null | head -c 6000 || true)"
   if [[ -n "${_scv_why//[[:space:]]/}" ]]; then
     jq -cn --arg r "$_scv_why" '{decision:"block",reason:$r}' 2>/dev/null || true
     exit 0
