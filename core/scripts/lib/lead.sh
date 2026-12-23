@@ -365,8 +365,8 @@ scv_lead_left_end() {
     | ([$word.message.content[]? | objects | select(.type == "text") | .text | strings] | last // "") as $said
     | select($said != "")
     | ($word.timestamp | strings | sub("\\.[0-9]+"; "") | fromdateiso8601) as $at
-    | select($at > ($given | tonumber) and ($now | tonumber) - $at > 60)
-    | "\($at)\n\(if ($said | length) > 2000 then $said[0:1000] + "\n" + $said[-1000:] else $said end)"' 2>/dev/null || true
+    | select(([$at, ($given | tonumber) + 1] | max) == $at and ([($now | tonumber), $at + 61] | max) == ($now | tonumber))
+    | "\($at)\n\(if $said[2000:] != "" then $said[0:1000] + "\n" + $said[-1000:] else $said end)"' 2>/dev/null || true
 }
 
 # @deterministic
@@ -388,13 +388,13 @@ scv_lead_left_scopes() {
     $1 == "end" || $1 == "close" { at[$4] = $2 }
     $1 == "end" { note[$4] = $9; said[$4] = $8 }
     END {
-      for (i = 1; i <= n; i++) {
+      for (i = 1; i in order; i++) {
         a = order[i]
         if (last[a] != "end" || said[a] ~ /^said:/ || steps[a] !~ /[0-9]/ || plan[a] == "" || plan[a] == "-" || plan[a] ~ /^temp-/) continue
         print "left\t" a "\t" plan[a] "\t" steps[a] "\t" given[a] "\t" at[a] "\t" note[a]
-        for (j = 1; j <= n; j++) {
+        for (j = 1; j in order; j++) {
           b = order[j]
-          if (b == a || plan[b] != plan[a] || (from[b] + 0 < at[a] + 0) || (last[b] != "end" && last[b] != "close")) continue
+          if (b == a || plan[b] != plan[a] || (from[b] - at[a]) ~ /^-/ || (last[b] != "end" && last[b] != "close")) continue
           print "next\t" a "\t" b "\t" at[b] "\t" note[b]
         }
       }
@@ -415,7 +415,7 @@ scv_lead_step_records() {
     | .message.content[]? | objects | select(.type == "tool_result") | .content
     | if type == "string" then . else ([.[]? | objects | .text // empty | strings] | join("\n")) end
     | split("\n")[] | select(startswith("PROGRESS: "))
-    | capture("^PROGRESS: (?<name>[^ ]+) \\((?<step>[0-9]+)[a-z]?단계 (?<state>doing|done|review|blocked):")
+    | capture("^PROGRESS: (?\u003cname\u003e[^ ]+) \\((?\u003cstep\u003e[0-9]+)[a-z]?단계 (?\u003cstate\u003edoing|done|review|blocked):")
     | select((.name | sub("/PLAN\\.md$"; "") | sub("/$"; "") | split("/") | last) == $plan)
     | "\($at)\t\(.step)\t\(.state)"' 2>/dev/null || true
 }
@@ -1927,7 +1927,7 @@ scv_lead_said_kind() {
   [[ -n "${1//[[:space:]]/}" ]] || return 0
   printf '%s' "$1" | jq -Rrs '
     # "남은 일은 없습니다"는 남았다는 말이 아니다 — 그런 말은 빼고 본다. 조건이 붙은 말("끝날 때까지 할 일은 없습니다")은 빼지 않는다
-    def denied: if test("때까지|동안|말고|빼고|외에|밖에|제외|(?<![화장측전정표도단])면[ ,]|(뒤|후)(에|에는)?,? (더 |이제 )?(남은|할)") then .
+    def denied: if test("때까지|동안|말고|빼고|외에|밖에|제외|(^|[^화장측전정표도단])면[ ,]|(뒤|후)(에|에는)?,? (더 |이제 )?(남은|할)") then .
       else gsub("((아직|더|더는|이제|따로|현재) )*((남은|남아 있는|남겨 둔|더 할|안 끝난|끝나지 않은|못 ?끝낸|못 ?받은|못 ?한|막힌|멈춘|미룬|기다리는( 중인)?|기다릴|(뒤에서 )?(도는|돌고 있는)|(답|허락|허가|결정|선택)(이|을|를)? ?(필요한|기다리는|받아야 할|받을)|(정|결정|선택)(할|해야 할)|고를|골라야 할|물을) (것|거|건|게|일|곳|문제|작업|단계|부분|시험|명령|에이전트)|막힘|멈춤|기다림)(은|는|이|가|도)?( (하나도|더는?|이제|따로|전혀))* 없(습니다|었습니다|었음|음|다(?!고|면|는)|고|으며|네요|어요|이)|(nothing|no (work|tasks?|steps?|items?|parts?))( else)?( is| are)?( left)? ?(remains?|remaining|left|blocked|unfinished)|no remaining [a-z]+"; ""; "i") end;
     def has($w): denied | test($w; "i");
     def waits: has("기다리(는 중|고 있|겠|며)|기다립니다|기다린 (뒤|후)|[^인] 기다림|(^|[^가-힣])[가-힣]{1,6}는 중(입니다|이고|이라|이며|임|\\W*$)|(돌|돌리|받|만들|찍|뽑|굽|올리|확인하)고 있(습니다|고|음|어)|뒤에서 (시작|돌|도는)|(끝나면|오면|되면|뜨면|풀리면|알리면) .*(겠습니다|겠음)\\W*$|(끝나면|오면) .*(알림|알려|알립|마무리|보고|이어|넘어|시작|검토|만듭|넣습)|\\d+시( ?\\d+분)?(부터|쯤|에) .*(받습니다|시작합니다|겠습니다)\\W*$|분?부터입니다|(오면|끝나면|풀리면|되는 대로|지는 대로) .*(받|이어|잇|올리)[^.]{0,8}(습니다|니다|음)|(풀릴|끝날|올) 때까지 .*(없습니다|기다)|waiting (for|until)|still running|running in the background|I.ll (continue|check|resume|go on)") and (has("고쳤|바꿨|없앴") | not);
@@ -1935,9 +1935,9 @@ scv_lead_said_kind() {
     def stops: (has("절반만|나머지[^.]*아직|(멈췄|막혔)(습니다|음|다)\\W*$|안 됐(습니다|음|다)|만 남(았|음)|끝난 것이 아|끝나지 않") and (has("기록|지시|plan-link") | not))
       or (has("멈췄|멈춥|멈춤|멈추고|막혔(습|고|음|어|다)|막혀|막힘|막아서|못 ?끝|못 ?했|못했|못함|못 ?받|절반|중간까지|일부만|남기고|남았|남음|남아 있(습|고|음|어)|남은 (것|일)(은|이) |나머지는|아직|unfinished|not finished|stopped|blocked|remain")
         and (has("커밋|배포|확인|시험|서버|실제|눈으로|귀로|보지|들어 ?보|기록|지시|commit|deploy|막힘을|막혔던|못 받던|멈춤 없이|다른 (길|방법)(로|으로)") | not));
-    [gsub("\\*\\*|\r"; "") | split("\n")[] | gsub("^[ #*>-]+|[ #*>-]+$"; "") | select(. != "")] as $lines
-    | select($lines | length > 0)
-    | ([$lines[0] | gsub("(?<end>[.?!])[\"”)*]*\\s+"; "\(.end)\n") | split("\n")[] | select(test("\\S"))][0:3]) as $head
+    [gsub("\\*\\*|\r"; "") | split("\n")[] | gsub("^[ #*\u003e-]+|[ #*\u003e-]+$"; "") | select(. != "")] as $lines
+    | select($lines != [])
+    | ([$lines[0] | gsub("(?\u003cend\u003e[.?!])[\"”)*]*\\s+"; "\(.end)\n") | split("\n")[] | select(test("\\S"))][0:3]) as $head
     | [$lines[1:][] | select(test("^\\W*[`/(\\[]|^(사진|파일|영상|그림|확인 사진|Sources?)[^가-힣]{0,3}[:(]|^\\|") | not)] as $body
     | [$body[] | select(test("^다음|^(사용자에게 |사용자가 )?(물을|정할|고를|결정할|정해야 할|골라야 할) (것|일)"))] as $after
     | if any(($head + $after)[]; waits) then "said:wait"
