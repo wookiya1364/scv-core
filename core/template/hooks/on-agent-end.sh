@@ -46,8 +46,9 @@ _scv_row="$(printf '%s' "$INPUT" | jq -r 'try ([(.session_id // ""), (.agent_id 
 IFS=$'\t' read -r _scv_sid _scv_aid <<< "$_scv_row"
 [[ -n "$_scv_sid" && -n "$_scv_aid" ]] || exit 0
 # The agent's last words (their first line) go into the end row as the reason it ended — the pane shows it at the
-# foot of that agent's box. Only the head of the message is passed on; none → the row says "auto" as before.
-_scv_last="$(printf '%s' "$INPUT" | jq -r 'try ((.last_assistant_message // "") | strings | .[0:2000]) catch empty' 2>/dev/null || true)"
+# foot of that agent's box. Of a long message the head and the tail are passed on: what it still waits for or asks is
+# often said last, and an agent that asks has not finished. None → the row says "auto" as before.
+_scv_last="$(printf '%s' "$INPUT" | jq -r 'try ((.last_assistant_message // "") | strings | if length > 2000 then .[0:1000] + "\n" + .[-1000:] else . end) catch empty' 2>/dev/null || true)"
 # Plan-record check (plan 20261222-wookiya1364-plan-code-match): an agent that changed files must have a plan record naming them and
 # another agent's check before it may end. scripts/record.sh prints the reason to turn the agent back (empty = may end). Any failure
 # there lets the agent end (never trap it). A turned-back agent has not ended, so no end row is written.

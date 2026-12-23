@@ -72,8 +72,9 @@
 - 예: `"" → ""`
 
 ### scv_lead_left_scopes
-- 역할: 지휘 장부의 줄들에서 아직 닫히지 않은 채 끝난 에이전트(단계를 맡고, 마지막 줄이 끝남인 것)를 "left<탭>에이전트<탭>계획<탭>단계<탭>마지막으로 일을 받은 시각<탭>끝난 시각<탭>끝 글"로, 그 끝 뒤에 같은 계획에 새로 띄워져 이미 끝난 에이전트를 "next<탭>앞 에이전트<탭>에이전트<탭>끝난 시각<탭>끝 글"로 바로 밑에 낸다. 임시 계획은 내지 않는다
+- 역할: 지휘 장부의 줄들에서 아직 닫히지 않은 채 끝난 에이전트(단계를 맡고, 마지막 줄이 끝남인 것)를 "left<탭>에이전트<탭>계획<탭>단계<탭>마지막으로 일을 받은 시각<탭>끝난 시각<탭>끝 글"로, 그 끝 뒤에 같은 계획에 새로 띄워져 이미 끝난 에이전트를 "next<탭>앞 에이전트<탭>에이전트<탭>끝난 시각<탭>끝 글"로 바로 밑에 낸다. 임시 계획과, 마지막 말이 다 마친 말이 아닌 끝(증거 칸이 said:…)은 내지 않는다
 - 위치: scripts/lib/lead.sh · @deterministic · sh
+- 예: `$'launch\t1\ts1\tA\tP\t4\t일\t-\tauto\nend\t2\ts1\tA\tP\t4\tauto\tsaid:ask\t안을 그림' → ""`
 - 예: `$'launch\t1\ts1\tA\tP\t4\t일\t-\tauto\nend\t2\ts1\tA\tP\t4\tauto\t-\t다 함\nlaunch\t3\ts1\tB\tP\t-\t일\t-\tauto\nend\t5\ts1\tB\tP\t-\tauto\t-\t이어서 함' → $'left\tA\tP\t4\t1\t2\t다 함\nnext\tA\tB\t5\t이어서 함'`
 - 예: `$'launch\t1\ts1\tA\tP\t4\t일\t-\tauto\nend\t2\ts1\tA\tP\t4\tauto\t-\t다 함\nresume\t3\ts1\tA\tP\t4\tresumed\t-\t더' → ""`
 - 예: `$'launch\t1\ts1\tA\tP\t4\t일\t-\tauto\nend\t2\ts1\tA\tP\t4\tauto\t-\t다 함\nclose\t3\ts1\tA\tP\t4\t-\t-\t-' → ""`

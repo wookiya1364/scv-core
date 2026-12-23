@@ -540,7 +540,7 @@ plan_open() {
 }
 
 # @effect step_ask
-# 이유: 끝나도 되는 에이전트의 계획을 읽어, 맡은 단계의 끝이 적히지 않았으면 적으라는 글을 낸다 — 단계가 "시작"으로 남아 마친 일이 닫히지 않던 것을 막는다. 끝을 대신 적지 않는다. 물은 바로 다음 끝은 막지 않고(할 일이 남았을 수 있다), 맡긴 말 하나에 3번까지 묻는다. 멈췄다 · 못 했다고 말하며 끝나면 묻지 않는다. 물었으면 성공(0)
+# 이유: 끝나도 되는 에이전트의 계획을 읽어, 맡은 단계의 끝이 적히지 않았으면 적으라는 글을 낸다 — 단계가 "시작"으로 남아 마친 일이 닫히지 않던 것을 막는다. 끝을 대신 적지 않는다. 물은 바로 다음 끝은 막지 않고(할 일이 남았을 수 있다), 맡긴 말 하나에 3번까지 묻는다. 멈췄다 · 못 했다고 말하거나 뒤에서 도는 일을 기다린다고 말하며 끝나면 묻지 않는다. 물었으면 성공(0)
 step_ask() {
   local file="$PROMOTE/$PLAN/PLAN.md" text open_steps from count last
   case "$PLAN" in ""|-|temp-*) return 1 ;; esac
@@ -556,6 +556,8 @@ step_ask() {
     $3 == a && ($2 + 0 >= from + 0) && ($1 == "step" || $1 == "stepped") { last = $1; if ($1 == "step") n++ } END { print n + 0 "|" last }' "$RL" 2>/dev/null)"
   if [[ "$last" == "step" ]]; then rec_append stepped "$open_steps"; return 1; fi
   [[ "${count:-0}" -lt 3 ]] || return 1
+  # 뒤에서 도는 일을 기다린다고 말한 끝은 일의 끝이 아니다 — 깨어나 정말 끝날 때 묻는다
+  [[ "$(scv_lead_said_kind "$LAST")" != "said:wait" ]] || return 1
   rec_append step "$open_steps"
   scv_pr_step_text "$AGENT" "$PLAN" "$open_steps" "$SCRIPT_DIR/plan-link.sh" "$PWD"
 }

@@ -392,36 +392,57 @@ hook_fills t16s on-session-start.sh '{"source":"resume"}'
 hook_fills t16e on-stop.sh '{"last_assistant_message":"끝"}'
 
 # ---------- T17. 일을 마쳤는데 계획의 단계만 "시작"으로 남은 에이전트는 증거가 있을 때만 닫힌다 ----------
-# 에이전트마다 단계 하나씩: A 이어받아 끝냄 · B 스스로 끝을 적은 뒤 남이 다시 엶 · C 증거 없음 · D 못 끝냈다고 말함 · E 막힘 · F 이미 끝 · G 이어받은 이가 못 끝냄
+# 에이전트마다 단계 하나씩: A 뒤의 이가 시작만 적음 · B 스스로 끝을 적은 뒤 남이 다시 엶 · C 증거 없음 · D 못 끝냈다고 말함 · E 막힘 · F 이미 끝 · G 뒤의 이가 끝을 적음 · H 확인 기다림만 적음
 R="$(new_repo t17)"; TR="$WORK/t17-log/s1.jsonl"; mkdir -p "$WORK/t17-log/s1/subagents" "$R/scv/promote/p17"; : > "$TR"
 L="$R/scv/journal/.lead-ledger"
 { printf -- '---\ntitle: t\nstatus: testing\n---\n# t\n\n## Suggested path\n\n'
-  for n in 1 2 3 4 5 6 7; do printf '%s. 일 %s\n' "$n" "$n"; done; printf '\n## 변경 이력\n\n'
-  for n in 1 2 3 4 7; do printf -- '- **2026-12-22 진행** — %s단계 시작: x\n' "$n"; done
+  for n in 1 2 3 4 5 6 7 8; do printf '%s. 일 %s\n' "$n" "$n"; done; printf '\n## 변경 이력\n\n'
+  for n in 1 2 3 4 7 8; do printf -- '- **2026-12-22 진행** — %s단계 시작: x\n' "$n"; done
   printf -- '- **2026-12-22 진행** — 5단계 막힘: x\n- **2026-12-22 진행** — 6단계 끝: x\n'; } > "$R/scv/promote/p17/PLAN.md"
 srow() { printf '%s\t%s\ts1\t%s\tp17\t%s\t%s\t-\t%s\n' "$@"; }
 wrote() { printf '{"type":"user","timestamp":"1970-01-01T00:%s.250Z","message":{"content":[{"type":"tool_result","content":"%s"}]}}\n' "$1" "$2" >> "$WORK/t17-log/s1/subagents/agent-$3.jsonl"; }
-{ n=0; for a in A B C D E F G; do n=$((n + 1)); srow launch 100 "$a" "$n" "일 $a" auto; done
+{ n=0; for a in A B C D E F G H; do n=$((n + 1)); srow launch 100 "$a" "$n" "일 $a" auto; done
   srow end 200 A 1 auto "그림을 넣었습니다."; srow end 200 B 2 auto "고쳤습니다."; srow end 200 C 3 auto "고쳤습니다."
-  srow end 200 D 4 auto "도구가 없어 끝내지 못했습니다."; srow end 200 E 5 auto "고쳤습니다."; srow end 200 F 6 auto "고쳤습니다."; srow end 200 G 7 auto "고쳤습니다."
-  srow launch 300 N - "이어서" auto; srow end 400 N - auto "마저 넣었습니다."
-  srow launch 300 M - "이어서" auto; srow end 400 M - auto "도구가 없어 멈춤"; } > "$L"
+  srow end 200 D 4 auto "도구가 없어 끝내지 못했습니다."; srow end 200 E 5 auto "고쳤습니다."; srow end 200 F 6 auto "고쳤습니다."; srow end 200 G 7 auto "고쳤습니다."; srow end 200 H 8 auto "고쳤습니다."
+  srow launch 300 N - "이어서" auto; srow end 400 N - auto "마저 넣었습니다. 나머지는 아직입니다."
+  srow launch 300 M - "이어서" auto; srow end 400 M - auto "마저 했습니다."; } > "$L"
 for a in A C D E G; do wrote 02:30 "PROGRESS: p17 (1단계 doing: x)" "$a"; done
-wrote 02:30 "PROGRESS: scv/promote/p17 (2단계 review: x)" B
+wrote 02:30 "PROGRESS: scv/promote/p17 (2단계 done: x)" B
+wrote 02:30 "PROGRESS: p17 (8단계 review: x)" H
 wrote 02:30 "PROGRESS: p17 (5단계 done: x)" E
 wrote 02:30 "PROGRESS: other (3단계 done: x)" C
 wrote 01:00 "PROGRESS: p17 (3단계 done: 이번 일을 받기 전의 것)" C
-wrote 06:00 "PROGRESS: p17 (1단계 doing: x)" N; wrote 06:10 "PROGRESS: p17 (4단계 doing: x)" N; wrote 06:20 "PROGRESS: p17 (7단계 doing: x)" M
+wrote 06:00 "PROGRESS: p17 (1단계 doing: x)" N; wrote 06:10 "PROGRESS: p17 (4단계 doing: x)" N; wrote 06:20 "PROGRESS: p17 (7단계 done: x)" M
 BEFORE="$(ledger "$R")"; PLAN_WAS="$(cat "$R/scv/promote/p17/PLAN.md")"
 lead "$R" fill-ends --session s1 --transcript "$TR"
-eq "T17 이어받아 끝난 것과 스스로 끝을 적은 것만 닫는다" \
-  "close${T}200${T}s1${T}A${T}p17${T}-${T}auto${T}-${T}1단계는 N 가 이어받아 끝남${NL}close${T}200${T}s1${T}B${T}p17${T}-${T}auto${T}-${T}2단계는 스스로 끝을 적음" \
+eq "T17 그 단계에 끝 기록이 있던 것만 닫는다(시작 · 확인 기다림 기록으로는 닫지 않는다)" \
+  "close${T}200${T}s1${T}B${T}p17${T}-${T}auto${T}-${T}2단계의 끝을 스스로 적음${NL}close${T}200${T}s1${T}G${T}p17${T}-${T}auto${T}-${T}7단계의 끝은 M 가 적음" \
   "$(ledger "$R" | tail -n +"$(( $(grep -c . <<<"$BEFORE") + 1 ))")"
 eq "T17 계획의 단계는 고치지 않는다" "$PLAN_WAS" "$(cat "$R/scv/promote/p17/PLAN.md")"
 hasnt_closed="$(scv_lead_ledger_state "$(ledger "$R")" | grep -c '^closed' || true)"
 eq "T17 닫힘 줄은 단계가 끝났다는 말이 아니다" 0 "$hasnt_closed"
 AFTER="$(ledger "$R")"; lead "$R" fill-ends --session s1 --transcript "$TR"
 eq "T17 다시 불러도 두 번 적지 않는다" "$AFTER" "$(ledger "$R")"
+# 끝 기록이 있어도 마지막 말이 다 마친 말이 아니면 닫지 않는다 — 갈래가 적힌 줄도, 첫 줄뿐인 옛 줄도
+not_over() {  # <증거 칸> <끝 글> → 닫힘 줄의 수
+  { srow launch 100 B 2 "일 B" auto; printf 'end\t200\ts1\tB\tp17\t2\tauto\t%s\t%s\n' "$1" "$2"; } > "$L"
+  lead "$R" fill-ends --session s1 --transcript "$TR"; kinds "$R" close
+}
+eq "T17 다 마친 말이면 닫는다" 1 "$(not_over - "고쳤습니다.")"
+eq "T17 끝에서 물은 일(said:ask)은 닫지 않는다" 0 "$(not_over said:ask "안 셋을 그렸습니다.")"
+for w in "앞의 둘을 넣었습니다. 나머지는 아직입니다." "녹화가 뒤에서 돌고 있습니다." "안 셋을 그렸습니다. 어느 안으로 할지 정해 주세요."; do eq "T17 옛 줄: $w" 0 "$(not_over - "$w")"; done
+
+# ---------- T18. 마지막 말이 다 마친 말이 아니면 끝 줄에 그 갈래를 적는다 — 긴 글의 끝에서 물은 것도 ----------
+kind_of() { scv_lead_said_kind "$1"; }
+for w in "앞의 두 장을 넣었습니다. 나머지는 아직입니다." "아직 끝난 것이 아닙니다." "절반만 했습니다."; do eq "T18 남았다: $w" "said:left" "$(kind_of "$w")"; done
+for w in "녹화가 뒤에서 돌고 있습니다." "빌드가 끝나기를 기다리는 중입니다."; do eq "T18 기다린다: $w" "said:wait" "$(kind_of "$w")"; done
+for w in "안 셋을 그렸습니다. 어느 안으로 할지 정해 주세요." "사용자가 골라야 합니다." "올려도 되는지 알려 주시면 올리겠습니다."; do eq "T18 묻는다: $w" "said:ask" "$(kind_of "$w")"; done
+for w in "그림 셋을 넣고 화면으로 확인했습니다. 배포는 아직 하지 않았습니다." "막혔던 곳을 풀고 끝냈습니다." "남아 있던 옛 이름을 모두 바꿨습니다."; do eq "T18 마쳤다: $w" "" "$(kind_of "$w")"; done
+eq "T18 가운데의 덧붙임은 끝남을 막지 않는다" "" "$(kind_of "다 넣었습니다.${NL}- 소리는 아직 없습니다${NL}- 사진: a.png")"
+R="$(new_repo t18)"; launch_hook "$R" s1 A "안 그리기"; launch_hook "$R" s1 B "표 고치기"
+long="안 셋을 그렸습니다.${NL}$(printf -- '- 자세한 설명 줄입니다\n%.0s' $(seq 1 300))${NL}다음 행동: 어느 안으로 할지 정해 주세요."
+end_hook "$R" s1 A "$long"; end_hook "$R" s1 B "표를 고쳤습니다."
+eq "T18 끝 줄의 증거 칸에 갈래가, 까닭 칸에 첫 줄이 있다" "A${T}said:ask${T}안 셋을 그렸습니다.${NL}B${T}-${T}표를 고쳤습니다." "$(ledger "$R" | awk -F'\t' -v OFS='\t' '$1 == "end" { print $4, $8, $9 }')"
 
 echo
 echo "PASS $pass · FAIL $failc"
