@@ -31,7 +31,8 @@ jobs="$(mktemp "$D/jobs.XXXXXX")"
   echo "one deadcode $B5 core/scripts/dead-code.sh check"
   echo "one purity $B5 core/scripts/check-purity.sh"
   echo "one catalog32 $B3 core/scripts/pure-catalog.sh check"
-  for t in $CORE_TESTS; do
+  # test-pipe-grep 은 core · tests · tools 의 셸 파일을 모두 훑는다 — 무엇이 바뀌었든 늘 돌린다. CORE_TESTS 에 또 적혀 있어도 한 번만
+  for t in $(printf '%s\n' test-pipe-grep $CORE_TESTS | awk '!seen[$0]++'); do
     [[ -f "core/tests/$t.sh" ]] || { echo "one $t.32 $B3 -c 'echo 시험이 없음; exit 1'"; continue; }
     echo "one $t.32 $B3 core/tests/$t.sh"
   done

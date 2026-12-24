@@ -114,7 +114,7 @@ before="$(refs)"; rehearse; rc=$?; last="$(tail -1 "$S/dry.out")"
 [[ $rc -eq 0 && "$last" == *"CHAIN-END rc=0 연습 끝 — 밖에 쓴 것 없음" ]] && ok "R2a 끝 코드 0" || fail "R2a rc=$rc $(tail -4 "$S/dry.out") · $(tail -3 "$S/run/chain-dry-out.log")"
 [[ ! -e "$S/writes" && "$(refs)" == "$before" && ! -s "$S/calls" ]] && ok "R2b 밖에 쓴 것 0 — GitHub 에 쓰는 명령 0번 · 세 저장소의 가지 그대로" || fail "R2b $(cat "$S/writes" "$S/calls" 2>/dev/null)"
 [[ "$(grep -c '(연습)' "$S/dry.out")" == 10 && "$(grep -oE '\] [1-8]/8 ' "$S/dry.out" | sort -u | wc -l | tr -d ' ')" == 8 ]] && ok "R2c ready 는 진짜로 보고, 나머지 10단계는 할 일을 말하기만 한다" || fail "R2c $(cat "$S/dry.out")"
-grep -q "1/8 끝 — $(git -C "$CWD" rev-parse --short HEAD) .*공개되면 안 되는 글 없음" "$S/dry.out" && grep -c 'SWEEP-OK' "$S/run/chain-dry-out.log" | grep -qx 3 && ok "R2d 세 저장소에서 더한 글을 모두 훑었다 — 이 프로그램의 글도 제 검사를 통과한다" || fail "R2d $(cat "$S/run/chain-dry-out.log")"
+grep -q "1/8 끝 — $(git -C "$CWD" rev-parse --short HEAD) .*공개되면 안 되는 글 없음" "$S/dry.out" && grep -qx 3 <<<"$(grep -c 'SWEEP-OK' "$S/run/chain-dry-out.log")" && ok "R2d 세 저장소에서 더한 글을 모두 훑었다 — 이 프로그램의 글도 제 검사를 통과한다" || fail "R2d $(cat "$S/run/chain-dry-out.log")"
 grep -q 'mac-gap.sh wrapper wookiya1364/scv-claude-code <PR>' "$S/dry.out" && grep -q 'mac-gap.sh wrapper wookiya1364/scv-codex <PR>' "$S/dry.out" && ok "R2e 두 래퍼 모두 이 맥의 도구를 거친다" || fail "R2e"
 echo "숨길낱말 이 들어간 글" >> "$S/run/core-pr.title"; rehearse; rc=$?
 [[ $rc -eq 1 && "$(cat "$S/run/chain-dry.done")" == rc=1*"PR 글 core-pr 에 공개되면 안 되는 글"* ]] && ok "R2f 숨길 말이 있으면 연습에서도 멈춘다" || fail "R2f rc=$rc $(cat "$S/run/chain-dry.done")"

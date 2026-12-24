@@ -369,7 +369,7 @@ mg_shard() { # <조각 번호> <로그 파일>
   mg_watch; rc=$?
   MG_CHILD=""
   # 끝 코드만 믿지 않는다 — 통과 기록은 합치는 근거다. 시험 실행기의 끝 줄(통과 1개 이상 · 실패 0)이 있어야 통과로 센다
-  if [[ $rc -eq 0 ]] && ! tail -n 1 "$2" | grep -q '^run-focused: pass=[1-9][0-9]* fail=0 '; then
+  if [[ $rc -eq 0 ]] && ! grep -q '^run-focused: pass=[1-9][0-9]* fail=0 ' <<<"$(tail -n 1 "$2")"; then
     echo "::error::끝 코드는 0 인데 시험 실행기의 끝 줄이 없다 — 통과로 세지 않는다" >> "$2"; rc=1
   fi
   return "$rc"
