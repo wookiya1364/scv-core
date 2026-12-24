@@ -198,17 +198,22 @@ jobs:
           MACOS: ${{ needs.plan.outputs.macos }}
           SHARDS: ${{ needs.shards-macos.result }}
         run: |
+          # >>> macos-verdict — replayed by tests/test-mac-gap.sh; keep both markers.
           echo "plan=$PLAN_RESULT full=$FULL macos=$MACOS shards=$SHARDS"
-          [[ "$PLAN_RESULT" == "success" ]] || exit 1
+          block() { echo "::error::$1"; exit 1; }
+          [[ "$PLAN_RESULT" == "success" ]] || block "계획 작업(plan)이 '$PLAN_RESULT' 로 끝나 맥 조각을 판정할 수 없다 — 그 작업의 로그를 볼 것"
           if [[ "$FULL" == "true" && "$MACOS" == "yes" ]]; then
             case "$SHARDS" in
               success) ;;
-              cancelled) bash tools/mac-gap.sh verdict ;;
-              *) exit 1 ;;
+              # 자리를 못 받은 조각의 결과는 abandoned 다(0.136.0 릴리스의 PR 에서 네 시도가 모두 이 낱말이었다). 사람이 취소했거나
+              # 판정만 다시 돌리면 cancelled 다. 어느 쪽이든 조각을 하나씩 읽어 진짜 실패와 가르는 일은 도구가 한다.
+              abandoned|cancelled) bash tools/mac-gap.sh verdict ;;
+              *) block "맥 조각의 결과가 '$SHARDS' 라서 막는다 — 통과하지 못한 Shard (macos …) 의 로그를 볼 것" ;;
             esac
           else
-            [[ "$SHARDS" == "skipped" ]]
+            [[ "$SHARDS" == "skipped" ]] || block "맥 조각을 돌리지 않는 PR 인데 조각의 결과가 '$SHARDS' 다 — 건너뜀(skipped)이어야 한다"
           fi
+          # <<< macos-verdict
 
   deckui:
     name: DeckUI

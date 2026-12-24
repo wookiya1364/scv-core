@@ -227,8 +227,46 @@ loop_case "$WORK/l3" same 1; rc=$?
 loop_case "$WORK/l4" same 0 refuse; rc=$?
 [[ $rc -eq 1 && ! -f "$WORK/l4/endless" && "$(cat "$WORK/l4/out.txt")" == *"다시 돌리기를"* ]] && ok "G7d 다시 돌리기가 계속 거절되면 까닭을 찍고 멈춘다" || fail "G7d rc=$rc $(cat "$WORK/l4/out.txt")"
 
-echo "G4. 워크플로"
+echo "G8. 0.136.0 릴리스의 실제 기록(PR 657) — core-ci.yml 의 맥 판정 단계를 잘라 그대로 돌린다"
 WF="$ROOT/.github/workflows/core-ci.yml"
+REC="$HERE/fixtures/mac-checks/pr657-jobs.tsv"
+awk '/# >>> macos-verdict/ { f = 1 } /# <<< macos-verdict/ { f = 0 } f' "$WF" > "$WORK/verdict.sh"
+[[ "$(wc -l < "$WORK/verdict.sh" | tr -d ' ')" -gt 10 ]] && ok "G8a 판정 단계를 잘라 냄" || fail "G8a 표식이 옮겨졌나? $(wc -l < "$WORK/verdict.sh")"
+mkdir -p "$WORK/bin8"
+cat > "$WORK/bin8/gh" <<'EOF'
+#!/usr/bin/env bash
+# 가짜 gh: 기록 파일(FAKE_REC)의 줄을 GitHub 가 주는 모양으로 답한다
+case "$*" in
+  *"/attempts/"*"/jobs"*) a="${2#*/attempts/}"; awk -F'\t' -v a="${a%%/*}" '$1 == a' "$FAKE_REC" | jq -R -s '{jobs: [split("\n")[] | select(. != "") | split("\t")
+      | {id: (.[1] | tonumber), name: .[2], conclusion: .[3], runner_id: (if .[4] == "null" then null else (.[4] | tonumber) end), steps: [range(.[5] | tonumber) | {name: "x"}], completed_at: .[6]}]}' ;;
+  *"/annotations"*) j="${2#*/check-runs/}"; awk -F'\t' -v j="${j%%/*}" '$2 == j { n = $8 } END { print n + 0 }' "$FAKE_REC" ;;
+  *"/statuses"*) printf '%s\n' "${FAKE_STATUS:-}" ;;
+  *) exit 1 ;;
+esac
+EOF
+chmod +x "$WORK/bin8/gh"
+v8() { # v8 <시도> <조각들의 결과 낱말> <커밋 상태> [기록 파일] [plan 결과] [macos yes|no] → GitHub 가 돌리는 그대로(bash -e)
+  ( cd "$ROOT" && PATH="$WORK/bin8:$PATH" FAKE_REC="${4:-$REC}" FAKE_STATUS="$3" GH_TOKEN=x REPO=o/r RUN_ID=9 ATTEMPT="$1" HEAD_SHA=616353b0000 \
+      PLAN_RESULT="${5:-success}" FULL=true MACOS="${6:-yes}" SHARDS="$2" GITHUB_STEP_SUMMARY='' bash -e "$WORK/verdict.sh" 2>&1 )
+}
+MINE="success${T}shards=2,3,4,5 · 이 맥 2 3 4 5 · GitHub 없음"
+bad=""; for a in 1 2 3 4; do v8 "$a" abandoned "$MINE" >/dev/null || bad="$bad $a"; done
+[[ -z "$bad" ]] && ok "G8b 네 시도 모두: 자리를 못 받음(abandoned) + 이 맥의 통과 기록 → 끝 코드 0" || fail "G8b 막힌 시도:$bad — $(v8 1 abandoned "$MINE")"
+v8 5 cancelled "$MINE" >/dev/null && ok "G8c 다섯째 시도(판정만 다시 돌려 cancelled) → 끝 코드 0" || fail "G8c"
+one() { # one <이름> <끝 코드> <출력> — 막았고, 까닭이 정확히 한 줄이다
+  [[ "$2" -eq 1 && "$(grep -c '^::error::' <<<"$3")" == 1 ]] && ok "$1" || fail "$1 — rc=$2 까닭 $(grep -c '^::error::' <<<"$3")줄: $3"
+}
+o="$(v8 1 abandoned "")"; one "G8d 통과 기록이 없으면 1 과 까닭 한 줄" $? "$o"
+o="$(v8 1 abandoned "success${T}shards=2,3,4")"; one "G8e 기록이 조각 하나를 못 덮으면 1 과 까닭 한 줄" $? "$o"
+awk -F'\t' 'BEGIN { OFS = "\t" } $1 == 1 && $3 ~ /macos 6/ { $4 = "failure" } { print }' "$REC" > "$WORK/real.tsv"
+o="$(v8 1 abandoned "$MINE" "$WORK/real.tsv")"; one "G8f 진짜 실패를 하나 섞으면 통과 기록이 있어도 1 과 까닭 한 줄" $? "$o"
+o="$(v8 1 failure "$MINE")"; one "G8g 조각이 실패(failure)면 도구에 묻지 않고 1 과 까닭 한 줄" $? "$o"
+o="$(v8 1 뜻밖의말 "$MINE")"; rc=$?; one "G8h 모르는 결과 낱말도 1 과 까닭 한 줄" "$rc" "$o"
+[[ "$o" == *"뜻밖의말"* ]] && ok "G8i 까닭에 그 낱말이 보인다" || fail "G8i $o"
+o="$(v8 1 abandoned "$MINE" "$REC" failure)"; one "G8j 계획 작업이 실패하면 1 과 까닭 한 줄" $? "$o"
+v8 1 skipped "" "$REC" success no >/dev/null && ok "G8k 맥 조각을 돌리지 않는 PR 은 지금처럼 통과" || fail "G8k"
+
+echo "G4. 워크플로"
 if [[ -f "$WF" ]]; then
   c=0
   grep -q 'name: Contracts (macos-latest)' "$WF" && c=$((c+1)) || echo "      (1) 필수 검사 이름이 바뀜"
