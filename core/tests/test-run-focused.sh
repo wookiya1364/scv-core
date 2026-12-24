@@ -94,7 +94,8 @@ $leak"
 
   # T15 — --jobs 4 --retry-alone: 한 번에 4개까지 · serial 은 혼자 · 함께 돌다 실패한 것만 혼자 한 번 더
   #   시각을 재지 않고 파일로 센다: in/ = 지금 도는 시험, arr/ = 들어온 차례. 가짜 시험은 넷씩 모여야 지나간다(동시에 넷이 돌지 않으면 끝나지 않는다)
-  D="$WORK/t15-$v"; C="$WORK/t15-$v.count"; mkdir -p "$C/in" "$C/arr"
+  #   세는 폴더는 고리를 돌 때마다 새것이다 — 리눅스에서는 bash 와 /bin/bash 가 같은 판이라 판 번호만으로는 앞의 것과 섞인다
+  turn=$((${turn:-0} + 1)); D="$WORK/t15-$v-$turn"; C="$D.count"; mkdir -p "$C/in" "$C/arr"
   many='ls "'"$C"'/in" | wc -l | tr -d " "'
   for n in 1 2 3 4 5 6 7 8; do mk "$D" "meet$n" ": > '$C/in/$n'; $many >> '$C/seen'; k=0
 for i in 1 2 3 4 5 6 7 8; do mkdir '$C/arr/'\$i 2>/dev/null && { k=\$i; break; }; done
@@ -113,7 +114,7 @@ $many >> '$C/serial'"; done
   grep -q '^AGAIN  .*test-clash.sh — 함께 돌 때 실패, 혼자 통과 · .*함께 돌아 흔들림' <<<"$out" \
     && ok "T15 다시 돌린 시험과 앞의 까닭이 한 줄로 보인다" || fail "T15 AGAIN 줄 없음: $out"
 
-  D="$WORK/t15b-$v"; C="$WORK/t15b-$v.count"; mkdir -p "$C"
+  D="$WORK/t15b-$v-$turn"; C="$D.count"; mkdir -p "$C"
   mk "$D" "always" "echo x >> '$C/always'; echo REAL-FAILURE; exit 3"
   mk "$D" "alone" "# scv-test: serial
 echo x >> '$C/alone'; exit 4"
