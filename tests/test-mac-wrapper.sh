@@ -190,6 +190,11 @@ go "$d" "$(poll "$sha" UNSTABLE "$LINUX" "$(mac 1 $OFF)" "$(mac 2 $OFF)")"; rc=$
 [[ $rc -eq 0 && "$(ran h)" == "1 2 2" && "$(merges h)" == 1 && "$(cat "$d/out")" == *"혼자 돌려 통과"* ]] && ok "W6b 함께 돌다 실패한 묶음만 혼자 한 번 더 돌고, 통과하면 합친다" || fail "W6b rc=$rc 돈 것 [$(ran h)] $(cat "$d/out")"
 d="$WORK/i"; hub "$d" 2 '[[ "$1" == 1 ]]'; sha="$(cat "$d/sha")"
 go "$d" "$(poll "$sha" UNSTABLE "$LINUX" "$(mac 1 $OFF)" "$(mac 2 $OFF)")"; no_merge "혼자 돌아도 실패" i 1 "1 2 2" "이 맥에서 실패함"
+grep -q "statuses/$sha .*description=shards=1 " "$d/statuses" && ok "W6c 하나가 실패해도 통과한 묶음의 기록은 남는다" || fail "W6c $(cat "$d/statuses")"
+echo '{"statuses":[{"context":"mac-gap/local","state":"success","description":"shards=1 · x"}]}' > "$d/status.json"
+go "$d" "$(poll "$sha" UNSTABLE "$LINUX" "$(mac 1 $OFF)" "$(mac 2 $OFF)")"; no_merge "그 뒤 다시 켜면 실패한 묶음만 돈다" i 1 "2" "이 맥에서 실패함"; rm "$d/status.json"
+go "$d" "$(poll "$sha" UNSTABLE "$LINUX" "$(mac 1 $OFF)" "$(mac 2 $OFF)")" "$(poll "$sha" UNSTABLE "$LINUX" "$(mac 1 $OFF)" "$(mac 2 $GOOD)")"; rc=$?
+[[ $rc -eq 0 && "$(merges i)" == 1 && "$(cat "$d/out")" == *"GitHub 결과를 쓴다"* ]] && ok "W6d 이 맥에서 실패했어도 그 사이 GitHub 이 통과시켰으면 그 결과로 합친다" || fail "W6d rc=$rc 합침 $(merges i) $(cat "$d/out")"
 
 echo "W7. 이 맥에 깔지 않는다 · 끊으면 함께 끝난다"
 d="$WORK/j"; hub "$d" 1 ':' 's/brew list bash >\/dev\/null 2>&1 || brew install bash/brew list no-such-tool || brew install no-such-tool/'; : > "$WORK/brew.log"

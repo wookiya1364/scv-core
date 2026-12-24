@@ -112,21 +112,22 @@ mg_side() { # <저장소> <폴더> <번호..>
 }
 
 # @effect mg_bundles
-# 이유: 묶음들을 함께 돌리고, 함께 돌다 실패한 것만 혼자 한 번 더 돌린다 → 0 모두 통과 · 1 실패 · 3 이 맥에 없는 도구가 있다
+# 이유: 묶음들을 함께 돌리고, 함께 돌다 실패한 것만 혼자 한 번 더 돌린다 → 0 모두 통과 · 1 실패 · 3 이 맥에 없는 도구가 있다.
+#       통과한 묶음의 번호는 passed 파일에 남긴다
 mg_bundles() { # <저장소> <폴더> <번호..>
   local repo="$1" dir="$2" n rc=0 name end took; shift 2
-  rm -f "$dir/no-tool"
+  rm -f "$dir/no-tool"; : > "$dir/passed"
   mg_side "$repo" "$dir" "$@"
   [[ ! -f "$dir/no-tool" ]] || { echo "이 맥에 없는 도구가 있어 맥 검사를 돌릴 수 없다 — GitHub 을 기다려야 한다"; return 3; }
   for n in "$@"; do
     name="$(jq -r --argjson i "$((n - 1))" '.[$i].job' "$dir/units.json")"
     read -r end took 2>/dev/null < "$dir/unit-$n.end" || end=1
-    if [[ "$end" == 0 ]]; then echo "맥 검사 '${name}' 이 이 맥에서 통과 (${took}초)"; continue; fi
+    if [[ "$end" == 0 ]]; then echo "맥 검사 '${name}' 이 이 맥에서 통과 (${took}초)"; echo "$n" >> "$dir/passed"; continue; fi
     if [[ $# -gt 1 ]]; then
       mv "$dir/unit-$n.log" "$dir/unit-$n.first.log"
       echo "맥 검사 '${name}' 이 함께 돌다 실패함 — 혼자 한 번 더 돌린다 (첫 로그 $dir/unit-$n.first.log)"
       mg_side "$repo" "$dir" "$n"; read -r end took 2>/dev/null < "$dir/unit-$n.end" || end=1
-      if [[ "$end" == 0 ]]; then echo "맥 검사 '${name}' 이 혼자 돌려 통과 (${took}초)"; continue; fi
+      if [[ "$end" == 0 ]]; then echo "맥 검사 '${name}' 이 혼자 돌려 통과 (${took}초)"; echo "$n" >> "$dir/passed"; continue; fi
     fi
     echo "::error::맥 검사 '${name}' 이 이 맥에서 실패함 · $dir/unit-$n.log"; tail -n 25 "$dir/unit-$n.log"; rc=1
   done
@@ -146,7 +147,7 @@ mg_ahead() { # <저장소> <기준 가지> <커밋>
 # @effect mg_escort
 # 이유: 래퍼 PR 을 지켜본다 — 자리를 못 받은 맥 검사를 이 맥에서 돌리고, 모두 통과하면 그 커밋으로 합친다
 mg_escort() { # <저장소> <PR> <폴더>
-  local repo="$1" pr="$2" dir="$3" json state head base sha="" real places todo n passed="" total=0 rc why said=""
+  local repo="$1" pr="$2" dir="$3" json state head base sha="" real places todo n passed="" got name total=0 rc why said=""
   while [[ $total -lt 10800 ]]; do
     why="검사가 끝나기를 기다린다"
     json="$(gh pr view "$pr" -R "$repo" --json headRefOid,baseRefName,statusCheckRollup,mergeStateStatus,state 2>/dev/null)"
@@ -171,11 +172,21 @@ mg_escort() { # <저장소> <PR> <폴더>
             mg_ahead "$repo" "$base" "$sha" && return 1
             echo "자리를 못 받은 맥 검사 $(wc -w <<<"$todo" | tr -d ' ')개를 같은 커밋(${sha:0:7})으로 이 맥에서 돌린다 (한 번에 ${MG_JOBS}개까지)"
             # shellcheck disable=SC2086
-            mg_bundles "$repo" "$dir" $todo; rc=$?; [[ $rc -eq 0 ]] || return $rc
-            passed="${passed:+$passed }$todo"
-            # shellcheck disable=SC2086
-            gh api "repos/$repo/statuses/$sha" -f state=success -f context="$MG_CONTEXT" -f description="$(mg_record $passed) · 자리를 못 받은 맥 검사를 이 맥에서 돌려 통과" >/dev/null 2>&1 \
-              || echo "알림: 통과 기록($MG_CONTEXT)을 커밋에 남기지 못했다 — 합치는 데는 쓰이지 않는다"
+            mg_bundles "$repo" "$dir" $todo; rc=$?; [[ $rc -ne 3 ]] || return 3
+            got="$(tr '\n' ' ' < "$dir/passed")"
+            if [[ -n "$got" ]]; then
+              # 하나가 실패했어도 통과한 것은 남긴다 — 다시 켰을 때 통과한 묶음을 또 돌리지 않는다
+              # shellcheck disable=SC2086
+              passed="$(printf '%s\n' $passed $got | sort -nu | tr '\n' ' ')"; passed="${passed% }"
+              # shellcheck disable=SC2086
+              gh api "repos/$repo/statuses/$sha" -f state=success -f context="$MG_CONTEXT" -f description="$(mg_record $passed) · 자리를 못 받은 맥 검사를 이 맥에서 돌려 통과" >/dev/null 2>&1 \
+                || echo "알림: 통과 기록($MG_CONTEXT)을 커밋에 남기지 못했다 — 합치는 데는 쓰이지 않는다"
+            fi
+            for n in $(mg_todo "$todo" "$passed"); do
+              name="$(jq -r --argjson i "$((n - 1))" '.[$i].job' "$dir/units.json")"
+              [[ "$(mg_where "$pr" "$repo" "$name" "$dir/never.txt")" == theirs ]] || return 1
+              echo "맥 검사 '${name}' 은 이 맥에서 실패했지만 그 사이 GitHub 이 돌려 통과시켰다 — GitHub 결과를 쓴다"
+            done
             continue # 도는 동안 검사 목록과 커밋이 바뀌었을 수 있다 — 다시 읽고 판단한다
           fi
           n="$(mg_todo "$(sed -n -e 's/^\([0-9]*\) wait$/\1/p' -e 's/^0 here$/0/p' <<<"$places" | tr '\n' ' ')" "$passed")"
