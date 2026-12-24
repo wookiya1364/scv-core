@@ -14,17 +14,19 @@ fail() { echo "  ✖ FAIL: $1"; FAIL=$((FAIL+1)); }
 eq()   { if [[ "$2" == "$3" ]]; then ok "$1"; else fail "$1"; diff <(printf '%s\n' "$2") <(printf '%s\n' "$3") | head -6; fi; }
 WORK="$(mktemp -d "${TMPDIR:-/tmp}/scv-vendor-tools.XXXXXX")"; trap 'rm -rf "$WORK"' EXIT
 export SCV_TEST_STARTS="$WORK/starts"; : > "$SCV_TEST_STARTS"
-mkdir -p "$WORK/tmp"; export TMPDIR="$WORK/tmp"   # 도구의 임시 파일도 이 폴더 안에 — 끝에 함께 지워진다
+mkdir -p "$WORK/tmp"
 
-# ── 도구가 쓰는 명령만 든 PATH. 띄울 때마다 이름을 적고 진짜를 부른다(rm 만은 적기만 한다). 지문 프로그램은 하나만 두거나 두지 않는다
+# ── 도구가 쓰는 명령만 든 PATH. 띄울 때마다 이름을 적고 진짜를 부른다. 지문 프로그램은 하나만 두거나 두지 않는다
+#    rm 은 적기만 한다. 그래서 자리를 말하지 않은 mktemp 는 이 폴더 안에 만든다 — 맥의 mktemp 는 TMPDIR 을 보지 않아, 두면 사용자의 임시 폴더에 쌓인다
 if command -v sha256sum >/dev/null 2>&1; then SHA="\"$(command -v sha256sum)\""; else SHA="\"$(command -v shasum)\" -a 256"; fi
 stand_in() { printf '#!/bin/sh\necho "%s" >> "$SCV_TEST_STARTS"\n%s\n' "$2" "$3" > "$1/$2"; chmod +x "$1/$2"; } # <폴더> <이름> <할 일>
 commands() { # commands <폴더> <sha256sum | shasum | none>
   local c
   mkdir -p "$1"
-  for c in bash cat tr sed head tail mktemp find awk sort xargs wc cksum mv cp dirname basename readlink perl grep env; do
+  for c in bash cat tr sed head tail find awk sort xargs wc cksum mv cp dirname basename readlink perl grep env; do
     stand_in "$1" "$c" "exec \"$(type -P "$c")\" \"\$@\""
   done
+  stand_in "$1" mktemp "[ \$# -gt 0 ] || set -- '$WORK/tmp/tmp.XXXXXX'; exec \"$(type -P mktemp)\" \"\$@\""
   stand_in "$1" rm ":"
   case "$2" in
     sha256sum) stand_in "$1" sha256sum "exec $SHA \"\$@\"" ;;
