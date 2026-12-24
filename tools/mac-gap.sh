@@ -13,6 +13,8 @@
 #                   시험은 한 번에 4개까지. 함께 돌다 실패한 것만 혼자 한 번 더 — GitHub 은 조각 안에서 하나씩 돌린다)
 #   merge <PR>      PR 의 검사를 기다리다가 못 돈 조각만 있으면 이 맥에서 돌리고, 통과하면 확인 기록을 남겨 합친다
 #                   환경: GITHUB_REPOSITORY · 작업 폴더 = PR 의 머리 커밋 · 시험 로그 폴더 MAC_GAP_DIR (없으면 임시 폴더)
+#   wrapper <저장소> <PR> [--no-merge]   래퍼 저장소의 PR — 자리를 못 받은 맥 검사를 워크플로 파일에 적힌 그대로 이 맥에서 돌리고,
+#                   통과한 그 커밋일 때만 합친다. 0 = 합쳤다 · 1 = 실패 · 3 = 이 맥에서 돌릴 수 없으니 GitHub 을 기다린다 (mac-wrapper.sh)
 #   hold <저장소> <커밋> <N>...   GitHub 의 자동 재실행이 부른다. 맡음 신호가 살아 있는 동안 기다린다
 #                   0 = 맡은 맥이 통과시켰다(다시 줄 세울 것이 없다) · 1 = 지금 다시 줄 세운다
 #   classify        표준 입력 '조각이름<TAB>결론<TAB>못받음(0|1)' → OK | GAP <번호..> | REAL <이름..>
@@ -252,7 +254,8 @@ mg_lost() { # <저장소> <아는 것 파일> <상태> <결론> <작업 번호>
   case "$3:$4" in
     COMPLETED:CANCELLED) never="$(mg_never_job "$1" "$5")" ;;
     COMPLETED:*|IN_PROGRESS:*|:*) ;;
-    *) never="$(mg_queued_again "$1" "$5")" ;;
+    *)
+      never="$(mg_queued_again "$1" "$5")" ;;
   esac
   [[ "$never" != 1 ]] || echo "$5 $3" >> "$2"
   echo "$never"
@@ -492,10 +495,17 @@ case "$cmd" in
   covers) mg_covers "${1:-}" "${2:-}" ;;
   verdict) : "${REPO:?}" "${RUN_ID:?}" "${ATTEMPT:?}" "${HEAD_SHA:?}"; mg_verdict ;;
   run) [[ $# -gt 0 ]] || { echo "조각 번호가 필요하다"; exit 2; }; mg_run "$@" ;;
-  merge)
+  merge|wrapper|unit)
+    # shellcheck source=tools/mac-wrapper.sh
+    [[ "$cmd" == merge ]] || . "$MG_DIR/mac-wrapper.sh" || exit 3
     # 도는 동안 이 맥이 잠들지 않게 한다 (맥에만 있는 명령이고, 이 도구가 끝나면 함께 끝난다)
-    if command -v caffeinate >/dev/null 2>&1; then caffeinate -i -w $$ >/dev/null 2>&1 & fi
-    mg_merge "${1:-}" ;;
+    if [[ "$cmd" != unit ]] && command -v caffeinate >/dev/null 2>&1; then caffeinate -i -w $$ >/dev/null 2>&1 & fi
+    case "$cmd" in
+      merge) mg_merge "${1:-}" ;;
+      unit) mg_unit "$@" ;; # wrapper 가 묶음마다 부르는 속 명령
+      *) [[ "$(uname -s)" == Darwin ]] || { echo "맥 검사는 맥에서만 돌릴 수 있다 — GitHub 을 기다려야 한다"; exit 3; }
+         mg_wrapper "${1:-}" "${2:-}" "${3:-}" ;;
+    esac ;;
   hold) [[ $# -ge 3 ]] || { echo "저장소 · 커밋 · 조각 번호가 필요하다"; exit 2; }; mg_hold "$@" ;;
-  *) sed -n '2,25p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//' >&2; exit 2 ;;
+  *) awk 'NR > 1 { if ($0 !~ /^#/) exit; sub(/^# ?/, ""); print }' "${BASH_SOURCE[0]}" >&2; exit 2 ;;
 esac
