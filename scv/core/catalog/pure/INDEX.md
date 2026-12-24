@@ -95,6 +95,6 @@
 | 변환/plan-record | 한 표기를 다른 표기로 바꾼다 — 경로 · 날짜 · 단위 · 인코딩 | 2 | [convert-plan-record.md](convert-plan-record.md) |
 | 변환/release | 한 표기를 다른 표기로 바꾼다 — 경로 · 날짜 · 단위 · 인코딩 | 1 | [convert-release.md](convert-release.md) |
 | 변환 | 한 표기를 다른 표기로 바꾼다 — 경로 · 날짜 · 단위 · 인코딩 | 44 | [convert.md](convert.md) |
-| 지문 | 내용에서 짧은 식별값을 만든다 — 해시 · 키 · 이름 | 6 | [fingerprint.md](fingerprint.md) |
+| 지문 | 내용에서 짧은 식별값을 만든다 — 해시 · 키 · 이름 | 7 | [fingerprint.md](fingerprint.md) |
 
-전체 672개
+전체 673개

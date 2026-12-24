@@ -1,6 +1,6 @@
 # 지문 — 내용에서 짧은 식별값을 만든다 — 해시 · 키 · 이름
 
-> 생성물 — 원본은 각 함수 위 주석(역할 · 종류 · 예). 6개.
+> 생성물 — 원본은 각 함수 위 주석(역할 · 종류 · 예). 7개.
 
 ### decisions_slug
 - 역할: 제목에서 부를 이름을 만든다 — 소문자 · 숫자 · 한글만 남기고 나머지는 -, 최대 48자
@@ -28,6 +28,16 @@
 - 위치: scripts/lib/rule-constitution.sh · @deterministic · sh
 - 예: `<<< $'a.md\t1\tYou MUST always run the unit tests first, then commit.' → $'you must always run the unit tests first\ta.md'`
 - 예: `<<< $'a.md\t1\tToo short line' → ""`
+
+### scv_rows_match
+- 역할: 프로그램이 낸 "값 이름" 줄들이 이름 목록과 차례까지 하나씩 맞는지 보고 "값  이름" 줄로 낸다 — 줄이 빠졌거나 값의 글자 · 길이가 다르면 처음 어긋난 이름만 내고 1
+- 위치: scripts/lib/file-hashes.sh · @deterministic · sh
+- 예: `$'a b\nc' $'11  a b\n22 *c' 0-9 → $'11  a b\n22  c'`
+- 예: `$'a\nb\nc' $'11  a\n33  c' 0-9 → "b" [1]`
+- 예: `$'a\nb' $'  a\n22  b' 0-9 → "a" [1]`
+- 예: `$'a\nb' $'f1  a\ne  b' 0-9a-f 2 → "b" [1]`
+- 예: `'a\b' '\11  a\\b' 0-9 → '11  a\b'`
+- 예: `"" "" 0-9 → ""`
 
 ### scv_show_real_hash
 - 역할: 글의 SHA-256 16진 지문을 낸다

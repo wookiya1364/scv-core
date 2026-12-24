@@ -1,0 +1,15 @@
+Contract (macos-latest)	Install modern Bash on macOS
+Contract (macos-latest)	Verify pinned core and Claude adapter
+Contract (macos-latest)	README check (vendored Core tool)
+Contract (macos-latest)	Shell syntax
+Contract (macos-latest)	Cross-platform smoke
+Codex adapter regressions (macos-latest)	Install modern Bash on macOS
+Codex adapter regressions (macos-latest)	Run wrapper-only behavior tests
+Codex adapter regressions (macos-latest)	Check prompting guides
+Codex adapter regressions (macos-latest)	README check (vendored Core tool)
+Vendor atomicity (macos-latest 1/3)	Install modern Bash on macOS
+Vendor atomicity (macos-latest 1/3)	Run the vendor atomicity test (this part)
+Vendor atomicity (macos-latest 2/3)	Install modern Bash on macOS
+Vendor atomicity (macos-latest 2/3)	Run the vendor atomicity test (this part)
+Vendor atomicity (macos-latest 3/3)	Install modern Bash on macOS
+Vendor atomicity (macos-latest 3/3)	Run the vendor atomicity test (this part)

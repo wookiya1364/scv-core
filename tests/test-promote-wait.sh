@@ -95,6 +95,7 @@ chmod +x "$TMP/bin/gh"
 # loop's arithmetic is unchanged, only its cost.
 cat >"$TMP/bin/sleep" <<'STUB'
 #!/usr/bin/env bash
+echo "$1" >>"${NAP_LOG:-/dev/null}"
 exit 0
 STUB
 chmod +x "$TMP/bin/sleep"
@@ -307,6 +308,24 @@ rc="$(merge_case "1|some answer nobody has seen before${NL}0|")"
 if [[ "$rc" == 1 && "$(merges)" == 1 ]]; then pass "[33] an answer it does not know fails at once"; else fail "[33] exit $rc, merge calls $(merges)" "$(cat "$TMP/stdout")"; fi
 rc="$(script_case "$CLEAN" "$REFS" 0 not-a-number)"
 [[ "$rc" == 2 ]] && pass "[25] a bad PR number is a usage error (exit 2)" || fail "[25] exit $rc"
+
+# [34]–[38] A PR somebody else merged. A Mac that runs the checks no runner came for merges the sync PR itself
+# (tools/mac-gap.sh wrapper); the wrapper's sync run, waiting on the same PR, then has to go on to the release.
+# pr632-merged.json is what GitHub answers for such a PR: scv-codex #632 after its merge — state MERGED, and
+# mergeStateStatus UNKNOWN for good. Before the change this read as "not yet" 180 times and ended in exit 1.
+MERGED_PR="$(cat "$ROOT/tests/fixtures/mac-checks/pr632-merged.json")"
+export NAP_LOG="$TMP/naps"
+: >"$NAP_LOG"; rc="$(script_case "$MERGED_PR" "$REFS" 0 632)"
+if [[ "$rc" == 0 && "$(cat "$TMP/cursor")" == 2 && ! -s "$NAP_LOG" && "$(merges)" == 0 ]]; then pass "[34] a merged PR ends the wait at the first read: exit 0, one read, no wait, no merge call"
+else fail "[34] exit $rc, reads $(( $(cat "$TMP/cursor") - 1 )), waited $(awk '{ s += $1 } END { print s + 0 }' "$NAP_LOG")s, merge calls $(merges)" "$(cat "$TMP/stdout")"; fi
+if grep -q '^#632 is already merged' "$TMP/stdout" && grep -q '^Merged #632' "$TMP/stdout"; then pass "[35] it says the PR was merged already"; else fail "[35] no such line" "$(cat "$TMP/stdout")"; fi
+rc="$(script_case "$L1$NL$L1$NL$MERGED_PR" "$REFS" 0 632)"
+if [[ "$rc" == 0 && "$(merges)" == 0 ]]; then pass "[36] a PR merged during the wait ends it too"; else fail "[36] exit $rc, merge calls $(merges)" "$(cat "$TMP/stdout")"; fi
+rc="$(script_case "$MERGED_PR" "$REFS" 0 632 --no-merge)"
+if [[ "$rc" == 0 && "$(merges)" == 0 ]]; then pass "[37] --no-merge answers the same for a merged PR"; else fail "[37] exit $rc" "$(cat "$TMP/stdout")"; fi
+unset NAP_LOG
+rc="$(merge_case "1|GraphQL: Pull request is not mergeable: the head commit was already merged. (mergePullRequest)" 1)"
+if [[ "$rc" == 0 && "$(merges)" == 1 ]]; then pass "[38] a merge GitHub refuses because the PR is merged already is a success"; else fail "[38] exit $rc, merge calls $(merges)" "$(cat "$TMP/stdout")"; fi
 
 # [16]–[19] The PR-side twin: .github/workflows/rerun-not-acquired.yml, sliced the same way.
 RW="$ROOT/.github/workflows/rerun-not-acquired.yml"
