@@ -6,6 +6,10 @@
 #   G5. 이름 없는 상태가 섞인 검사 목록 · 같은 조각을 두 번 돌리지 않는다
 #   G6. Contracts 만 다시 돌면 취소된 조각이 새 번호로 복사되고 주석이 사라진다 — 앞 시도의 원래 조각에서 주석을 찾고, 새로 돈 결과는 그대로 막는다
 #   G7. 다시 돌려도 Contracts 가 같은 까닭으로 실패하면 몇 번 안에 까닭을 찍고 멈춘다
+#   G8. 판정이 '자리를 못 받음'(abandoned)도 알아듣고, 막을 때는 까닭 한 줄을 적는다 (PR 657 의 실제 기록)
+#   G9. GitHub 의 자동 재실행은 맡은 맥의 신호가 살아 있으면 기다리고, 끊기면 다시 줄 세운다
+#   G10. 신호는 도구가 도는 동안에만 나가고, 끊기면 함께 멈춘다
+#   G11. 자리를 못 받은 조각만 이 맥에서 돈다 — 통과한 것 · GitHub 이 돌리는 것 · 첫 시도의 줄에 선 것은 돌리지 않는다
 #   G4. 워크플로의 Contracts (macos-latest) 가 이 도구를 부르고 필수 검사 이름은 그대로
 set -uo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -99,13 +103,14 @@ cp1="$(roll BLOCKED "$(shard 1 SUCCESS)" "$(shard 3 FAILURE)" "$(shard 6 CANCELL
 e="$WORK/rollup.err"
 o="$(bash "$TOOL" rollup real <<<"$cp1" 2>"$e")"
 [[ "$o" == "Shard (macos 3/7)" && ! -s "$e" ]] && ok "G5a 상태가 섞여도 진짜 실패가 보인다 · jq 오류 없음" || fail "G5a [$o] $(cat "$e")"
-o="$(bash "$TOOL" rollup gaprows <<<"$cp1" 2>"$e")"
-[[ "$o" == "Shard (macos 6/7)${T}https://github.com/o/r/actions/runs/9/job/6" && ! -s "$e" ]] && ok "G5b 자리를 못 받은 취소가 보인다 · jq 오류 없음" || fail "G5b [$o] $(cat "$e")"
+o="$(bash "$TOOL" rollup macrows <<<"$cp1" 2>"$e")"
+[[ "$(tail -1 <<<"$o")" == "Shard (macos 6/7)${T}COMPLETED${T}CANCELLED${T}https://github.com/o/r/actions/runs/9/job/6" && "$(wc -l <<<"$o" | tr -d ' ')" == 3 && ! -s "$e" ]] && ok "G5b 맥 조각마다 상태와 결론이 보인다(필수 판정 · 이름 없는 상태는 빼고) · jq 오류 없음" || fail "G5b [$o] $(cat "$e")"
 o="$(bash "$TOOL" rollup pending <<<"$cp1" 2>"$e")"; [[ "$o" == 0 && ! -s "$e" ]] && ok "G5c 안 끝난 검사 0" || fail "G5c [$o] $(cat "$e")"
 o="$(bash "$TOOL" rollup contracts <<<"$cp1" 2>"$e")"; [[ "$o" == FAILURE && ! -s "$e" ]] && ok "G5d 필수 맥 판정 결론" || fail "G5d [$o]"
 
 LAST="run-focused: pass=3 fail=0 jobs=4 shard=6/7 wall=60s"   # 통과한 조각의 끝 줄 — 이 줄이 없으면 끝 코드가 0 이어도 통과로 세지 않는다
 # mg_merge 를 불러 써서 돌린다: 가짜 gh · 가짜 sleep · 가짜 mg_run (조각을 정말 돌리지 않고 부른 횟수만 센다)
+#   미리 넣어 둘 수 있는 것: $dir/fresh.json (조각 하나를 돌리기 바로 앞에 다시 읽는 검사 목록) · job<번호>.json · attempt1.json · status.json (커밋에 남은 상태)
 merge_case() { # merge_case <dir> <판1> [<판2> ...] → 판은 차례로 돌려주고 마지막 판은 되풀이. 상태는 $dir/ 에 남는다
   local d="$1"; shift; mkdir -p "$d/repo"; local i=0 p
   for p in "$@"; do i=$((i+1)); printf '%s' "$p" > "$d/poll$i.json"; done
@@ -126,10 +131,11 @@ merge_case() { # merge_case <dir> <판1> [<판2> ...] → 판은 차례로 돌�
             headRefOid) echo "$sha" ;;
             state) [[ -f "$d/merged" ]] && echo MERGED || echo OPEN ;;
             *mergeStateStatus*) n=$(( $(cat "$d/poll") + 1 )); [[ $n -gt $(cat "$d/last") ]] && n="$(cat "$d/last")"; echo "$n" > "$d/poll"; cur ;;
-            *) jq -r "$expr" < <(cur) ;;
+            *) if [[ -f "$d/fresh.json" ]]; then cat "$d/fresh.json"; else cur; fi | jq -r "${expr:-.}" ;;
           esac ;;
-        "pr merge") touch "$d/merged"; echo merged ;;
-        "api repos/o/r/check-runs/"*|"api "*) case "$*" in *annotations*) echo 1 ;; *"context=mac-gap/local"*) echo "$*" >> "$d/statuses.log" ;; esac ;;
+        "pr merge") echo "$*" >> "$d/merges.log"; touch "$d/merged"; echo merged ;;
+        "api repos/o/r/check-runs/"*|"api "*) case "$*" in *annotations*) echo 1 ;; *"context=mac-gap/local"*) echo "$*" >> "$d/statuses.log" ;;
+          *"/actions/jobs/"*) cat "$d/job${2##*/}.json" ;; *"/attempts/1/jobs"*) cat "$d/attempt1.json" ;; *"/status?"*) [[ ! -f "$d/status.json" ]] || cat "$d/status.json" ;; esac ;;
         *) : ;;
       esac
     }
@@ -146,6 +152,7 @@ g2="$(roll BLOCKED "$(shard 1 SUCCESS)" "$(shard 6 CANCELLED)" "$SC" "$(contract
 g4="$(roll CLEAN "$(shard 1 SUCCESS)" "$(shard 6 CANCELLED)" "$SC" "$(contracts SUCCESS)")"
 merge_case "$WORK/m2" "$g1" "$g2" "$g2" "$g4"; rc=$?
 [[ $rc -eq 0 && -f "$WORK/m2/merged" ]] && ok "G5f 상태가 섞인 못 받은 조각 → 이 맥 확인 후 합친다" || fail "G5f rc=$rc $(cat "$WORK/m2/out.txt")"
+[[ "$(cat "$WORK/m2/merges.log")" == *"--match-head-commit $(git -C "$WORK/m2/repo" rev-parse HEAD)"* ]] && ok "G5j 합칠 때 이 맥이 돌린 그 커밋을 함께 말한다 (그 사이 바뀌었으면 GitHub 이 거절한다)" || fail "G5j $(cat "$WORK/m2/merges.log")"
 [[ ! -s "$WORK/m2/err.txt" ]] && ok "G5g 폴링 내내 jq 오류가 없다" || fail "G5g $(head -3 "$WORK/m2/err.txt")"
 [[ "$(wc -l < "$WORK/m2/runs.log" | tr -d ' ')" == 1 ]] && ok "G5h 같은 커밋에서 이 맥이 통과시킨 조각은 다시 돌리지 않는다 (1번)" || fail "G5h 돈 횟수 $(wc -l < "$WORK/m2/runs.log" | tr -d ' ')"
 [[ "$(wc -l < "$WORK/m2/statuses.log" | tr -d ' ')" == 1 ]] && ok "G5i 확인 기록은 한 번만 남긴다" || fail "G5i"
@@ -204,6 +211,7 @@ loop_case() {
           echo x >> "$d/polls"; if [[ "$(wc -l < "$d/polls")" -gt 200 ]]; then echo '{"state":"MERGED"}'; touch "$d/endless"; return 0; fi
           if [[ "$good" != 0 && "$n" -ge "$good" ]]; then roll CLEAN "$(shard 1 SUCCESS)" "$(shard 6 CANCELLED)" "$(contracts SUCCESS)"
           else roll BLOCKED "$(shard 1 SUCCESS)" "$(shard 6 CANCELLED)" "$(contracts FAILURE | sed "s|/job/77|/job/$((100 + n))|")"; fi ;;
+        "pr view"*statusCheckRollup*) roll BLOCKED "$(shard 6 CANCELLED)" ;;
         "pr merge"*) touch "$d/merged" ;;
         "run rerun"*) [[ -z "$refuse" ]] || return 1; echo x >> "$d/reruns" ;;
         *"/check-runs/600/annotations"*) echo 1 ;;
@@ -335,6 +343,7 @@ beat_case() {
       case "$*" in
         *headRefOid*) echo "$sha" ;;
         "pr view"*mergeStateStatus*) echo $(( $(cat "$d/poll") + 1 )) > "$d/poll"; if [[ "$(cat "$d/poll")" -lt 3 ]]; then echo "$g1"; else echo "$g4"; fi ;;
+        "pr view"*statusCheckRollup*) echo "$g1" ;;
         *annotations*) echo 1 ;;
         *"context=mac-gap/claim"*) echo "$(( $(cat "$d/clock") - START )) $*" >> "$d/claims" ;;
         *) : ;;
@@ -366,7 +375,7 @@ cut_case() { # cut_case <폴더> <신호 이름: TERM|KILL> → 끝 코드
     gh() {
       case "$*" in
         *headRefOid*) echo "$sha" ;;
-        "pr view"*mergeStateStatus*) echo "$g1" ;;
+        "pr view"*statusCheckRollup*) echo "$g1" ;;
         *annotations*) echo 1 ;;
         *"context=mac-gap/claim"*) echo "0 $*" >> "$d/claims" ;;
         *) : ;;
@@ -388,6 +397,37 @@ rc="$(cut_case "$WORK/b4" KILL)"; n="$(wc -l < "$WORK/b4/claims" | tr -d ' ')"; 
 [[ "$n" -ge 1 && "$(wc -l < "$WORK/b4/claims" | tr -d ' ')" == "$n" ]] && ok "G10g 강제로 멈추면 새 신호가 0개다" || fail "G10g $n → $(wc -l < "$WORK/b4/claims")"
 kill "$(cat "$WORK/b4/child")" 2>/dev/null
 [[ "$(bash "$TOOL" covers "2" "held")" == no ]] && ok "G10h 신호는 통과 기록으로 읽히지 않는다" || fail "G10h"
+
+echo "G11. 같은 조각을 두 번 돌리지 않는다 — 이 맥에서 도는 것은 자리를 못 받은 조각뿐이다"
+shard_s() { printf '{"__typename":"CheckRun","status":"%s","name":"Shard (macos %s/7)","conclusion":"","detailsUrl":"https://github.com/o/r/actions/runs/9/job/%s"}' "$2" "$1" "$1"; }   # 안 끝난 조각 <번호> <상태>
+ran() { tr '\n' ' ' < "$WORK/$1/runs.log" | sed 's/ $//'; }
+notes() { sed -n 's/^.*description=\(shards=[0-9,]*\) .*$/\1/p' "$WORK/$1/statuses.log" | tr '\n' ' ' | sed 's/ $//'; }
+# 조각 2 는 앞서 통과한 기록이 있고, 3 은 새로 생긴 못 돈 조각, 4 는 GitHub 이 지금 돌리고, 5 는 다시 줄만 서 있고(앞 시도에서 자리를 못 받음), 6 은 첫 시도의 줄에 서 있다
+d="$WORK/s1"; mkdir -p "$d"
+echo '{"statuses":[{"context":"mac-gap/claim","state":"success","description":"held · x"},{"context":"mac-gap/local","state":"success","description":"shards=2 · 이 맥 2 · GitHub 없음"}]}' > "$d/status.json"
+echo '{"id":5,"run_id":9,"run_attempt":2,"name":"Shard (macos 5/7)","status":"queued","conclusion":null,"runner_id":0,"steps":[]}' > "$d/job5.json"
+echo '{"id":6,"run_id":9,"run_attempt":1,"name":"Shard (macos 6/7)","status":"queued","conclusion":null,"runner_id":0,"steps":[]}' > "$d/job6.json"
+echo '{"jobs":[{"id":500,"name":"Shard (macos 5/7)","conclusion":"cancelled","runner_id":0,"steps":[],"completed_at":"T1"}]}' > "$d/attempt1.json"
+now1="$(roll BLOCKED "$(shard 1 SUCCESS)" "$(shard 2 CANCELLED)" "$(shard 3 CANCELLED)" "$(shard_s 4 IN_PROGRESS)" "$(shard_s 5 QUEUED)" "$(shard_s 6 QUEUED)" "$(contracts FAILURE)")"
+done1="$(roll BLOCKED "$(shard 1 SUCCESS)" "$(shard 2 CANCELLED)" "$(shard 3 CANCELLED)" "$(shard 4 SUCCESS)" "$(shard 5 CANCELLED)" "$(shard 6 SUCCESS)" "$(contracts FAILURE)")"
+merge_case "$d" "$now1" "$now1" "$now1" "$done1" "$(roll CLEAN "$(shard 2 CANCELLED)" "$(shard 3 CANCELLED)" "$(shard 4 SUCCESS)" "$(shard 5 CANCELLED)" "$(shard 6 SUCCESS)" "$(contracts SUCCESS)")"; rc=$?
+[[ $rc -eq 0 && "$(ran s1)" == "3 5" ]] && ok "G11a 새로 생긴 못 돈 조각(3)과 다시 줄만 서 있는 조각(5)만 이 맥에서 돈다" || fail "G11a rc=$rc 돈 조각 [$(ran s1)] $(cat "$d/out.txt" "$d/err.txt")"
+[[ "$(ran s1)" != *2* && "$(ran s1)" != *4* && "$(ran s1)" != *6* ]] && ok "G11b 이미 통과한 조각 · GitHub 이 지금 돌리는 조각 · 첫 시도의 줄에 선 조각은 0번" || fail "G11b [$(ran s1)]"
+[[ "$(notes s1)" == "shards=2,3 shards=2,3,5" ]] && ok "G11c 통과 기록은 조각마다 바로, 앞의 것과 합쳐져 남는다" || fail "G11c [$(notes s1)]"
+# 기록을 한 번 남긴 뒤에 다른 조각이 자리를 못 받는다 (고치기 전에는 기록이 있으면 새 조각을 보지 않았다)
+n1="$(roll BLOCKED "$(shard 3 CANCELLED)" "$(shard 7 SUCCESS)" "$(contracts FAILURE)")"; n2="$(roll BLOCKED "$(shard 3 CANCELLED)" "$(shard 7 CANCELLED)" "$(contracts FAILURE)")"
+merge_case "$WORK/s2" "$n1" "$n2" "$n2" "$(roll CLEAN "$(shard 3 CANCELLED)" "$(shard 7 CANCELLED)" "$(contracts SUCCESS)")"; rc=$?
+[[ $rc -eq 0 && "$(ran s2)" == "3 7" && "$(notes s2)" == "shards=3 shards=3,7" ]] && ok "G11d 기록을 남긴 뒤 새로 생긴 못 돈 조각도 돌린다" || fail "G11d rc=$rc 돈 조각 [$(ran s2)] 기록 [$(notes s2)]"
+# 앞 조각이 도는 동안 GitHub 이 다음 조각을 돌리기 시작했다 · 통과시켰다 — 돌리기 바로 앞에서 다시 읽는다
+d="$WORK/s3"; mkdir -p "$d"; roll BLOCKED "$(shard 3 CANCELLED)" "$(shard_s 4 IN_PROGRESS)" "$(shard 5 SUCCESS)" "$(contracts FAILURE)" > "$d/fresh.json"
+m1="$(roll BLOCKED "$(shard 3 CANCELLED)" "$(shard 4 CANCELLED)" "$(shard 5 CANCELLED)" "$(contracts FAILURE)")"; m2="$(roll BLOCKED "$(shard 3 CANCELLED)" "$(shard 4 SUCCESS)" "$(shard 5 SUCCESS)" "$(contracts FAILURE)")"
+merge_case "$d" "$m1" "$m2" "$(roll CLEAN "$(shard 3 CANCELLED)" "$(shard 4 SUCCESS)" "$(shard 5 SUCCESS)" "$(contracts SUCCESS)")"; rc=$?
+[[ $rc -eq 0 && "$(ran s3)" == 3 && "$(notes s3)" == "shards=3 shards=3,5" ]] && ok "G11e 그 사이 GitHub 이 맡은 조각은 이 맥에서 돌리지 않는다" || fail "G11e rc=$rc 돈 조각 [$(ran s3)] 기록 [$(notes s3)] $(cat "$d/out.txt")"
+# 사람이 취소한 조각(주석도 앞 시도도 없음)은 지금처럼 막는다
+d="$WORK/s4"; mkdir -p "$d"; echo '{"id":6,"run_id":9,"run_attempt":1,"name":"Shard (macos 6/7)","conclusion":"cancelled","runner_id":8,"steps":[{"name":"x"}],"completed_at":"T1"}' > "$d/job6.json"
+( . "$TOOL"; gh() { case "$*" in *annotations*) echo 0 ;; *"/actions/jobs/6") cat "$d/job6.json" ;; esac; }; mg_seats o/r "$d/known" <<<"$g1" ) > "$d/seats"; o="$(cat "$d/seats")"
+[[ "$o" == "Shard (macos 1/7)${T}theirs"$'\n'"Shard (macos 6/7)${T}real" ]] && ok "G11f 사람이 취소했거나 시간이 넘은 조각은 이 맥에서 돌리지 않고 막는다" || fail "G11f [$o]"
+grep -q -- '--jobs "$MG_JOBS" --retry-alone' "$TOOL" && grep -q '^MG_JOBS=4 ' "$TOOL" && ok "G11g 조각은 시험을 4개씩 돌리고, 함께 돌다 실패한 것만 혼자 한 번 더 돌린다" || fail "G11g"
 
 echo "G4. 워크플로"
 if [[ -f "$WF" ]]; then
