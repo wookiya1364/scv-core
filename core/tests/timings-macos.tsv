@@ -128,6 +128,7 @@ tests/test-release-program.sh	47
 tests/test-release-verify.sh	1
 tests/test-state-index.sh	9
 tests/test-sync-dry-run.sh	0
+tests/test-vendor-tools.sh	20
 core/tests/test-turn-check-commits.sh	8
 core/tests/test-turn-check-fast-end.sh	11
 core/tests/test-comments-to-catalog.sh	14
