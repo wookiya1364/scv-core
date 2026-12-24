@@ -95,11 +95,14 @@ $leak"
   # T15 — --jobs 4 --retry-alone: 한 번에 4개까지 · serial 은 혼자 · 함께 돌다 실패한 것만 혼자 한 번 더
   #   시각을 재지 않고 파일로 센다: in/ = 지금 도는 시험, arr/ = 들어온 차례. 가짜 시험은 넷씩 모여야 지나간다(동시에 넷이 돌지 않으면 끝나지 않는다)
   #   세는 폴더는 고리를 돌 때마다 새것이다 — 리눅스에서는 bash 와 /bin/bash 가 같은 판이라 판 번호만으로는 앞의 것과 섞인다
+  #   차례는 셸의 '없을 때만 만들기'(set -C)로 잡는다 — mkdir 로 잡지 않는다. Ubuntu 26.04 의 mkdir(Rust coreutils 0.11 앞의 판)는 둘이 동시에
+  #   부르면 둘 다 성공으로 끝나, 같은 차례가 둘 생기고 넷이 모이지 않는다. 그러면 30초씩 여러 번 기다린다(2026-12-24 리눅스 6/6 이 10분을 넘김)
   turn=$((${turn:-0} + 1)); D="$WORK/t15-$v-$turn"; C="$D.count"; mkdir -p "$C/in" "$C/arr"
   many='ls "'"$C"'/in" | wc -l | tr -d " "'
   for n in 1 2 3 4 5 6 7 8; do mk "$D" "meet$n" ": > '$C/in/$n'; $many >> '$C/seen'; k=0
-for i in 1 2 3 4 5 6 7 8; do mkdir '$C/arr/'\$i 2>/dev/null && { k=\$i; break; }; done
-w=0; until [ -d '$C/arr/'\$(( (k + 3) / 4 * 4 )) ]; do w=\$((w + 1)); [ \$w -lt 300 ] || { echo '넷이 모이지 않음'; exit 9; }; sleep 0.1; done
+for i in 1 2 3 4 5 6 7 8; do ( set -C; : > '$C/arr/'\$i ) 2>/dev/null && { k=\$i; break; }; done
+[ \$k != 0 ] || { echo '남은 차례가 없음'; exit 9; }
+w=0; until [ -e '$C/arr/'\$(( (k + 3) / 4 * 4 )) ]; do w=\$((w + 1)); [ \$w -lt 300 ] || { echo '넷이 모이지 않음'; exit 9; }; sleep 0.1; done
 rm -f '$C/in/$n'"; done
   mk "$D" "clash" "echo x >> '$C/clash'; [ \"\$(wc -l < '$C/clash')\" -ge 2 ] && [ \"\$($many)\" = 0 ] || { echo '  ✖ FAIL: 함께 돌아 흔들림'; exit 1; }"
   for n in 1 2; do mk "$D" "alone$n" "# scv-test: serial
