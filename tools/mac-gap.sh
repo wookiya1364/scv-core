@@ -12,17 +12,27 @@
 #   run <N>...      이 작업 폴더의 현재 커밋으로 맥 조각 N 번을 CI 와 같은 명령으로 돌린다 (조각마다 차례로)
 #   merge <PR>      PR 의 검사를 기다리다가 못 돈 조각만 있으면 이 맥에서 돌리고, 통과하면 확인 기록을 남겨 합친다
 #                   환경: GITHUB_REPOSITORY · 작업 폴더 = PR 의 머리 커밋 · 시험 로그 폴더 MAC_GAP_DIR (없으면 임시 폴더)
+#   hold <저장소> <커밋> <N>...   GitHub 의 자동 재실행이 부른다. 맡음 신호가 살아 있는 동안 기다린다
+#                   0 = 맡은 맥이 통과시켰다(다시 줄 세울 것이 없다) · 1 = 지금 다시 줄 세운다
 #   classify        표준 입력 '조각이름<TAB>결론<TAB>못받음(0|1)' → OK | GAP <번호..> | REAL <이름..>
 #   covers <목록> <기록>   기록(shards=6,7)이 못 돈 조각 목록(6 7)을 덮으면 yes
 #
 # 구별: 사람이 취소했거나 돌다 시간이 넘어 취소된 조각은 자리를 못 받은 것과 다르다 — 못 돈 것은 "러너가 배정된 적이
 # 없음(runner_id 0 · 단계 없음)" 이고 "not acquired by Runner" 주석이 있는 것뿐이다. 나머지 취소는 진짜 실패로 막는다.
 # 확인 기록: 커밋 상태 mac-gap/local (description: shards=7) — 이 맥이 통과시킨 조각 번호.
+# 맡음 신호: 커밋 상태 mac-gap/claim (description: held … | released …) — merge 가 도는 동안 3분마다 새로 남긴다.
+# GitHub 의 자동 재실행(.github/workflows/rerun-not-acquired.yml)이 이것을 보고, 이 맥이 맡은 조각을 다시 줄 세우지 않는다.
+# 상태 값은 success 다: pending 이면 이 도구가 죽었을 때 "안 끝난 검사"로 남아 합칠 수 없게 된다. 판정은 이 신호를 통과로 세지 않는다.
 # bash 3.2 에서도 돈다(맥 기본 bash).
 
 set -uo pipefail
 MG_CONTEXT="mac-gap/local"
+MG_CLAIM="mac-gap/claim"
+MG_CLAIM_EVERY=180   # 신호를 새로 남기는 간격(초)
+MG_CLAIM_DEAD=600    # 마지막 신호가 이보다 오래됐으면 그 맥이 꺼진 것으로 본다(초)
+MG_HOLD_MAX=3600     # 자동 재실행이 신호를 보며 기다리는 한도(초)
 MG_SHARDS=7
+MG_REPO=""; MG_SHA=""; MG_BEAT_AT=0; MG_CHILD=""   # merge 가 도는 동안의 자리: 저장소 · 커밋 · 마지막 신호 시각 · 뒤에서 도는 시험
 
 # ── 순수: 줄 '조각이름<TAB>결론<TAB>못받음' → OK | GAP <번호..> | REAL <이름..>
 mg_classify() {
@@ -68,6 +78,84 @@ mg_rollup() {
 
 # ── 순수: 조각 번호들 → 'shards=6,7'
 mg_record() { local out="" n; for n in "$@"; do out="${out:+$out,}$n"; done; echo "shards=$out"; }
+
+# @deterministic mg_claim_state
+# 역할: 커밋 상태 목록과 지금 시각으로, 못 돈 조각을 맡은 맥이 아직 있는지 낱말 하나로 낸다
+# 종류: 판정/release
+# 예: 1000 "2 3" <<< "[]" → "none"
+#   passed 통과 기록이 그 조각을 모두 덮는다 · live 신호가 살아 있다 · gone 신호가 끊겼다 · released 손을 놓았다 · none 신호가 없다
+mg_claim_state() { # <지금(초)> <못 돈 조각들> — 표준 입력: 이름마다 가장 새 커밋 상태들(JSON 배열)
+  local state="-" desc="-" word="-" age=0
+  IFS=$'\t' read -r state desc word age < <(jq -r --arg l "$MG_CONTEXT" --arg c "$MG_CLAIM" --argjson now "$1" '
+    ([.[]? | select(.context == $l)][0] // {}) as $p | ([.[]? | select(.context == $c)][0] // {}) as $q
+    | [($p.state // "-"), ($p.description // "-"), (($q.description // "-") | split(" ")[0]),
+       (if $q.created_at then ($now - ($q.created_at | fromdateiso8601)) else 0 end)] | @tsv' 2>/dev/null)
+  if [[ "$state" == success && "$(mg_covers "$2" "$desc")" == yes ]]; then echo passed
+  elif [[ "$word" == released ]]; then echo released
+  elif [[ "$word" != held ]]; then echo none
+  elif [[ "$age" -gt "$MG_CLAIM_DEAD" ]]; then echo gone
+  else echo live
+  fi
+}
+
+# @effect mg_now
+# 이유: 지금 시각을 읽는다(시험은 이 함수를 바꿔 정해 둔 시각을 넣는다)
+mg_now() { date +%s; }
+
+# @effect mg_claim
+# 이유: 커밋 상태(맡음 신호)를 GitHub 에 남긴다
+mg_claim() { # <저장소> <커밋> <held|released>
+  local say="맡은 맥이 손을 놓음"
+  [[ "$3" != held ]] || say="맥 하나가 못 돈 맥 조각을 맡음 (3분마다 새로 남긴다)"
+  gh api "repos/$1/statuses/$2" -f state=success -f context="$MG_CLAIM" -f description="$3 · $say" >/dev/null 2>&1
+}
+
+# @effect mg_beat
+# 이유: 시각을 읽고, 마지막 신호에서 3분이 지났으면 새 신호를 남긴다. 못 남기면 30초 뒤에 다시 한다
+mg_beat() {
+  local now; now="$(mg_now)"
+  [[ $((now - MG_BEAT_AT)) -ge $MG_CLAIM_EVERY ]] || return 0
+  if mg_claim "$MG_REPO" "$MG_SHA" held; then MG_BEAT_AT="$now"; else MG_BEAT_AT=$((now - MG_CLAIM_EVERY + 30)); fi
+}
+
+# @effect mg_watch
+# 이유: 뒤에서 도는 시험(MG_CHILD)이 끝날 때까지 신호를 남기며 기다린다 → 그 시험의 끝 코드.
+#   신호는 이 도구 자신이 남긴다 — 따로 띄운 프로그램이 남기면 이 도구만 죽었을 때 신호가 계속 나간다
+mg_watch() {
+  while kill -0 "$MG_CHILD" 2>/dev/null; do mg_beat; sleep 5; done
+  wait "$MG_CHILD"
+}
+
+# @effect mg_drop
+# 이유: 도구가 밖에서 끊겼다 — 돌던 시험을 끝내고 "놓음"을 남긴 뒤 끝난다
+mg_drop() {
+  trap - INT TERM HUP
+  [[ -z "$MG_CHILD" ]] || kill -TERM -- "-$MG_CHILD" 2>/dev/null
+  mg_claim "$MG_REPO" "$MG_SHA" released
+  exit 130
+}
+
+# @effect mg_hold
+# 이유: GitHub 의 자동 재실행이 부른다 — 커밋 상태를 1분마다 읽으며 기다린다
+#   끝 코드 0 = 맡은 맥이 통과시켰다(다시 줄 세울 것이 없다) · 1 = 지금 다시 줄 세운다(신호 없음 · 끊김 · 놓음 · 60분)
+mg_hold() { # <저장소> <커밋> <못 돈 조각 번호..>
+  local repo="$1" sha="$2" need json="" new state waited=0 unread=0; shift 2; need="$*"
+  while :; do
+    # 한 번 못 읽으면 앞에 읽은 것으로 본다. 그 사이에도 시각은 가므로, 계속 못 읽으면 "끊김"이 된다
+    new="$(gh api "repos/$repo/commits/$sha/status?per_page=100" --jq .statuses 2>/dev/null)" && [[ -n "$new" ]] && json="$new"
+    if [[ -z "$json" && $unread -lt 3 ]]; then unread=$((unread + 1)); sleep 20; continue; fi
+    state="$(mg_claim_state "$(mg_now)" "$need" <<<"${json:-[]}")"
+    case "$state" in
+      passed) echo "맥 조각 ${need} 은 맡은 맥이 같은 커밋으로 돌려 통과시켰다 — 다시 줄 세울 것이 없다"; return 0 ;;
+      live) [[ $waited -lt $MG_HOLD_MAX ]] || { echo "맡은 맥을 $((waited / 60))분 기다렸다 — 다시 줄 세운다"; return 1; } ;;
+      gone) echo "맡은 맥의 신호가 $((MG_CLAIM_DEAD / 60))분 넘게 끊겼다 — 다시 줄 세운다"; return 1 ;;
+      released) echo "맡은 맥이 손을 놓았다 — 다시 줄 세운다"; return 1 ;;
+      *) echo "맥 조각 ${need} 을 맡은 맥이 없다 — 다시 줄 세운다"; return 1 ;;
+    esac
+    [[ $waited -gt 0 ]] || echo "GitHub 밖의 맥이 조각 ${need} 을 맡고 있다(커밋 상태 ${MG_CLAIM}) — 통과 기록이 나오거나 신호가 끊길 때까지 1분마다 본다"
+    sleep 60; waited=$((waited + 60))
+  done
+}
 
 mg_ann() { # <repo> <job id> → 못 받음 주석이 있으면 1
   local c
@@ -162,14 +250,30 @@ mg_run() { # <조각 번호..> — 현재 커밋의 깨끗한 복사본을 옆 �
   return $rc
 }
 
+# @effect mg_shard
+# 이유: 조각 하나를 뒤에서(제 프로세스 묶음으로) 돌리고, 도는 동안 맡음 신호를 남긴다 → 그 조각의 끝 코드
+mg_shard() { # <조각 번호> <로그 파일>
+  local rc
+  set -m
+  mg_run "$1" > "$2" 2>&1 < /dev/null &
+  MG_CHILD=$!
+  set +m
+  mg_watch; rc=$?
+  MG_CHILD=""
+  # 끝 코드만 믿지 않는다 — 통과 기록은 합치는 근거다. 시험 실행기의 끝 줄(통과 1개 이상 · 실패 0)이 있어야 통과로 센다
+  if [[ $rc -eq 0 ]] && ! tail -n 1 "$2" | grep -q '^run-focused: pass=[1-9][0-9]* fail=0 '; then
+    echo "::error::끝 코드는 0 인데 시험 실행기의 끝 줄이 없다 — 통과로 세지 않는다" >> "$2"; rc=1
+  fi
+  return "$rc"
+}
+
 # 이 PR 의 맥 조각 n 이 GitHub 에서 지금 어떻게 끝났는지: SUCCESS · FAILURE · CANCELLED · 빈 값(아직)
 mg_gh_shard() { # <PR> <repo> <n>
   gh pr view "$1" -R "$2" --json statusCheckRollup --jq "[.statusCheckRollup[]? | select((.name // \"\")==\"Shard (macos $3/${MG_SHARDS})\")][0].conclusion // \"\"" 2>/dev/null
 }
 
 mg_merge() {
-  local pr="$1" repo="${GITHUB_REPOSITORY:-}" head json pending gaprows gap real total=0 sha tries=0 out state contracts logdir recorded=""
-  local rid cjid curl why last_why="" seen_job="" rerun_job="" same=0 fails=0 refused=0
+  local pr="$1" repo="${GITHUB_REPOSITORY:-}" head sha logdir rc
   [[ "$pr" =~ ^[0-9]+$ ]] || { echo "PR 번호가 필요하다"; return 2; }
   [[ -n "$repo" ]] || { echo "GITHUB_REPOSITORY 가 없다"; return 2; }
   logdir="${MAC_GAP_DIR:-$(mktemp -d "${TMPDIR:-/tmp}/mac-gap.XXXXXX")}"; mkdir -p "$logdir"
@@ -177,7 +281,21 @@ mg_merge() {
   [[ -z "$(git status --porcelain --untracked-files=no)" ]] || { echo "::error::작업 폴더에 커밋하지 않은 것이 있다"; return 1; }
   head="$(gh pr view "$pr" -R "$repo" --json headRefOid --jq .headRefOid)"
   [[ "$head" == "$sha" ]] || { echo "::error::PR 머리(${head:0:7})와 이 작업 폴더의 커밋(${sha:0:7})이 다르다"; return 1; }
+  MG_REPO="$repo"; MG_SHA="$sha"; MG_BEAT_AT=0
+  trap mg_drop INT TERM HUP
+  mg_attend "$pr" "$repo" "$sha" "$logdir"; rc=$?
+  trap - INT TERM HUP
+  [[ $rc -eq 0 ]] || mg_claim "$repo" "$sha" released
+  return "$rc"
+}
+
+# @effect mg_attend
+# 이유: PR 을 합칠 수 있을 때까지 지켜본다 — 신호를 남기고, 못 돈 조각을 이 맥에서 돌리고, 다 통과하면 합친다
+mg_attend() { # <PR> <저장소> <커밋> <로그 폴더>
+  local pr="$1" repo="$2" sha="$3" logdir="$4" json pending gaprows gap real total=0 tries=0 out state contracts recorded=""
+  local rid cjid curl why last_why="" seen_job="" rerun_job="" same=0 fails=0 refused=0
   while [[ $total -lt 10800 ]]; do
+    mg_beat
     json="$(gh pr view "$pr" -R "$repo" --json statusCheckRollup,mergeStateStatus,state 2>/dev/null || true)"
     if [[ -n "$json" ]]; then
       [[ "$(jq -r .state <<<"$json")" == MERGED ]] && { echo "#${pr} 는 이미 합쳐졌다"; return 0; }
@@ -207,7 +325,7 @@ mg_merge() {
                 SUCCESS) echo "맥 조각 ${n} 은 GitHub 가 그 사이 돌려 통과시켰다 — 이 맥에서는 돌리지 않는다"; theirs="$theirs $n"; continue ;;
                 FAILURE|TIMED_OUT) echo "::error::맥 조각 ${n} 이 GitHub 에서 실패했다 — 합치지 않는다"; return 1 ;;
               esac
-              if mg_run "$n" > "$logdir/shard-$n.log" 2>&1; then
+              if mg_shard "$n" "$logdir/shard-$n.log"; then
                 echo "맥 조각 ${n} 이 이 맥에서 통과 — $(tail -1 "$logdir/shard-$n.log")"; mine="$mine $n"
               else
                 g="$(mg_gh_shard "$pr" "$repo" "$n")"
@@ -280,6 +398,10 @@ case "$cmd" in
   covers) mg_covers "${1:-}" "${2:-}" ;;
   verdict) : "${REPO:?}" "${RUN_ID:?}" "${ATTEMPT:?}" "${HEAD_SHA:?}"; mg_verdict ;;
   run) [[ $# -gt 0 ]] || { echo "조각 번호가 필요하다"; exit 2; }; mg_run "$@" ;;
-  merge) mg_merge "${1:-}" ;;
-  *) sed -n '2,19p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//' >&2; exit 2 ;;
+  merge)
+    # 도는 동안 이 맥이 잠들지 않게 한다 (맥에만 있는 명령이고, 이 도구가 끝나면 함께 끝난다)
+    if command -v caffeinate >/dev/null 2>&1; then caffeinate -i -w $$ >/dev/null 2>&1 & fi
+    mg_merge "${1:-}" ;;
+  hold) [[ $# -ge 3 ]] || { echo "저장소 · 커밋 · 조각 번호가 필요하다"; exit 2; }; mg_hold "$@" ;;
+  *) sed -n '2,25p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//' >&2; exit 2 ;;
 esac

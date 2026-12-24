@@ -104,6 +104,7 @@ o="$(bash "$TOOL" rollup gaprows <<<"$cp1" 2>"$e")"
 o="$(bash "$TOOL" rollup pending <<<"$cp1" 2>"$e")"; [[ "$o" == 0 && ! -s "$e" ]] && ok "G5c 안 끝난 검사 0" || fail "G5c [$o] $(cat "$e")"
 o="$(bash "$TOOL" rollup contracts <<<"$cp1" 2>"$e")"; [[ "$o" == FAILURE && ! -s "$e" ]] && ok "G5d 필수 맥 판정 결론" || fail "G5d [$o]"
 
+LAST="run-focused: pass=3 fail=0 jobs=4 shard=6/7 wall=60s"   # 통과한 조각의 끝 줄 — 이 줄이 없으면 끝 코드가 0 이어도 통과로 세지 않는다
 # mg_merge 를 불러 써서 돌린다: 가짜 gh · 가짜 sleep · 가짜 mg_run (조각을 정말 돌리지 않고 부른 횟수만 센다)
 merge_case() { # merge_case <dir> <판1> [<판2> ...] → 판은 차례로 돌려주고 마지막 판은 되풀이. 상태는 $dir/ 에 남는다
   local d="$1"; shift; mkdir -p "$d/repo"; local i=0 p
@@ -114,7 +115,7 @@ merge_case() { # merge_case <dir> <판1> [<판2> ...] → 판은 차례로 돌�
     # shellcheck disable=SC1090
     . "$TOOL"
     sleep() { :; }
-    mg_run() { echo "$1" >> "$d/runs.log"; echo "통과 줄"; return 0; }
+    mg_run() { echo "$1" >> "$d/runs.log"; echo "$LAST"; return 0; }
     cur() { cat "$d/poll$(cat "$d/poll").json"; }
     gh() {
       local a prev="" fields="" expr="" k="$1 $2"
@@ -128,7 +129,7 @@ merge_case() { # merge_case <dir> <판1> [<판2> ...] → 판은 차례로 돌�
             *) jq -r "$expr" < <(cur) ;;
           esac ;;
         "pr merge") touch "$d/merged"; echo merged ;;
-        "api repos/o/r/check-runs/"*|"api "*) case "$*" in *annotations*) echo 1 ;; *statuses*) echo "$*" >> "$d/statuses.log" ;; esac ;;
+        "api repos/o/r/check-runs/"*|"api "*) case "$*" in *annotations*) echo 1 ;; *"context=mac-gap/local"*) echo "$*" >> "$d/statuses.log" ;; esac ;;
         *) : ;;
       esac
     }
@@ -194,7 +195,7 @@ loop_case() {
     # shellcheck disable=SC1090
     . "$TOOL"
     sleep() { :; }
-    mg_run() { echo "통과 줄"; }
+    mg_run() { echo "$LAST"; }
     gh() {
       local n; n="$(wc -l < "$d/reruns" | tr -d ' ')"
       case "$*" in
@@ -265,6 +266,128 @@ o="$(v8 1 뜻밖의말 "$MINE")"; rc=$?; one "G8h 모르는 결과 낱말도 1 �
 [[ "$o" == *"뜻밖의말"* ]] && ok "G8i 까닭에 그 낱말이 보인다" || fail "G8i $o"
 o="$(v8 1 abandoned "$MINE" "$REC" failure)"; one "G8j 계획 작업이 실패하면 1 과 까닭 한 줄" $? "$o"
 v8 1 skipped "" "$REC" success no >/dev/null && ok "G8k 맥 조각을 돌리지 않는 PR 은 지금처럼 통과" || fail "G8k"
+
+echo "G9. GitHub 의 자동 재실행은 맡은 맥의 신호가 살아 있으면 기다린다 — rerun-not-acquired.yml 의 단계를 잘라 PR 657 의 기록으로"
+awk '/# >>> rerun-never-started/ { f = 1 } /# <<< rerun-never-started/ { f = 0 } f' "$ROOT/.github/workflows/rerun-not-acquired.yml" > "$WORK/rerun.sh"
+START=1798070000   # 정해 둔 지금 시각(초). 가짜 sleep 만 앞으로 보낸다
+mkdir -p "$WORK/bin9" "$WORK/empty"
+cat > "$WORK/bin9/gh" <<'EOF'
+#!/usr/bin/env bash
+# 가짜 gh. $D/signal = '<낱말> <만든 때(START 에서 몇 초)|live>' · $D/pass_at = 통과 기록이 생기는 때 · $D/moved_at = 가지가 새 커밋으로 가는 때
+expr=""; prev=""; for a in "$@"; do [ "$prev" = --jq ] && expr="$a"; prev="$a"; done
+now=$(( $(cat "$D/clock") - START ))
+case "$*" in
+  *"/branches/"*) [ "$now" -ge "$(cat "$D/moved_at")" ] && echo newer || echo 616353b ;;
+  *"/attempts/"*) "$BIN8/gh" "$@" | jq -r "$expr" ;;
+  *"/annotations"*) "$BIN8/gh" "$@" ;;
+  *"/commits/616353b/status?"*)
+    read -r word at < "$D/signal"; [ "$at" = live ] && at=$((now - 120))
+    echo x >> "$D/reads"
+    jq -n -c --arg word "$word" --argjson at "$((START + at))" --argjson now "$now" --argjson pass "$(cat "$D/pass_at")" '
+      {statuses: ((if $word == "none" then [] else [{context: "mac-gap/claim", state: "success", description: ($word + " · x"), created_at: ($at | todate)}] end)
+        + (if $now >= $pass then [{context: "mac-gap/local", state: "success", description: "shards=2,3,4,5 · 이 맥 2 3 4 5 · GitHub 없음", created_at: ($at | todate)}] else [] end))}' | jq -c "$expr" ;;
+  "run rerun 111 "*"--failed") echo "$now" >> "$D/reruns" ;;
+  *) exit 1 ;;
+esac
+EOF
+printf '#!/usr/bin/env bash\ncat "$D/clock"\n' > "$WORK/bin9/date"
+printf '#!/usr/bin/env bash\necho $(( $(cat "$D/clock") + $1 )) > "$D/clock"\n' > "$WORK/bin9/sleep"
+chmod +x "$WORK/bin9/"*
+NEVER=999999
+# hold_case <이름> <신호> <통과 기록이 생기는 때> [기록 파일] [작업 폴더] [가지가 바뀌는 때] → '<다시 줄 세운 때들>|<끝난 때>'. 때는 시작에서 몇 초
+hold_case() {
+  local d="$WORK/h$1"; mkdir -p "$d"; echo "$START" > "$d/clock"; echo "$2" > "$d/signal"; echo "$3" > "$d/pass_at"; echo "${6:-$NEVER}" > "$d/moved_at"; : > "$d/reruns"
+  ( cd "${5:-$ROOT}" && PATH="$WORK/bin9:$PATH" BIN8="$WORK/bin8" D="$d" START="$START" FAKE_REC="${4:-$REC}" GH_TOKEN=x REPO=o/r RUN_ID=111 ATTEMPT=1 HEAD_SHA=616353b HEAD_BRANCH=b \
+      bash -e "$WORK/rerun.sh" > "$d/out.txt" 2>&1 ) || echo "끝 코드 $?"
+  echo "$(tr '\n' ' ' < "$d/reruns" | sed 's/ $//')|$(( $(cat "$d/clock") - START ))"
+}
+is() { [[ "$2" == "$3" ]] && ok "$1" || fail "$1 — 나온 값 [$2], 바란 값 [$3] · $(tail -2 "$WORK/h$4/out.txt" | tr '\n' ' ')"; }
+is "G9a 신호가 2분 전이면 다시 줄 세우기 0번 — 12분 뒤 통과 기록이 나오자 끝난다" "$(hold_case 1 "held live" 720)" "|720" 1
+is "G9b 신호가 11분 전이면 기다리지 않고 1번" "$(hold_case 2 "held -660" "$NEVER")" "0|0" 2
+is "G9c 기다리는 동안 신호가 끊기면(마지막이 2분 전) 10분을 넘긴 때에 1번" "$(hold_case 3 "held -120" "$NEVER")" "540|540" 3
+is "G9d 맡은 맥이 손을 놓았으면 바로 1번" "$(hold_case 4 "released -60" "$NEVER")" "0|0" 4
+is "G9e 신호가 없으면(맡은 맥이 없음) 지금처럼 바로 1번" "$(hold_case 5 "none 0" "$NEVER")" "0|0" 5
+is "G9f 통과 기록이 이미 있으면 0번, 기다리지도 않는다" "$(hold_case 6 "held -900" -1)" "|0" 6
+is "G9g 신호가 계속 살아 있어도 60분이면 1번" "$(hold_case 7 "held live" "$NEVER")" "3600|3600" 7
+awk -F'\t' 'BEGIN { OFS = "\t" } $1 == 1 && $2 != "" && $3 ~ /macos 3/ { $3 = "Shard (ubuntu 3/6)" } { print }' "$REC" > "$WORK/other.tsv"
+is "G9h 맥 조각이 아닌 작업도 자리를 못 받았으면 기다리지 않고 1번" "$(hold_case 8 "held live" "$NEVER" "$WORK/other.tsv")" "0|0" 8
+is "G9i 도구가 없으면(파일을 못 받음) 지금처럼 바로 1번" "$(hold_case 9 "held live" "$NEVER" "$REC" "$WORK/empty")" "0|0" 9
+is "G9j 기다리는 동안 가지에 새 커밋이 오면 0번" "$(hold_case 10 "held -120" "$NEVER" "$REC" "$ROOT" 300)" "|540" 10
+
+echo "G10. 신호는 도구가 도는 동안에만, 3분마다"
+# beat_case <폴더> <pass|fail|cut> — 10분 걸리는 조각 하나를 돌린다. 시각은 $d/clock 이고 가짜 sleep 만 앞으로 보낸다. 조각은 10분이 되어야 끝난다
+#   cut = 끝 코드 0 인데 시험 실행기의 끝 줄이 없는 조각. 기다릴 때는 /bin/sleep 을 부른다 — bash 3.2 는 뒤에서 도는 함수가
+#   'command <프로그램>' 을 부르면 그 뒤 줄을 돌리지 않고 0 으로 끝난다 (2026-12-24 이 시험에서 드러남. 도구가 끝 줄까지 보는 까닭)
+beat_case() {
+  local d="$1" how="$2"; mkdir -p "$d/repo"; echo "$START" > "$d/clock"; : > "$d/claims"; echo 0 > "$d/poll"
+  ( cd "$d/repo" && git init -q . && git -c user.email=a@b -c user.name=t commit -q --allow-empty -m x
+    sha="$(git rev-parse HEAD)"
+    # shellcheck disable=SC1090
+    . "$TOOL"
+    mg_now() { cat "$d/clock"; }
+    sleep() {
+      local c=$(( $(cat "$d/clock") + $1 )); echo "$c" > "$d/clock"
+      [[ -n "$MG_CHILD" && $c -ge $((START + 600)) ]] || return 0
+      : > "$d/ten"; while kill -0 "$MG_CHILD" 2>/dev/null; do /bin/sleep 0.05; done
+    }
+    mg_run() { until [[ -f "$d/ten" ]]; do /bin/sleep 0.05; done; if [[ "$how" == cut ]]; then echo "── 도는 중"; else echo "$LAST"; fi; [[ "$how" != fail ]]; }
+    gh() {
+      case "$*" in
+        *headRefOid*) echo "$sha" ;;
+        "pr view"*mergeStateStatus*) echo $(( $(cat "$d/poll") + 1 )) > "$d/poll"; if [[ "$(cat "$d/poll")" -lt 3 ]]; then echo "$g1"; else echo "$g4"; fi ;;
+        *annotations*) echo 1 ;;
+        *"context=mac-gap/claim"*) echo "$(( $(cat "$d/clock") - START )) $*" >> "$d/claims" ;;
+        *) : ;;
+      esac
+    }
+    GITHUB_REPOSITORY=o/r MAC_GAP_DIR="$d/logs" mg_merge 5
+  ) > "$d/out.txt" 2> "$d/err.txt"
+}
+heard() { sed -n "s/^\([0-9]*\) .*description=$2 .*/\1/p" "$WORK/$1/claims" | tr '\n' ' ' | sed 's/ $//'; }   # heard <폴더> <held|released> → 신호를 남긴 때들
+beat_case "$WORK/b1" pass; rc=$?
+[[ $rc -eq 0 && "$(heard b1 held)" == "0 180 360 540" ]] && ok "G10a 10분 도는 동안 0 · 3 · 6 · 9분에 신호가 하나씩 남는다" || fail "G10a rc=$rc 신호 [$(heard b1 held)] $(cat "$WORK/b1/err.txt")"
+[[ -z "$(heard b1 released)" ]] && ok "G10b 합쳤으면 놓음을 남기지 않는다" || fail "G10b $(heard b1 released)"
+[[ "$(grep -c 'state=success' "$WORK/b1/claims")" == "$(wc -l < "$WORK/b1/claims" | tr -d ' ')" ]] && ok "G10c 신호의 상태 값은 success 다 (pending 이면 도구가 죽었을 때 합칠 수 없게 된다)" || fail "G10c $(cat "$WORK/b1/claims")"
+beat_case "$WORK/b2" fail; rc=$?
+[[ $rc -eq 1 && "$(heard b2 released)" == 600 && "$(tail -1 "$WORK/b2/claims")" == *"description=released"* ]] && ok "G10d 못 합치고 끝나면 마지막 신호가 놓음이다" || fail "G10d rc=$rc $(cat "$WORK/b2/claims")"
+beat_case "$WORK/b5" cut; rc=$?
+[[ $rc -eq 1 && "$(cat "$WORK/b5/out.txt")" == *"끝 줄이 없다"* && "$(cat "$WORK/b5/out.txt")" != *"이 맥에서 통과"* ]] \
+  && ok "G10i 끝 코드가 0 이어도 시험 실행기의 끝 줄이 없으면 통과로 세지 않는다" || fail "G10i rc=$rc $(cat "$WORK/b5/out.txt")"
+# 끊는 두 경우: 조각이 도는 중에 도구를 끊는다. 이 가짜 시계는 읽을 때마다 1분씩 가므로, 신호를 남기는 것이 남아 있으면 줄이 금방 늘어난다
+cut_case() { # cut_case <폴더> <신호 이름: TERM|KILL> → 끝 코드
+  local d="$1" p c rc; mkdir -p "$d/repo"; echo "$START" > "$d/clock"; : > "$d/claims"
+  ( cd "$d/repo" && git init -q . && git -c user.email=a@b -c user.name=t commit -q --allow-empty -m x
+    sha="$(git rev-parse HEAD)"
+    # shellcheck disable=SC1090
+    . "$TOOL"
+    mg_now() { local c=$(( $(cat "$d/clock") + 60 )); echo "$c" > "$d/clock"; echo "$c"; }
+    sleep() { /bin/sleep 0.05; }
+    mg_run() { echo x > "$d/started"; /bin/sleep 60; }
+    gh() {
+      case "$*" in
+        *headRefOid*) echo "$sha" ;;
+        "pr view"*mergeStateStatus*) echo "$g1" ;;
+        *annotations*) echo 1 ;;
+        *"context=mac-gap/claim"*) echo "0 $*" >> "$d/claims" ;;
+        *) : ;;
+      esac
+    }
+    GITHUB_REPOSITORY=o/r MAC_GAP_DIR="$d/logs" mg_merge 5
+  ) > "$d/out.txt" 2>&1 &
+  p=$!
+  until [[ -s "$d/started" ]]; do /bin/sleep 0.05; done
+  c="$(pgrep -P "$p" | head -1)"; echo "$c" > "$d/child"
+  kill "-$2" "$p"; wait "$p" 2>/dev/null; rc=$?
+  echo "$rc"
+}
+rc="$(cut_case "$WORK/b3" TERM)"
+[[ "$rc" == 130 && "$(tail -1 "$WORK/b3/claims")" == *"description=released"* ]] && ok "G10e 도는 중에 끊으면 놓음을 남긴다" || fail "G10e rc=$rc $(tail -1 "$WORK/b3/claims")"
+/bin/sleep 0.3
+! kill -0 "$(cat "$WORK/b3/child")" 2>/dev/null && ok "G10f 끊으면 돌던 시험도 함께 끝난다" || fail "G10f 시험이 남아 돈다"
+rc="$(cut_case "$WORK/b4" KILL)"; n="$(wc -l < "$WORK/b4/claims" | tr -d ' ')"; /bin/sleep 0.5
+[[ "$n" -ge 1 && "$(wc -l < "$WORK/b4/claims" | tr -d ' ')" == "$n" ]] && ok "G10g 강제로 멈추면 새 신호가 0개다" || fail "G10g $n → $(wc -l < "$WORK/b4/claims")"
+kill "$(cat "$WORK/b4/child")" 2>/dev/null
+[[ "$(bash "$TOOL" covers "2" "held")" == no ]] && ok "G10h 신호는 통과 기록으로 읽히지 않는다" || fail "G10h"
 
 echo "G4. 워크플로"
 if [[ -f "$WF" ]]; then
