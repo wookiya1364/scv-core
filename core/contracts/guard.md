@@ -212,6 +212,14 @@ and a gate that denies because the store is unusable swaps its reason for one
 that names the store path and points at `SCV_GUARD_STATE`, instead of blaming
 the workflow.
 
+**A hook that runs out of time also lets the write through** — the host cuts it (5 seconds in both
+wrappers) and proceeds. So nothing slow may stand in front of a refusal. The turn-plan check takes a
+photo of every uncommitted file before a shell command, and its cost grows with the repository;
+since v0.138.0 it runs last, from `allow`, after every rule has had its say, and a refused command is
+not photographed at all. The one place where it still runs first is `gate-any` on a tool that is not
+a shell command: Rules Q and F count the files the previous command changed. When two hooks see the
+same call, the call id decides and only the first takes the photo.
+
 The guard is inert where SCV is not adopted: resolve the workflow root by walking
 up from the payload's working directory, and allow immediately when there is
 none. Do not test for a directory relative to the current directory — a caller

@@ -163,3 +163,4 @@ core/tests/test-clipboard.sh	1
 core/tests/test-plan-settle.sh	2
 core/tests/test-dash-dropped.sh	7
 core/tests/test-power.sh	32
+core/tests/test-turn-snapshot.sh	45

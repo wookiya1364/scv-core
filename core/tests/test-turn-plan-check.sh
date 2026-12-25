@@ -342,11 +342,12 @@ if grep -qx 'TURN_PLAN: block' <<<"$out" && [[ "$files" == *src/a.ts* && "$files
 else bad "T23 $out"; fi
 
 # T24 — 읽기만 한 다른 저장소는 상태에 남지 않음 (도구 앞 훅에 읽기 입력을 그대로 넣음)
+# 막힌 편집은 파일을 바꾸지 않으므로 적지 않는다(0.138.0+) — 그래서 영수증을 보는 규칙 B 를 끄고 지나가는 편집으로 본다.
 reset; start
 printf '{"cwd":"%s","session_id":"s1","tool_name":"Read","tool_input":{"file_path":"%s/f.ts"}}' "$R" "$B" \
-  | SCV_GUARD_STATE="$WORK/gstate" bash "$CORE/template/hooks/guard.sh" >/dev/null 2>&1
+  | SCV_GUARD_STATE="$WORK/gstate" SCV_GUARD_RULE_B=off bash "$CORE/template/hooks/guard.sh" >/dev/null 2>&1
 printf '{"cwd":"%s","session_id":"s1","tool_name":"Edit","tool_input":{"file_path":"%s/src/a.ts","old_string":"a","new_string":"b"}}' "$R" "$R" \
-  | SCV_GUARD_STATE="$WORK/gstate" bash "$CORE/template/hooks/guard.sh" >/dev/null 2>&1
+  | SCV_GUARD_STATE="$WORK/gstate" SCV_GUARD_RULE_B=off bash "$CORE/template/hooks/guard.sh" >/dev/null 2>&1
 nr="$(grep -c . scv/journal/.turn-plan/roots)"
 if [[ $nr == 1 ]] && ! grep -q "$B" scv/journal/.turn-plan/roots && grep -q '/src/a.ts$' scv/journal/.turn-plan/mine; then ok "T24 훅: 읽기 → 저장소 안 셈, 편집 → 내 파일에 src/a.ts"
 else bad "T24 roots=$(tr '\n' ' ' < scv/journal/.turn-plan/roots) mine=$(cat scv/journal/.turn-plan/mine 2>/dev/null)"; fi

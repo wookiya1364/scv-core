@@ -72,6 +72,74 @@ scv_tc_diff() {
   printf '%s\n\036\n%s\n' "${1:-}" "${2:-}" | LC_ALL=C awk "$_SCV_TC_AWK_DIFF" | LC_ALL=C sort   # 끝 줄바꿈까지 옛 출력과 같게
 }
 
+# 커밋하지 않은 파일의 지문을 다시 쓰는 규칙(0.138.0+). 전에는 셸 명령마다 그런 파일을 모두 다시 읽어, 많고 큰 저장소에서는 명령
+# 하나에 몇 초가 들었다. 이제 한 번 읽은 지문을 그때의 모습(고친 시각 · 바뀐 시각 · 크기 · 번호)과 함께 지문책에 적어 두고, 모습이
+# 그대로면 다시 읽지 않는다.
+#   놓치지 않는 까닭: 내용이 바뀌면 "바뀐 시각"이 지금으로 바뀌고, 고친 시각과 달리 프로그램이 되돌릴 수 없다 — 모습이 같으면 내용도 같다.
+#   남는 틈 하나: 파일을 읽은 그 순간에 또 고치면 두 시각이 같게 적힐 수 있다. 그래서 바뀐 지 3초가 안 된 파일은 적지 않고 매번 읽는다.
+#   "지금"은 같은 폴더에 방금 쓴 기준 파일의 시각이다. 시각을 1/1000초 아래까지 적지 않는 디스크의 파일도 적지 않는다(바뀐 시각이 따로
+#   없는 디스크를 여기서 거른다). 줄바꿈 규칙(.gitattributes)과 git 설정이 바뀌면 지문도 바뀐다 — 앞의 것은 모습에 붙이고 뒤의 것은
+#   지문책의 첫 줄로 견준다.
+#   한계: 파일을 메모리에 걸어 놓고 고치는 프로그램은 바뀐 시각이 늦게 적힐 수 있다. git 이 바뀐 파일을 가릴 때와 같은 한계다.
+_SCV_TC_AWK_SNAP='BEGIN { FS = "\t" }
+    function settled(at,  p) {
+      return split(at, p, ".") == 2 && length(p[2]) == 9 && substr(p[2], 4) + 0 > 0 && now > 0 && at + 3 <= now
+    }
+    $0 == "\036" { part++; line = 0; next }
+    { line++ }
+    part == 0 {
+      if (line == 1) key = $0
+      else if (line == 2) usable = ($0 == key)
+      else if (usable && NF == 3 && $3 ~ /^[0-9a-f]+$/ && (length($3) == 40 || length($3) == 64)) { was[$1] = $2; mark[$1] = $3 }
+      next
+    }
+    part == 1 {
+      if (line == 1) ref = $0
+      else if (ref != "" && $1 == ref) { split($2, t, ":"); now = t[2] + 0 }
+      else look[$1] = $2
+      next
+    }
+    part == 2 {
+      if (match($0, /: [^ ]+: [^ ]*$/)) { p = substr($0, 1, RSTART - 1); rule[p] = rule[p] "," substr($0, RSTART + 2) }
+      next
+    }
+    $0 != "" {
+      s = look[$0]; plain = (split(s, t, ":") == 5 && t[5] ~ /^8...$/); at = t[2]; size = plain ? t[3] + 0 : 0
+      if (plain) s = s rule[$0]
+      if (plain && ($0 in was) && was[$0] == s) { out[++n] = "=\t" $0 "\t" s "\t" mark[$0]; next }
+      if (!group || files == 1000 || bytes > 64000000) { group++; files = bytes = 0 }
+      files++; bytes += size
+      if (plain && settled(at)) { keep++; out[++n] = "+\t" $0 "\t" s "\t" group } else out[++n] = "-\t" $0 "\t\t" group
+    }
+    END { print "#\t" group + 0 "\t" keep + 0; for (i = 1; i <= n; i++) print out[i] }'
+_SCV_TC_AWK_SNAP_OUT='BEGIN { FS = "\t" }
+    !part { if ($0 == "\036") part = 1; else got[$1] = $2; next }
+    $1 == "=" { print $2 "\t" (book ? $3 "\t" $4 : $4); next }
+    $1 == "#" || !($2 in got) { next }
+    !book { print $2 "\t" got[$2]; next }
+    $1 == "+" && got[$2] != "" && got[$2] != "gone" { print $2 "\t" $3 "\t" got[$2] }'
+
+# @deterministic
+# 역할: 사진에 담을 파일을 셋으로 가른다 — 적어 둔 지문을 다시 쓸 것(=) · 읽고 지문책에 적을 것(+) · 읽기만 할 것(-). 첫 줄(#)은 읽을 묶음의 수와 적을 파일의 수다
+# 종류: 판정/turn
+# 예: <<< $'k\nk\na.txt\t5.000000001:5.000000001:4:7:81a4\taaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n\036\n/now\n/now\t9.000000001:9.000000001:1:8:81a4\na.txt\t5.000000001:5.000000001:4:7:81a4\n\036\n\036\na.txt' → $'#\t0\t0\n=\ta.txt\t5.000000001:5.000000001:4:7:81a4\taaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'
+# 예: <<< $'k\n\036\n/now\n/now\t9.000000001:9.000000001:1:8:81a4\nold.txt\t5.000000001:5.000000001:4:7:81a4\nnew.txt\t5.000000001:8.000000001:4:6:81a4\n\036\nold.txt: text: set\n\036\ngone.txt\nnew.txt\nold.txt' → $'#\t1\t1\n-\tgone.txt\t\t1\n-\tnew.txt\t\t1\n+\told.txt\t5.000000001:5.000000001:4:7:81a4,text: set\t1'
+# 표준 입력은 네 덩이고 사이에 \036 한 글자 줄이 있다: 지금의 설정 한 줄 + 지문책(첫 줄은 그때의 설정, 다음은 "경로<TAB>모습<TAB>지문") ·
+# 기준 파일의 이름 + "경로<TAB>모습" 줄들 · git 이 답한 줄바꿈 규칙("경로: 이름: 값") · 찍을 경로들.
+# 모습은 "고친 시각:바뀐 시각:크기:번호:종류" 이고, 보통 파일은 종류가 8 로 시작한다. 한 묶음은 1000개 또는 64MB 까지다.
+scv_tc_snap_plan() { LC_ALL=C awk "$_SCV_TC_AWK_SNAP"; }
+
+# @deterministic
+# 역할: 가른 줄과 새로 읽은 지문을 합쳐 사진("경로<TAB>지문") 또는 지문책("경로<TAB>모습<TAB>지문")의 줄들을 만든다 — 아직 읽지 않은 파일은 싣지 않는다
+# 종류: 조립/turn
+# 예: photo <<< $'b\tbb\nc\tcc\n\036\n#\t1\t1\n=\ta\tA\taa\n+\tb\tB\t1\n-\tc\t\t1' → $'a\taa\nb\tbb\nc\tcc'
+# 예: book <<< $'b\tbb\nc\tcc\n\036\n#\t1\t1\n=\ta\tA\taa\n+\tb\tB\t1\n-\tc\t\t1' → $'a\tA\taa\nb\tB\tbb'
+# 표준 입력: 새로 읽은 "경로<TAB>지문" 줄들, \036 한 글자 줄, scv_tc_snap_plan 이 낸 줄들.
+scv_tc_snap_merge() {
+  local book=0; [[ "${1:-photo}" != book ]] || book=1
+  LC_ALL=C awk -v book="$book" "$_SCV_TC_AWK_SNAP_OUT"
+}
+
 # @deterministic
 # 역할: git 이 HEAD 를 옮긴 기록("커밋 번호<TAB>까닭" 줄들)과 새로 보이는 커밋 번호들을 견줘, 이 자리에서 만든 커밋(commit · cherry-pick · revert · am · rebase 로 다시 쓴 것)만 낸다 — pull · merge · checkout 으로 받아 온 커밋은 내지 않는다
 # 종류: 고르기

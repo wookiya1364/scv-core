@@ -1,6 +1,6 @@
 # 판정/turn — 입력을 보고 예/아니오나 판정 이름 하나를 낸다
 
-> 생성물 — 원본은 각 함수 위 주석(역할 · 종류 · 예). 12개.
+> 생성물 — 원본은 각 함수 위 주석(역할 · 종류 · 예). 13개.
 
 ### scv_dash_from
 - 역할: 기록 크기 · 지난번에 읽은 곳 · 지난 상태 · 한 번에 읽을 한도로 이번에 읽기 시작할 곳과 이어받을 상태를 낸다 — 처음부터 다 읽을 수 있으면 fresh, 앞을 못 보면 unsure
@@ -135,3 +135,9 @@
 - 예: `'P=/tmp/w; echo 1 > "$P/out.json"' "/p" → ""`
 - 예: `'bash tools/teeth/build.sh | bash tools/teeth/up.sh' "/p" → ""`
 - 예: `"echo 1 > a.json; sed -i '' 's/a/b/' src/b.ts; echo 2 > a.json" "/p" all → $'a.json\nsrc/b.ts'`
+
+### scv_tc_snap_plan
+- 역할: 사진에 담을 파일을 셋으로 가른다 — 적어 둔 지문을 다시 쓸 것(=) · 읽고 지문책에 적을 것(+) · 읽기만 할 것(-). 첫 줄(#)은 읽을 묶음의 수와 적을 파일의 수다
+- 위치: scripts/lib/turn-check.sh · @deterministic · sh
+- 예: `<<< $'k\nk\na.txt\t5.000000001:5.000000001:4:7:81a4\taaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n\036\n/now\n/now\t9.000000001:9.000000001:1:8:81a4\na.txt\t5.000000001:5.000000001:4:7:81a4\n\036\n\036\na.txt' → $'#\t0\t0\n=\ta.txt\t5.000000001:5.000000001:4:7:81a4\taaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'`
+- 예: `<<< $'k\n\036\n/now\n/now\t9.000000001:9.000000001:1:8:81a4\nold.txt\t5.000000001:5.000000001:4:7:81a4\nnew.txt\t5.000000001:8.000000001:4:6:81a4\n\036\nold.txt: text: set\n\036\ngone.txt\nnew.txt\nold.txt' → $'#\t1\t1\n-\tgone.txt\t\t1\n-\tnew.txt\t\t1\n+\told.txt\t5.000000001:5.000000001:4:7:81a4,text: set\t1'`
