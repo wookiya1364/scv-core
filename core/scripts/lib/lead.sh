@@ -1007,17 +1007,20 @@ scv_lead_drop_commit_text() {
 }
 
 # @pure
-# 역할: 셸 명령 글을 셸이 읽는 대로 낱말로 나눈다 — 줄마다 "깊이<탭>갈래<탭>글". 따옴표 안의 글 · 여기 문서의 몸통 · 주석이 뒤의 명령을 삼키지 않고, 괄호와 명령 치환 안은 한 칸 깊은 명령으로 낸다. 빈칸이 든 글은 빈칸을 ? 로 바꾼 한 낱말이다. 갈래: w 낱말 · q 셸이 다시 읽을 글(-c · eval) · i 셸에 먹이는 글 · + 앞 글의 이어지는 줄 · ; 명령의 끝 · & 뒤와 && 로 이어진 끝 · ( 안으로 · ) 밖으로
+# 역할: 셸 명령 글을 셸이 읽는 대로 낱말로 나눈다 — 줄마다 "깊이<탭>갈래<탭>글". 따옴표 안의 글 · 여기 문서의 몸통 · 주석이 뒤의 명령을 삼키지 않고, 괄호와 명령 치환 안은 한 칸 깊은 명령으로 낸다. 빈칸이 든 글은 빈칸을 ? 로 바꾼 한 낱말이다. 갈래: w 낱말 · q 셸이 다시 읽을 글(-c · eval) · i 셸에 먹이는 글 · + 앞 글의 이어지는 줄 · ; 명령의 끝 · & 뒤와 && 로 이어진 끝 · ( 안으로 · ) 밖으로. 둘째 값으로 이름을 주면 그 이름이 어디에 쓰였는지 놓치지 않게 더 낸다 — | 파이프로 이어진 끝 · o 적는 파일 · n 읽어 들이는 파일 · m 셸에 먹이지 않는 여기 문서가 그 이름을 말함 · x 여기 문서 안에서 도는 명령이 그 이름을 말함, 긴 글에 그 이름이 있으면 ?이름? 으로 남기고 <(…) 는 $ 한 낱말로 남긴다
 # 종류: 꺼내기/lead
 # 예: 'a "b c" 2>&1 && d' → $'0\tw\ta\n0\tw\tb?c\n0\t&\t\n0\tw\td\n0\t;\t\n0\t;\t\n'
 # 예: 'sh -c "a b"' → $'0\tw\tsh\n0\tw\t-c\n0\tq\ta b\n0\t;\t\n0\t;\t\n'
 # 예: 'x=$(git push) # it'"'"'s' → $'0\t(\t\n1\tw\tgit\n1\tw\tpush\n1\t;\t\n0\t)\t\n0\tw\tx=$\n0\t;\t\n0\t;\t\n'
 # 예: $'bash <<E\ngit push\nE' → $'0\tw\tbash\n0\ti\tgit push\n0\t;\t\n0\t;\t\n'
 # 예: "" → $'0\t;\t\n0\t;\t\n'
+# 예: 'cat x.sh > a | b' x.sh → $'0\tw\tcat\n0\tw\tx.sh\n0\to\ta\n0\t|\t\n0\tw\tb\n0\t;\t\n0\t;\t\n'
+# 예: $'cat <<E\nx.sh\nE' x.sh → $'0\tw\tcat\n0\tm\tx.sh\n0\t;\t\n0\t;\t\n'
 scv_lead_lex() {
-  local LC_ALL=C rest="${1:-}" w="" d=0 c m t k line word docs="" skip=0 body=0 nl=$'\n' T=$'\t' bs='\' sq="'" lt=$'\x3c' gt=$'\x3e' bt='`'
+  local LC_ALL=C rest="${1:-}" mark="${2:-}" put=1 get=1 w="" d=0 c m t k line word docs="" skip=0 body=0 nl=$'\n' T=$'\t' bs='\' sq="'" lt=$'\x3c' gt=$'\x3e' bt='`'
   local stop_n stop_d doc
   local -a buf have dq op drop last feed
+  [[ -z "$mark" ]] || { put="o"; get="n"; }
   rest="${rest:0:65536}$nl"
   stop_n="[[:space:];&|()$lt$gt\"'$bt\$#$bs$bs]*"; stop_d="[\"$bt\$$bs$bs]*"
   doc="^$lt$lt(-?)[[:space:]]*[\"'$bs$bs]?([A-Za-z_][A-Za-z0-9_.-]*)[\"']?"
@@ -1057,14 +1060,15 @@ scv_lead_lex() {
         if (( have[d] )) && [[ "$c" != "$bt" || "${op[d]}" == "$bt" ]]; then
           t="${buf[d]}"; k="w"
           if [[ "${drop[d]}" == "text" ]]; then k="i"
-          elif [[ -n "${drop[d]}" ]] || [[ ( "$c" == "$lt" || "$c" == "$gt" ) && -n "$t" && "$t" != *[!0-9]* ]]; then k=""
+          elif [[ -n "${drop[d]}" ]] || [[ ( "$c" == "$lt" || "$c" == "$gt" ) && -n "$t" && "$t" != *[!0-9]* ]]; then k="${drop[d]#1}"
           elif [[ "$t" == *[[:space:]]* ]]; then
             # 셸이 다시 읽을 글만 온전히 낸다. 빈칸이 든 다른 글은 한 낱말로 — 빈칸은 ?, 긴 글은 통째로 ?.
             case "${last[d]}" in
               -*c|eval) k="q" ;;
-              *) if (( ${#t} <= 64 )); then t="${t//[[:space:]]/?}"
-                 elif [[ "${t:0:64}" =~ ^[A-Za-z_][A-Za-z0-9_]*= ]]; then t="${BASH_REMATCH[0]}?"
-                 else t="?"; fi ;;
+              *) m=""; [[ -z "$mark" || "$t" != *"$mark"* ]] || m="$mark?"
+                 if (( ${#t} <= 64 )); then t="${t//[[:space:]]/?}"
+                 elif [[ "${t:0:64}" =~ ^[A-Za-z_][A-Za-z0-9_]*= ]]; then t="${BASH_REMATCH[0]}?$m"
+                 else t="?$m"; fi ;;
             esac
           fi
           case "$k" in
@@ -1080,11 +1084,14 @@ scv_lead_lex() {
     case "$c" in
       "$nl") printf '%s\t;\t\n' "$d"; last[d]=""; feed[d]=0; w="${w:1}"; skip=0; [[ -z "$docs" ]] || body=1 ;;
       [[:space:]]) w="${w:1}" ;;
-      ';'|'|') printf '%s\t;\t\n' "$d"; last[d]=""; feed[d]=0; w="${w:1}" ;;
+      ';'|'|')
+        k=";"; m=1
+        [[ -z "$mark" || "$c" == ";" ]] || case "$w" in '||'*) m=2 ;; '|&'*) k="|"; m=2 ;; *) k="|" ;; esac
+        printf '%s\t%s\t\n' "$d" "$k"; last[d]=""; feed[d]=0; w="${w:$m}" ;;
       '&')
         case "$w" in
           '&&'*) printf '%s\t&\t\n' "$d"; last[d]=""; feed[d]=0; w="${w:2}" ;;
-          "&$gt"*) drop[d]=1; w="${w:2}" ;;
+          "&$gt"*) drop[d]="$put"; w="${w:2}" ;;
           *) printf '%s\t;\t\n' "$d"; last[d]=""; feed[d]=0; w="${w:1}" ;;
         esac ;;
       ')')
@@ -1094,18 +1101,24 @@ scv_lead_lex() {
         if [[ "$w" == "$lt$lt$lt"* ]]; then drop[d]="text"; w="${w:3}"
         elif [[ "$w" =~ $doc ]]; then
           docs="$docs${BASH_REMATCH[1]}${BASH_REMATCH[2]}$nl"; word="${BASH_REMATCH[2]}"; k="${BASH_REMATCH[1]}"; w="${w:${#BASH_REMATCH[0]}}"
-          if (( feed[d] )); then
+          c="${BASH_REMATCH[0]}"
+          if (( feed[d] )) || [[ -n "$mark" ]]; then
             # 셸에 먹이는 몸통은 그 명령에 붙여 낸다 — 몸통은 다음 줄부터이고, 한 줄에 여기 문서가 둘이면 앞의 몸통 뒤부터다.
             t="$w$rest"; m="${t%%"$nl"*}"; t="${t:$(( ${#m} + 1 + skip ))}"; m="i"
             while IFS= read -r line; do
               skip=$(( skip + ${#line} + 1 )); [[ -z "$k" ]] || line="${line#"${line%%[!$T]*}"}"
               [[ "$line" != "$word" ]] || break
-              printf '%s\t%s\t%s\n' "$d" "$m" "$line"; m="+"
+              if (( feed[d] )); then printf '%s\t%s\t%s\n' "$d" "$m" "$line"; m="+"
+              elif [[ "$line" == *"$mark"* ]]; then
+                # 끝 낱말을 따옴표로 감싸지 않은 여기 문서 안의 $(…) 와 역따옴표는 셸이 돌린다.
+                if [[ "$c" != *[\"\'$bs$bs]* && ( "$line" == *'$('* || "$line" == *"$bt"* ) ]]; then printf '%s\tx\t%s\n' "$d" "$mark"
+                elif [[ "$m" == "i" ]]; then printf '%s\tm\t%s\n' "$d" "$mark"; m="+"; fi
+              fi
             done <<< "$t"
           fi
-        elif [[ "$w" == "$lt("* ]]; then w="${w:1}"
-        else drop[d]=1; w="${w:1}"; fi ;;
-      "$gt") [[ "$w" == "$gt("* ]] || drop[d]=1; w="${w:1}"; [[ "${w:0:1}" != ["$gt|&"] ]] || w="${w:1}" ;;
+        elif [[ "$w" == "$lt("* ]]; then [[ -z "$mark" ]] || { buf[d]="${buf[d]}\$"; have[d]=1; }; w="${w:1}"
+        else drop[d]="$get"; w="${w:1}"; fi ;;
+      "$gt") [[ "$w" == "$gt("* ]] || drop[d]="$put"; w="${w:1}"; [[ "${w:0:1}" != ["$gt|&"] ]] || w="${w:1}" ;;
       "$sq")
         [[ "${w:1}" == *"$sq"* ]] || { w="$w$rest"; rest=""; }
         t="${w:1}"; t="${t%%"$sq"*}"; w="${w:$(( ${#t} + 2 ))}"
@@ -1147,7 +1160,8 @@ scv_lead_lex() {
   done
   # 닫히지 않은 따옴표와 괄호 — 손에 든 낱말과 바깥에 남은 낱말까지 낸다.
   while :; do
-    t="${buf[d]}"; [[ "$t" != *[[:space:]]* ]] || t="?"
+    t="${buf[d]}"; m=""; [[ -z "$mark" || "$t" != *"$mark"* ]] || m="$mark?"
+    [[ "$t" != *[[:space:]]* ]] || t="?$m"
     [[ -z "$t" || -n "${drop[d]}" ]] || printf '%s\tw\t%s\n' "$d" "$t"
     printf '%s\t;\t\n' "$d"
     (( d > 0 )) || break
@@ -1257,6 +1271,247 @@ scv_lead_segments() {
 }
 
 # @pure
+# 역할: 간단한 명령 하나(scv_lead_lex 에 이름을 주어 낸 낱말 줄들)가 그 이름의 스크립트를 돌리는지 본다 — 돌리거나 돌리는지 확실하지 않으면 "run". 아니면 그 이름을 말했을 때 "hit", 그 스크립트를 대신하게 된 것이 있으면 한 줄에 하나씩 더 낸다(담은 변수는 "$이름", 옮겨 적은 파일은 "/이름"). 읽기만 하는 프로그램 · 제 스크립트가 따로 있는 셸 · 글로만 받는 SCV 스크립트는 지나가고, 모르는 프로그램에 그 이름을 넘기면 묻는 쪽이 된다. 값: 낱말 줄들 · 이름 · 명령 글(변수의 값을 찾는다) · 이미 대신하는 것들 · 앞의 파이프가 그 이름을 말했으면 1 · 몇 겹 안의 글인지
+# 종류: 판정/gate
+# 예: $'w\ttimeout\nw\t9\nw\tbash\nw\tx.sh' x.sh → "run"
+# 예: $'w\tsed\nw\t1p\nw\tx.sh' x.sh → "hit"
+# 예: $'w\tcat\nw\tx.sh\no\t/tmp/y' x.sh → $'hit\n/y'
+# 예: $'w\tH=a/x.sh' x.sh → $'hit\n$H'
+# 예: $'w\tbash\nw\t/tmp/y' x.sh "" "/y" → "run"
+# 예: $'w\tbash\nw\ta.sh' x.sh → ""
+# 예: $'w\tnode\nw\ta.mjs\nw\tx.sh' x.sh → "run"
+scv_lead_script_use() {
+  local name="${2:-}" cmd="${3:-}" piped="${5:-}" deep="$(( ${6:-0} + 1 ))" T=$'\t' nl=$'\n'
+  local reads=" grep egrep fgrep zgrep rg ag ack cat bat sed head tail less more nl tac wc ls stat find diff cmp comm tr cut sort uniq fold column paste echo printf jq shasum sha256sum sha1sum md5 md5sum cksum basename dirname realpath readlink strings od xxd hexdump tee cp rm shellcheck "
+  local starts=" test [ [[ : true false type hash which whereis man file read for select case done fi esac } pgrep "
+  local front=" sudo env nohup time exec builtin command timeout nice ionice stdbuf caffeinate rtk xargs gxargs parallel "
+  local takes=" plan-link.sh decisions-append.sh check-purity.sh model-prompting.sh "
+  local gits=" add annotate apply blame branch cat-file checkout commit describe diff diff-files diff-index diff-tree grep hash-object log ls-files ls-tree merge-base name-rev notes restore rev-list rev-parse shortlog show stash status switch tag whatchanged "
+  local var='^\$\{?([A-Za-z_][A-Za-z0-9_]*)' set_re='^([A-Za-z_][A-Za-z0-9_]*)\+?=' pipe_re='\|[[:space:]]*"' wild='[$*?{[]*' bt='`'
+  local spawn='system|exec|spawn|[pP]open|subprocess|child_process|getoutput|runpy|qx|fork'
+  local also="$nl${4:-}$nl" k t v b i j n=0 at=1 led=0 opt=0 tok=0 feeds=0 hit=0 dim=0 cls="" own="" next="" from=0 prog=-1 code=0 fed=0 out=""
+  local -a kind text val is
+  while IFS="$T" read -r k t; do
+    case "$k" in "") ;; +) text[n-1]="${text[n-1]}$nl$t" ;; *) kind[n]="$k"; text[n]="$t"; n=$((n + 1)) ;; esac
+  done <<< "${1:-}"
+  # 1. 낱말마다 — 그 스크립트면 2, 그것일 수도 있는 모르는 값이면 1. 변수는 같은 명령 글의 값으로 바꾼다.
+  for (( i = 0; i < n; i++ )); do
+    t="${text[i]}"; v="$t"; is[i]=0
+    case "${kind[i]}" in
+      x) printf 'run'; return 0 ;;
+      m) is[i]=2 ;;
+      q|i) [[ "$t" != *"$name"* ]] || is[i]=2 ;;
+      *)
+        if [[ "$t" =~ $var ]]; then
+          b="${BASH_REMATCH[1]}"; v="$(scv_tc_shell_resolve "$t" "$cmd")"
+          [[ "$also" != *"$nl\$$b$nl"* ]] || is[i]=2
+          if [[ "$v" == "\$$b" || "$v" == "\${$b}" ]]; then
+            # 반복문의 변수는 목록의 것으로 본다 — 목록에 셸이 있으면 그 셸로.
+            while IFS= read -r k; do
+              [[ "$v" != '$'* ]] || v="${k:-$v}"
+              case "${k##*/}" in bash|sh|zsh|dash|ksh|ash) v="$k" ;; esac
+            done <<< "$(scv_tc_shell_for_list "$b" "$cmd")"
+          fi
+        fi
+        b="${v##*/}"
+        if [[ "$v" == *"$name"* || ( -n "$b" && "$also" == *"$nl/$b$nl"* ) ]]; then is[i]=2
+        elif (( is[i] == 0 )) && [[ "$b" != "[" && "$b" != "[[" && "$b" != "${b%%$wild}" && "$name" == "${b%%$wild}"* ]]; then is[i]=1
+        elif [[ "$also" == *"$nl?tmp$nl"* ]]; then
+          # 앞의 코드가 임시 폴더에 사본을 썼을 수 있다 — 그곳의 스크립트는 모르는 값이다.
+          case "$v" in '$'*|/tmp/*|/private/tmp/*|/var/folders/*|/private/var/folders/*) is[i]=1 ;; esac
+        fi ;;
+    esac
+    val[i]="$v"
+    [[ "${kind[i]}" == "o" ]] || { (( is[i] != 2 )) || hit=1; (( is[i] != 1 )) || dim=1; }
+  done
+  # 2. 앞에서부터 읽어 프로그램을 찾는다 — 그 앞에 그 스크립트가 나오면 돌리는 것이다. at 은 프로그램 자리인지.
+  i=0
+  while (( i < n )); do
+    k="${kind[i]}"; v="${val[i]}"; b="${v##*/}"
+    case "$k" in w|q) ;; *) i=$((i + 1)); continue ;; esac
+    if (( at )); then
+      if [[ "$k" == "w" && "$v" =~ $set_re ]]; then
+        (( is[i] != 2 )) || out="$out\$${BASH_REMATCH[1]}$nl"
+        i=$((i + 1)); continue
+      fi
+      case "$b" in if|then|elif|else|do|while|until|'!'|'{'|eval|export|local|declare|typeset|readonly) i=$((i + 1)); continue ;; esac
+      if [[ "$front" == *" $b "* ]]; then
+        case "$b" in rtk) tok=1 ;; xargs|gxargs|parallel) feeds=1 ;; esac
+        led=1; opt=0; from=$i; i=$((i + 1)); continue
+      fi
+      if (( led )) && [[ "$v" == -* || "$v" == [0-9]* ]]; then
+        if [[ "$v" == -[vV] && "${val[from]##*/}" == "command" ]]; then cls="read"; break; fi
+        opt=0; [[ "$v" != -* ]] || opt=1
+        i=$((i + 1)); continue
+      fi
+      if (( feeds )) && [[ "$v" == "{}" && "${val[i-1]}" == -[IiJ] ]]; then opt=0; i=$((i + 1)); continue; fi
+    fi
+    if [[ "$k" == "q" ]]; then
+      if (( at )); then [[ -z "$(scv_lead_runs_script "${text[i]}" "$name" "$deep" "${4:-}")" ]] || { printf 'run'; return 0; }
+      elif (( is[i] == 2 )); then printf 'run'; return 0; fi
+      i=$((i + 1)); continue
+    fi
+    # 홀로 선 별표 낱말(*.sh)은 case 의 무늬다 — 돌리는 것이 아니다.
+    if (( is[i] == 2 )) || { (( at )) && (( is[i] == 1 )) && [[ "$n" -gt 1 || "$v" == *[/\$\{]* ]]; }; then printf 'run'; return 0; fi
+    if [[ "$reads$takes" == *" $b "* ]]; then cls="read"; break; fi
+    if (( tok )); then [[ "$b" != "read" ]] || { cls="read"; break; }
+    elif (( at )) && [[ "$starts" == *" $b "* ]]; then cls="read"; break; fi
+    case "$b" in
+      awk|gawk|mawk|nawk) [[ "$cmd" == *system* || "$cmd" == *getline* || "$cmd" =~ $pipe_re ]] || { cls="read"; break; } ;;
+      git)
+        for (( j = i + 1; j < n; j++ )); do
+          case "${text[j]}" in
+            -C|--git-dir|--work-tree|--namespace) j=$((j + 1)) ;;
+            -c) j=$((j + 1)); case "${text[j]:-}" in color.*|user.*|core.quote*|commit.gpg*|advice.*) ;; *) break ;; esac ;;
+            -*) ;;
+            *) [[ "$gits" != *" ${text[j]} "* ]] || cls="read"; break ;;
+          esac
+        done
+        [[ -z "$cls" ]] || break ;;
+      gh) case "${text[i+1]:-}" in alias|extension|ext|codespace|cs) ;; *) cls="read"; break ;; esac ;;
+      python*|perl|ruby|node|php)
+        # 코드가 이 명령에 보이고(-c · -e · 여기 문서) 그 안에 프로그램을 띄우는 말이 없으면 글을 다루는 것이다.
+        code=0; [[ "$nl${1:-}" != *"${nl}m$T"* ]] || code=1
+        for (( j = i + 1; j < n; j++ )); do
+          case "${kind[j]}" in w|q) ;; *) continue ;; esac
+          case "${text[j]}" in -*[ceE]|--eval) code=1; break ;; -) break ;; -*) ;; *) code=0; break ;; esac
+        done
+        # perl · ruby · php 는 역따옴표와 파이프로 끝나는 이름으로도 프로그램을 띄운다.
+        case "$b" in perl|ruby|php) [[ "$cmd" != *"$bt"* && ! "$cmd" =~ $pipe_re ]] || code=0 ;; esac
+        if (( code )) && [[ ! "$cmd" =~ $spawn ]]; then out="$out?tmp$nl"; cls="read"; break; fi
+        code=0 ;;
+      bash|sh|zsh|dash|ksh|ash) cls="shell"; break ;;
+      source|.) (( ! at )) || { cls="file"; break; } ;;
+    esac
+    # 모르는 프로그램이다 — 앞에 붙는 프로그램의 선택지 바로 뒤면 그 값일 수도 있어 프로그램 자리를 그대로 둔다.
+    [[ -n "$own" ]] || { own="$b"; next="${val[i+1]:-}"; }
+    if (( at && opt )); then opt=0; else at=0; fi
+    i=$((i + 1))
+  done
+  # 3. 셸(과 source)은 무엇을 돌리는지까지 본다 — 넘긴 글(-c) · 먹이는 글 · 제 스크립트.
+  if [[ "$cls" == "shell" || "$cls" == "file" ]]; then
+    j=$((i + 1))
+    while (( j < n )); do
+      case "${kind[j]}" in w|q) ;; *) j=$((j + 1)); continue ;; esac
+      v="${val[j]}"
+      if [[ "$cls" == "shell" ]]; then
+        case "$v" in
+          --rcfile|--init-file|[-+][oO]) j=$((j + 2)); continue ;;
+          --*|-|+*) j=$((j + 1)); continue ;;
+          -*)
+            [[ "$v" != *n* ]] || { cls="read"; break; }
+            [[ "$v" != *c* ]] || code=1
+            [[ "$v" != *s* ]] || fed=1
+            [[ "$v" != *[oO] ]] || j=$((j + 1))
+            j=$((j + 1)); continue ;;
+        esac
+      fi
+      prog=$j; break
+    done
+    if [[ "$cls" != "read" ]] && (( code )); then
+      if (( prog >= 0 )); then
+        t="${text[prog]}"
+        if [[ "${kind[prog]}" == "q" ]]; then [[ -z "$(scv_lead_runs_script "$t" "$name" "$deep" "${4:-}")" ]] || { printf 'run'; return 0; }
+        elif (( is[prog] == 2 )) || [[ "$t" == *[\$\?\*]* ]]; then printf 'run'; return 0; fi
+      fi
+    elif [[ "$cls" != "read" ]]; then
+      if (( fed || prog < 0 )); then v="/dev/stdin"; else v="${val[prog]}"; fi
+      case "$v" in
+        /dev/*|/proc/*)
+          # 먹이는 글을 돌린다 — 무엇을 먹이는지 이 명령에 보이지 않으면 그 스크립트일 수 있다.
+          fed=0
+          for (( j = 0; j < n; j++ )); do
+            case "${kind[j]}" in
+              i) fed=1; [[ -z "$(scv_lead_runs_script "${text[j]}" "$name" "$deep" "${4:-}")" ]] || { printf 'run'; return 0; } ;;
+              n) fed=1; (( is[j] == 0 )) || { printf 'run'; return 0; } ;;
+              w) (( is[j] != 2 )) || { printf 'run'; return 0; } ;;
+            esac
+          done
+          (( fed )) || { printf 'run'; return 0; } ;;
+        *) [[ "$takes" == *" ${v##*/} "* ]] || { (( is[prog] == 0 )) && (( ! hit )); } || { printf 'run'; return 0; } ;;
+      esac
+    fi
+  elif [[ -z "$cls" && -n "$own" ]]; then
+    # 모르는 프로그램 — 그 이름을 어떻게든 넘겨받으면 돌릴 수 있다고 본다.
+    if (( hit || feeds )); then printf 'run'; return 0; fi
+    [[ -z "$piped" ]] || case "$own" in
+      at|batch|ssh|crontab|tmux|screen|osascript) printf 'run'; return 0 ;;
+      python*|perl|ruby|node|php|lua) [[ -n "$next" && "$next" != "-" ]] || { printf 'run'; return 0; } ;;
+    esac
+  fi
+  # 4. 그 스크립트의 글이 갔을 수 있는 파일 — 뒤에서 그 파일을 돌리면 그 스크립트를 돌리는 것이다.
+  [[ "$cls" != "shell" ]] || (( ! hit )) || out="$out?tmp$nl"
+  b=""; [[ "$cls" != "read" ]] || b="${val[i]##*/}"
+  case "$b" in done|fi|esac|"}") dim=1 ;; for|select) (( ! hit )) || out="$out\$${text[i+1]:-}$nl" ;; esac
+  if (( hit || dim || feeds )) || [[ -n "$piped" || -z "$cls$own" ]]; then
+    v=""
+    for (( j = 0; j < n; j++ )); do
+      case "${kind[j]}" in
+        o) t="${val[j]##*/}"; [[ -z "$t" ]] || out="$out/$t$nl" ;;
+        w) (( j > i )) && [[ "${val[j]}" != -* ]] || continue
+           v="${val[j]##*/}"; [[ "$b" != "tee" || -z "$v" ]] || out="$out/$v$nl" ;;
+      esac
+    done
+    [[ "$b" != "cp" || -z "$v" ]] || out="$out/$v$nl"
+  fi
+  if (( hit )) || [[ -n "$piped" ]]; then printf 'hit\n'; fi
+  printf '%s' "${out%"$nl"}"
+}
+
+# @pure
+# 역할: 셸 명령이 이름 붙은 스크립트를 실제로 돌리는지 본다 — 돌리거나 돌리는지 확실하지 않으면 "1", 읽기 · 찾기 · 견주기 · 글로 적기만 하면 빈 글. 감싼 것 · 셸에 넘긴 글(-c · eval · 여기 문서) · 파이프로 먹이기 · 변수와 반복문에 담은 이름 · 같은 명령에서 옮겨 적은 사본까지 따라간다. 셋째 · 넷째 값은 글 안의 글을 다시 볼 때 쓴다(몇 겹째인지 · 이미 그 스크립트를 대신하는 것들)
+# 종류: 판정/gate
+# 예: 'cd /p && timeout 9 bash a/x.sh go' x.sh → "1"
+# 예: 'bash -c "x.sh go"' x.sh → "1"
+# 예: 'H=a/x.sh; bash "$H" go' x.sh → "1"
+# 예: 'cat a/x.sh | bash -s go' x.sh → "1"
+# 예: 'cp a/x.sh /tmp/y; bash /tmp/y go' x.sh → "1"
+# 예: 'sed -n 1,9p a/x.sh | head -3' x.sh → ""
+# 예: 'git commit -m "x.sh 를 고침"; bash b.sh' x.sh → ""
+# 예: 'for f in a/x.sh b.sh; do wc -l "$f"; done' x.sh → ""
+scv_lead_runs_script() {
+  local LC_ALL=C
+  local cmd="${1:-}" name="${2:-}" deep="${3:-0}" also="${4:-}" T=$'\t' nl=$'\n' d k t e got next line was="" now=""
+  local -a rows said flow loose
+  # 낱말로 나누는 글의 길이에는 끝이 있다 — 그보다 긴 글과 깊은 글은 다 보지 못하므로 묻는 쪽으로 둔다.
+  if (( deep > 3 || ${#cmd} > 65000 )); then printf '1'; return 0; fi
+  while IFS="$T" read -r d k t; do
+    next=""; was="$now"; now="$k"
+    case "$k" in
+      '(')
+        # 배열의 값은 명령이 아니고(list), 곧바로 겹친 괄호는 셈일 수 있다(sum).
+        e=$((d + 1)); flow[e]="${flow[d]:-}"; said[e]=0; rows[e]=""; loose[e]=""
+        if [[ "${rows[d]:-}" == *"=$nl" ]]; then loose[e]="list"; elif [[ "$was" == "(" ]]; then loose[e]="sum"; fi
+        continue ;;
+      ')') continue ;;
+      w)
+        # find 가 돌리는 명령은 찾은 이름을 넘겨받아 도는 다른 명령이다 — 한 줄에 여럿이면 하나씩 본다.
+        case "$t" in -exec|-execdir|-ok|-okdir) next="w${T}xargs$nl"; [[ "${rows[d]:-}" != *find"$nl"* && "${rows[d]:-}" != "$next"* ]] || k=";" ;; esac
+        [[ "$k" == ";" ]] || next="" ;;
+    esac
+    case "$k" in w|q|i|+|o|n|m|x) rows[d]="${rows[d]:-}$k$T$t$nl"; continue ;; esac
+    if [[ -n "${rows[d]:-}" ]]; then
+      line="${rows[d]}"; [[ "${loose[d]:-}" != "list" ]] || line="w${T}echo$nl$line"
+      got="$(scv_lead_script_use "$line" "$name" "$cmd" "$also" "${flow[d]:-}" "$deep")"
+      if [[ "$got" == "run" && "${loose[d]:-}" == "sum" && "$line" == "w$T\$"* ]]; then
+        # 셈의 첫 낱말인 변수는 프로그램이 아니다 — 그 스크립트를 담은 변수면 그대로 돌리는 것으로 본다.
+        got="$(scv_lead_script_use "w${T}echo$nl$line" "$name" "$cmd" "$also" "${flow[d]:-}" "$deep")"
+        [[ "$got" != hit* ]] || got="run"
+      fi
+      [[ "$got" != "run" ]] || { printf '1'; return 0; }
+      if [[ "$got" == hit* ]]; then
+        got="${got#hit}"; got="${got#"$nl"}"
+        for (( e = 0; e <= d; e++ )); do said[e]=1; done
+        if [[ "${loose[d]:-}" == "list" ]]; then t="${rows[d-1]%"=$nl"}"; t="${t##*"$T"}"; got="$got${got:+$nl}\$${t%+}"; fi
+      fi
+      [[ -z "$got" ]] || also="$also$nl$got"
+    fi
+    if [[ "$k" == "|" && "${said[d]:-0}" == 1 ]]; then flow[d]=1; else flow[d]=""; fi
+    rows[d]="$next"; said[d]=0
+  done <<< "$(scv_lead_lex "$cmd" "$name")"
+}
+
+# @pure
 # 역할: 셸 명령이 되돌릴 수 없는 일인지 본다 — 릴리스(release) · PR(pr) · 푸시(push) · 지우기(delete) 중 가장 무거운 것 하나, 아니면 빈 글. 따옴표 안의 글과 임시 폴더만 지우는 명령은 세지 않는다. 둘째 값으로 rest 를 주면 rm 은 세지 않는다(rm 이 지울 곳은 scv_lead_rm_targets 로 따로 본다)
 # 종류: 판정/lead
 # 예: 'rm -rf src/old && git clean -fd' rest → "delete"
@@ -1270,15 +1525,18 @@ scv_lead_segments() {
 # 예: 'git stash push -m wip' → ""
 # 예: 'echo "git push 는 나중에"' → ""
 # 예: 'git branch -D old-work' → "delete"
+# 예: 'timeout 9 bash core/scripts/pr-helper.sh demo' → "pr"
+# 예: 'sed -n 1,9p core/scripts/pr-helper.sh' → ""
 scv_lead_irreversible_kind() {
-  local cmd="${1:-}" seg w first sub i n rank=0 r outside
-  local g="git" h="gh" d="rm"
+  local cmd="${1:-}" seg w first sub i n rank=0 r outside named=0
+  local g="git" h="gh" d="rm" s="pr-helper.sh"
   # 세지 않을 때는 낱말이 될 수 없는 빈칸을 둔다 — "-" 를 두었더니 "- " 로 시작하는 글 줄이 모두 지우기로 읽혔다(2026-12-22).
   [[ "${2:-}" != "rest" ]] || d=" "
   local IFS=$' \t\n'; local -a words
   # 따옴표는 나눴다 붙여 뗀다 — ${seg//…} 로 떼면 긴 글 뒤의 토막에서 옛 bash 로 23초가 걸렸다(3만 6천 자, 지금 1초 · 2026-12-25 측정).
   while IFS= read -r seg; do
     [[ "$seg" != *[\"\']* ]] || { IFS="\"'"; read -ra words <<< "$seg"; IFS=""; seg="${words[*]}"; IFS=$' \t\n'; }
+    [[ "$seg" != *"$s"* ]] || named=1
     words=()
     read -ra words <<< "$seg"
     n="${#words[@]}"; i=0
@@ -1291,7 +1549,6 @@ scv_lead_irreversible_kind() {
     done
     [[ "$i" -lt "$n" ]] || continue
     first="${words[$i]}"; first="${first#(}"; first="${first##*/}"; r=0
-    if [[ "$seg" == *"pr-helper.sh"* ]]; then r=3; fi
     if [[ "$first" == "$h" ]]; then
       case " ${words[*]:$((i + 1))} " in
         *" release create "*) r=4 ;;
@@ -1327,6 +1584,8 @@ scv_lead_irreversible_kind() {
     fi
     [[ "$r" -gt "$rank" ]] && rank="$r"
   done <<< "$(scv_lead_segments "$cmd")"
+  # PR 스크립트는 이름이 나왔다고 PR 이 아니다 — 읽기만 하는 명령은 지나가고, 돌리거나 돌리는지 모르는 명령만 센다.
+  if (( named && rank < 3 )) && [[ -n "$(scv_lead_runs_script "$cmd" "$s")" ]]; then rank=3; fi
   case "$rank" in
     4) printf 'release' ;;
     3) printf 'pr' ;;

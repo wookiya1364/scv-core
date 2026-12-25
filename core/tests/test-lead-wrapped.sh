@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # test-lead-wrapped.sh — 감싸 쓴 명령도 실제로 도는 명령으로 읽고, 한 부름을 두 번 검사해도 허가는 하나만 쓴다.
 # 계획 20261225-wookiya1364-plugin-order 의 T1 · T3 · T4. 창 모드가 순서대로 돌리는 것(T5 ~ T12)은 대시보드의 시험이 본다.
+# H 는 계획 20261225-auto-afc1b0 의 7단계 — PR 스크립트를 읽기만 하는 명령은 PR 이 아니고, 돌리는 명령은 감싸도 PR 이다.
 # 명령은 글로만 넘긴다 — 이 시험은 그 명령을 하나도 실행하지 않는다.
 #
 # Run: bash core/tests/test-lead-wrapped.sh
@@ -155,6 +156,187 @@ R="$(new_repo t4hook)"; allow "$R" push
 O="$(hook "$R" 'git push origin main' u1)$(hook "$R" 'rtk git push origin main' u1)"
 denied "$O" && bad "T4 셸 판정 훅 — 같은 부름이 거절됨 [$O]" || ok "T4 셸 판정 훅 — 같은 부름은 두 번 지나간다"
 denied "$(hook "$R" 'rtk git push origin main' u2)" && ok "T4 셸 판정 훅 — 다른 부름은 막힌다" || bad "T4 셸 판정 훅 — 다른 부름이 지나감"
+
+# ---------- H. PR 스크립트 — 읽기는 지나가고, 돌리기는 감싸도 막힌다 ----------
+# 아래 목록의 @S 는 그 스크립트의 경로다.
+PRS=core/scripts/pr-helper.sh
+while IFS= read -r cmd; do
+  [[ -n "$cmd" ]] || continue
+  eq "H 돌리면 PR 이다 — $cmd" pr "$(k "${cmd//@S/$PRS}")"
+done <<'EOF'
+@S demo
+./@S demo
+bash @S demo
+bash @S demo --dry-run
+cd /x && bash @S demo
+SCV_PR_BASE=develop bash @S demo --no-rerun 2>&1 | tail -3
+{ bash @S demo < /dev/null; echo "끝 $?"; } > out.log 2>&1
+P=/x/scripts; bash $P/pr-helper.sh demo
+bash "$P/pr-helper.sh" demo
+bash "/x/scv/0.81.5/scripts/pr-helper.sh" demo
+timeout 60 bash @S demo
+nohup bash @S demo &
+env A=1 bash @S demo
+sudo -u me bash @S demo
+rtk bash @S demo
+rtk test bash @S demo
+zzwrap bash @S demo
+zzwrap --quiet -- @S demo
+bash -c "bash @S demo"
+bash -c @S
+zsh -lc "cd /x && bash @S demo"
+eval "bash @S demo"
+eval bash @S demo
+out=$(bash @S demo 2>&1)
+echo "$(bash @S demo)"
+(cd /x && bash @S demo)
+if bash @S demo; then echo ok; fi
+for s in a b; do bash @S "$s"; done
+bash -x @S demo
+bash -o pipefail @S demo
+bash --norc @S demo
+source @S
+. @S demo
+bash < @S
+bash -s demo < @S
+cat @S | bash -s -- demo
+cat @S | sed 's/a/b/' | sh
+bash <(cat @S) demo
+bash -c "$(cat @S)" _ demo
+bash -c '"$@"' _ bash @S demo
+H=@S; bash "$H" demo
+H=@S; "$H" demo
+export H=@S && bash ${H} demo
+H=@S; G="$H"; bash "$G" demo
+H=a.sh; bash "$H"; H=@S; bash "$H" demo
+for f in a.sh @S; do bash "$f"; done
+ls @S | xargs bash
+ls @S | xargs -n1 -I{} bash {} demo
+ls @S | xargs -I{} sh -c 'bash {} demo'
+ls @S | while read -r f; do bash "$f" demo; done
+find core -name pr-helper.sh -exec bash {} demo \;
+find core -name pr-helper.sh -exec grep -q x {} \; -exec bash {} demo \;
+sed -n 1,40p @S; bash @S demo
+grep -q x @S && bash @S demo
+[ -f @S ] && bash @S demo
+cp @S /tmp/w/x.sh && bash /tmp/w/x.sh demo
+K=/tmp/w/x.sh; cp @S "$K"; bash "$K" demo
+sed 's/a/b/' @S > /tmp/w/x.sh; bash /tmp/w/x.sh demo
+cat @S | sed 's/a/b/' > /tmp/w/x.sh; bash /tmp/w/x.sh demo
+cat @S | tee /tmp/w/x.sh; bash /tmp/w/x.sh demo
+{ echo 'set -x'; cat @S; } > /tmp/w/x.sh; bash /tmp/w/x.sh demo
+git show HEAD:@S > /tmp/w/x.sh && /tmp/w/x.sh demo
+T=$(cat @S); printf '%s' "$T" > /tmp/w/x.sh; bash /tmp/w/x.sh demo
+python3 -c "import subprocess; subprocess.run(['bash','@S','demo'])"
+perl -e 'system("bash @S demo")'
+perl -e 'print `bash @S demo`'
+ruby -e 'puts `bash @S demo`'
+perl -e 'open(F, "bash @S demo |"); print <F>;'
+node -e 'require("child_process").execSync("bash @S demo")'
+awk 'BEGIN { system("bash @S demo") }'
+osascript -e 'tell app "Terminal" to do script "bash @S demo"'
+tmux send-keys -t a "bash @S demo" Enter
+ssh host "cd /x && bash @S demo"
+echo "bash @S demo" | at now
+printf 'bash @S demo' | sh
+git bisect run bash @S
+git -c alias.z='!bash @S demo' z
+sh relay.sh hook -- @S demo
+bash run-it.sh @S demo
+alias z='bash @S demo'
+trap 'bash @S demo' EXIT
+A=(bash @S demo); "${A[@]}"
+A=(a.sh @S); for f in "${A[@]}"; do bash "$f"; done
+( (bash @S demo) )
+case x in a) echo 1 ;; *) bash @S demo ;; esac
+EOF
+eq "H 돌리면 PR 이다 — 다른 언어로 임시 폴더에 옮겨 적은 사본" pr "$(k "python3 - <<'END'${NL}s = open('$PRS').read()${NL}open('/tmp/w/x.sh', 'w').write(s)${NL}END${NL}bash /tmp/w/x.sh demo")"
+eq "H 돌리면 PR 이다 — 셸에 먹인 여기 문서" pr "$(k "bash <<'END'${NL}cd /x${NL}bash $PRS demo${NL}END")"
+eq "H 돌리면 PR 이다 — 여기 문서로 쓴 파일을 이어서 돌림" pr "$(k "cat > /tmp/w/r.sh <<'END'${NL}bash $PRS demo${NL}END${NL}bash /tmp/w/r.sh")"
+eq "H 돌리면 PR 이다 — 다른 언어의 여기 문서" pr "$(k "python3 - <<'END'${NL}import os${NL}os.system(\"bash $PRS demo\")${NL}END")"
+eq "H 돌리면 PR 이다 — 여기 문서를 셸로 넘김" pr "$(k "cat <<'END' | bash${NL}bash $PRS demo${NL}END")"
+eq "H 돌리면 PR 이다 — 다음 줄로 이어 쓴 것" pr "$(k "bash \\${NL}  $PRS \\${NL}  demo")"
+eq "H 돌리면 PR 이다 — 아주 긴 글 뒤" pr "$(k "cat > a.md <<'END'${NL}$(for ((i = 0; i < 600; i++)); do printf "it's line %s of a long \"text\" with a \$dollar and more words\n" "$i"; done)${NL}END${NL}bash $PRS demo")"
+
+while IFS= read -r cmd; do
+  [[ -n "$cmd" ]] || continue
+  eq "H 읽기는 지나간다 — $cmd" "" "$(k "${cmd//@S/$PRS}")"
+done <<'EOF'
+cat @S
+sed -n '1,40p' @S
+sed -n 1,40p @S | cut -c1-170
+cd /x && sed -n 140,470p @S
+grep -n 'DRY_RUN\|BASE=' @S | head -8
+grep -rn 'pr-helper.sh' core/tests tests
+rg -n pr-helper.sh core
+rtk grep -n x @S
+rtk read @S
+rtk proxy cat @S
+rtk git diff @S
+zzwrap cat @S
+timeout 5 cat @S
+head -40 @S; tail -5 @S; wc -l @S
+ls -la @S
+nl -ba @S | sed -n '10,20p'
+awk 'NR < 9' @S
+diff @S /tmp/w/x.sh
+diff <(git show HEAD:@S) @S
+stat -f %z @S
+shasum @S
+git diff -- @S
+git -C /x --no-pager diff HEAD~1 -- @S | head -50
+git -c color.ui=never log --oneline -3 -- @S
+git show HEAD:@S
+git blame -L 1,9 @S
+git add @S core/a.sh
+git commit -m "pr-helper.sh 를 고침"
+git commit -m "PR 스크립트(core/scripts/pr-helper.sh)를 읽기만 하는 명령이 PR 하기로 막히던 것을 고침 — 돌리는 명령은 그대로 막음"
+n=$(grep -c x @S); echo "$n"
+echo "$(sed -n 3p @S)"
+echo "=== pr-helper.sh"; sed -n 1,9p @S
+[ -f @S ] && echo 있다
+[[ -x @S ]] || echo 없다
+if grep -q x @S; then echo ok; fi
+test -f @S; echo $?
+find core -name pr-helper.sh
+find core -name pr-helper.sh -exec grep -n x {} +
+grep -rl x core | grep pr-helper.sh | xargs grep -n y
+ls core/scripts | grep -v '^pr-helper.sh'
+for p in a.sh @S; do wc -l "$p"; done
+for p in a.sh @S; do cmp -s "x/$p" "y/$p" && echo "$p"; done
+sed -n 1,9p @S; bash core/tests/test-lead.sh
+grep -n x @S; timeout 60 bash core/tests/test-lead.sh 2>&1 | tail -3
+P=/x/scripts; sed -n 1,9p @S; bash "$P/work.sh" status
+for sh in /opt/homebrew/bin/bash /bin/bash; do "$sh" core/tests/test-lead.sh; done; grep -n x @S
+printf '%s\n' "scope | - | @S 를 본다" | bash "$P/model-prompting.sh" register --model m
+S="/x/scripts/model-prompting.sh"; printf '%s\n' "@S" | bash "$S" register
+bash /x/scripts/plan-link.sh progress p --step 1 --files "@S, core/a.sh"
+bash -n @S
+bash -c 'sed -n 1,9p "$0"' @S
+bash core/scripts/check-purity.sh @S
+shellcheck @S
+cat @S > /tmp/w/x.txt
+cp @S /tmp/w/x.sh
+while pgrep -f 'scripts/pr-helper.sh' >/dev/null; do sleep 2; done
+gh api repos/a/b/issues/3/comments -f body="pr-helper.sh 를 고침"
+ls core # pr-helper.sh 는 아래에서 본다
+A=(a.sh @S); for f in "${A[@]}"; do wc -l "$f"; done
+while IFS= read -r l; do L+=("$l"); done < @S
+echo "$(( $(date +%s) - 3 ))초"; sed -n 1,9p @S
+case "$1" in a) echo 1 ;; *.sh) wc -l @S ;; *) : ;; esac
+EOF
+eq "H 읽기는 지나간다 — 프로그램을 띄우지 않는 다른 언어의 코드" "" "$(k "python3 - <<'END'${NL}p = '$PRS'${NL}s = open(p).read()${NL}open(p, 'w').write(s.replace('a', 'b'))${NL}END${NL}bash core/tests/test-pr-base.sh")"
+eq "H 읽기는 지나간다 — 이름을 역따옴표로 감싸 글에 넣는 코드" "" "$(k "python3 - <<'END'${NL}s = open('a.md').read()${NL}open('a.md', 'w').write(s.replace('x', '\`$PRS\` 를 고침'))${NL}END")"
+eq "H 읽기는 지나간다 — 커밋 글의 여기 문서" "" "$(k "git commit -q -F - <<'END'${NL}- $PRS: 고침${NL}END")"
+eq "H 읽기는 지나간다 — 글 파일의 여기 문서" "" "$(k "cat > /tmp/w/a.md <<'END'${NL}$PRS 를 고침${NL}END")"
+eq "H 읽기는 지나간다 — 이름이 없는 여기 문서로 쓴 스크립트를 돌림" "" "$(k "cat > /tmp/w/r.sh <<'END'${NL}echo a${NL}END${NL}bash /tmp/w/r.sh; grep -n x $PRS")"
+eq "H 함께 있는 다른 일은 그대로 막힌다" push "$(k "sed -n 1,9p $PRS; git push origin main")"
+eq "H 함께 있는 릴리스는 더 무거운 일로 남는다" release "$(k "bash $PRS demo; gh release create v9")"
+R="$(new_repo prs)"; allow "$R" pr
+denied "$(hook "$R" "sed -n 1,40p $PRS" h1)" && bad "H 셸 판정 훅 — 읽기가 거절됨" || ok "H 셸 판정 훅 — 읽기는 지나간다"
+eq "H 읽기는 허가를 쓰지 않는다" 0 "$(uses "$R" pr)"
+denied "$(hook "$R" "timeout 60 bash $PRS demo" h2)" && bad "H 셸 판정 훅 — 허가받은 돌리기가 거절됨" || ok "H 셸 판정 훅 — 허가받은 돌리기는 한 번 지나간다"
+denied "$(hook "$R" "timeout 60 bash $PRS demo" h3)" && ok "H 셸 판정 훅 — 허가가 없는 돌리기는 감싸도 거절된다" || bad "H 셸 판정 훅 — 감싼 돌리기가 지나감"
 
 echo
 echo "PASS $pass · FAIL $failc"

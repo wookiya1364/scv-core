@@ -362,7 +362,9 @@ bash "${SCV_CORE_ROOT}/scripts/lead.sh" ask-route <first|end|bundle|question|irr
    the same tool call checked twice uses it once. A no is `row refuse --act <act>`.
    What is judged is the command that really runs (0.138.0+): behind a program put in front of it (`timeout`, `xargs`,
    a name the guard has never seen), in text given to a shell (`bash -c`, `eval`, a here-document), in a subshell or a
-   loop. Text that is only printed or searched for (`echo`, `grep`) is no command.
+   loop. Text that is only printed or searched for (`echo`, `grep`) is no command. The same goes for the script that
+   opens the PR: reading, searching, comparing or committing it is free, and running it is a PR however it is wrapped.
+   When the command does not show which of the two it is, the guard asks.
    **A delete request is its own permit, for the files it names.** `route --kind delete --files "<paths>"` writes one
    delete grant per file (a folder is named with a trailing `/`) for the related worker, and the guard lets that
    worker's plain remove command through for exactly those paths, once each — no second question. A pattern, a
