@@ -501,19 +501,36 @@ scv_tc_choice_entry() {
 }
 
 # @pure
-# 역할: 계획 하나가 이번 턴에 다뤄졌는지 가린다 — 턴 시작 때 없었거나, 글 길이가 달라졌거나, 턴 시작보다 새것이면 다룬 것
+# 역할: 계획 하나가 이번 턴에 다뤄졌는지 가린다. 받는 값은 "글 길이 탭 일의 길이 탭 상태" 둘(턴 시작 때 · 지금 — turn-check.sh 의 plan_sizes 가 센 것)과 턴 시작보다 새것인가(1|0). 일의 길이는 스크립트가 스스로 적은 줄을 뺀 것이고, 저절로 만든 계획이면 앞에 a 가 붙는다. 턴 시작 때 없던 계획이거나, 일의 길이가 달라졌거나, 상태가 바뀌었거나(완료로 닫힌 것 · 다른 계획으로 옮긴 것 · 자동 계획이 draft 로 다시 열린 것은 스크립트가 한 일이라 뺀다), 글 길이가 같은 채 새것이면 다룬 것이다. 스크립트가 스스로 적은 줄만 늘었으면 다룬 것이 아니다 — 묻는 일과 상관없는 계획에 선택 답이 적혔다(2026-12-25)
 # 종류: 판정/plan
-# 예: $'p1\t100' "p1" 100 0 → "no"
-# 예: $'p1\t100' "p1" 130 0 → "yes"
-# 예: $'p1\t100' "p2" 50 0 → "yes"
-# 예: $'p1\t100' "p1" 100 1 → "yes"
-# 예: "@none" "p1" 100 0 → "no"
+# 예: $'100\t80\tplanned' $'100\t80\tplanned' 0 → "no"
+# 예: $'100\t80\tplanned' $'130\t110\tplanned' 1 → "yes"
+# 예: $'100\t80\tplanned' $'130\t80\tplanned' 1 → "no"
+# 예: $'100\t80\ttesting' $'130\t80\tdone' 1 → "no"
+# 예: $'100\t80\tplanned' $'99\t80\tpaused' 1 → "yes"
+# 예: $'100\t80\tplanned' $'100\t80\tplanned' 1 → "yes"
+# 예: "" $'50\t40\tplanned' 1 → "yes"
+# 예: "" $'50\ta0\tdraft' 1 → "no"
+# 예: $'100\ta0\tdone' $'130\ta0\tdraft' 1 → "no"
+# 예: $'100\ta0\tdraft' $'130\ta0\tsuperseded' 1 → "no"
+# 예: $'100\ta0\tdraft' $'130\ta0\tpaused' 1 → "yes"
+# 예: "@none" $'100\t80\tplanned' 1 → "yes"
+# 예: "100" $'130\t110\tplanned' 0 → "no"
 scv_tc_plan_handled() {
-  local start="${1:-}" slug="${2:-}" size="${3:-}" newer="${4:-0}"
-  [[ "$newer" == 1 ]] && { printf 'yes'; return 0; }
-  # 턴 시작 때의 길이 목록이 없으면(옛 판이 시작한 턴) 시각으로만 가린다
-  [[ "$start" == "@none" ]] && { printf 'no'; return 0; }
-  if [[ $'\n'"$start"$'\n' == *$'\n'"$slug"$'\t'"$size"$'\n'* ]]; then printf 'no'; else printf 'yes'; fi
+  local was="${1:-}" now="${2:-}" newer="${3:-0}" T=$'\t' out=no a b
+  a="${was#*"$T"}"; b="${now#*"$T"}"
+  if [[ -z "$was" ]]; then
+    # 이 턴에 생긴 계획 — 훅이 만들기만 한 자동 계획은 이 턴의 일이 아니다
+    [[ "$b" == "a0$T"* ]] || out=yes
+  elif [[ "$was" != *"$T"* ]]; then
+    # 턴 시작 때의 목록이 없거나(@none) 옛 판이 적은 것이면(칸이 모자람) 시각으로만 가린다
+    [[ "$newer" == 1 ]] && out=yes
+  elif [[ "${a%%"$T"*}" != "${b%%"$T"*}" ]]; then out=yes
+  elif [[ "${was%%"$T"*}" == "${now%%"$T"*}" ]]; then [[ "$newer" == 1 ]] && out=yes
+  elif [[ "${a#*"$T"}" != "${b#*"$T"}" ]]; then
+    case "$b" in *"${T}done"|*"${T}superseded"|a*"${T}draft") ;; *) out=yes ;; esac
+  fi
+  printf '%s' "$out"
 }
 
 # @pure

@@ -621,6 +621,58 @@ done
 reset; s0="$(sum $P1)"
 CH "질문 하나" "답 하나"
 [[ "$(sum $P1)" == "$s0" && "$(logsel)" == 1 ]] && ok "T61 턴 상태가 없으면 턴 기록에 1줄" || bad "T61 log=$(logsel)"
+
+# T62 ~ T66 — 스크립트가 스스로 적은 줄만 늘어난 계획은 이 턴이 다룬 계획이 아니다. 2026-11-24 뒤의 답 344개 가운데 예외 · 기록 없음 줄
+# 바로 뒤의 10개가 모두 관계없는 계획에, 훅이 만든 계획의 2개가 모두 다른 일의 계획에 적혔다(2026-12-25)
+A1=scv/promote/a1/PLAN.md
+mka1() { mkdir -p "${A1%/*}"; bash -c 'source "$1/plan-record.sh"; scv_pr_auto_plan a1 2026-12-25 "창 고치기"' _ "$CORE/scripts/lib" > "$A1"; }
+line() { bash -c 'source "$1/plan-link.sh"; t="$(cat "$2"; printf x)"; scv_plan_history_add "${t%x}" "$3"' _ "$CORE/scripts/lib" "$1" "$2" > "$WORK/line" && cp "$WORK/line" "$1"; }   # <계획 파일> <이력 줄>
+step1() { printf '\n## Suggested path\n\n1. %s 하나\n' "$2" >> "$1"; }
+
+# 세는 법 — 예외 · 저절로 붙은 완료 · 상태 · 이력 제목 · 빈 줄은 일의 길이에 들지 않는다. 자동 계획은 단계 줄 · 진행 · 사람이 확인한 완료만 센다.
+# 읽을 수 없는 계획 파일(a0)이 하나 있어도 나머지는 센다 — 맥의 awk 는 못 여는 파일에서 멈춘다
+IDF=scv/journal/.turn-plan/id; SZ=scv/journal/.turn-plan/plan-sizes
+reset; mkdir -p scv/promote/s1 "${A1%/*}" scv/promote/a0; echo x > scv/promote/a0/PLAN.md; chmod 000 scv/promote/a0/PLAN.md; bytes() { printf '%s\n' "$@" | wc -c | tr -d ' '; }
+W1=('---' '---' 'ab' '- **2026-12-25 진행** — z' '  - 요청: y' '- **2026-12-25 접수** — x'); W2=('1. ab' '- **2026-12-25 진행** — z' '- **2026-12-25 완료** — 사람이 확인해 완료로 넘김')
+printf '%s\n' '---' 'status: planned' '---' 'ab' '' '## 변경 이력' '' '- **2026-12-25 예외** — small: x' '  - 요청: y' "${W1[3]}" "${W1[4]}" "${W1[5]}" '- **2026-12-25 완료** — 모든 단계가 끝나 완료로 넘김' > scv/promote/s1/PLAN.md
+printf '%s\n' '---' 'status: draft' 'origin: auto' '---' '# a' "${W2[0]}" '- **2026-12-25 접수** — x' '  - 에이전트: A' "${W2[@]:1}" > $A1
+start; got="$(grep -E '^(a1|s1)' $SZ)"; want="$(printf 'a1\t%s\ta%s\tdraft\ns1\t%s\t%s\tplanned' "$(wc -c < $A1 | tr -d ' ')" "$(bytes "${W2[@]}")" "$(wc -c < scv/promote/s1/PLAN.md | tr -d ' ')" "$(bytes "${W1[@]}")")"
+[[ "$got" == "$want" ]] && ok "T62 계획마다 글 길이 · 일의 길이 · 상태를 센다" || bad "T62z [$got] / [$want]"
+
+# T62 — 다른 일의 예외 줄 · 기록 없음 줄만 늘어난 계획: 들고 있다가, 정말 다룬 계획이 생기면 그리로 간다
+reset; start; H "bash $PL exempt --kind release --why '래퍼 릴리스'"; line $P1 '**2026-12-25 기록 없음** — 파일 3개를 바꾼 턴이 계획 기록 없이 끝남'
+CH "릴리스할까요?" "예"
+[[ "$(cnt '예외\*\*' $P1)$(cnt '기록 없음\*\*' $P1)" == 11 && "$(nsel $P1)" == 0 && "$(held)" == 1 ]] && ok "T62 예외 · 기록 없음 줄만 있는 계획에는 적지 않고 들고 있음" || bad "T62 n=$(nsel $P1) held=$(held)"
+H "bash $PL progress p1 --step 1 --note '버튼'"; CH "질문 둘" "답 둘"
+[[ "$(nsel $P1)" == 2 && "$(held)" == 0 ]] && ok "T62 같은 턴에 그 계획의 일을 적으면 그리로 간다" || bad "T62b n=$(nsel $P1) held=$(held)"
+
+# T63 — 훅이 이 턴에 만들었거나 접수 · 완료만 적은 자동 계획은 묻는 일과 상관없다. 에이전트가 진행을 적으면 다룬 계획이다
+reset; start; mka1; line $A1 '**2026-12-25 접수** — 창 고치기'; CH "그림대로 만들까요?" "예"; a="$(nsel $A1) $(held)"
+reset; mka1; start; line $A1 '**2026-12-25 완료** — 맡은 에이전트의 일이 모두 끝나 완료로 넘김'; CH "질문 하나" "답 하나"; b="$(nsel $A1) $(held)"
+bash "$PL" progress a1 --step 1 --note '창을 고침' >/dev/null; CH "질문 둘" "답 둘"; c="$(nsel $A1) $(held)"
+[[ "$a|$b|$c" == "0 1|0 1|2 0" ]] && ok "T63 훅만 적은 자동 계획에는 적지 않고, 진행이 적히면 적는다" || bad "T63 [$a|$b|$c]"
+reset; mka1; line $A1 '**2026-12-25 완료** — 사람이 확인해 완료로 넘김'; sed 's/^status: draft$/status: done/' $A1 > "$WORK/x"; cp "$WORK/x" $A1; start
+bash "$PL" settle auto a1 handed; line $A1 '**2026-12-25 접수** — 창 마저 고치기'; CH "질문 하나" "답 하나"; a="$(sed -n 's/^status: //p' $A1) $(nsel $A1) $(held)"
+reset; mka1; start; line $A1 '**2026-12-25 옮김** — 에이전트가 스스로 만든 계획 p9 으로 기록을 모았다'; sed 's/^status: draft$/status: superseded/' $A1 > "$WORK/x"; cp "$WORK/x" $A1
+CH "질문 하나" "답 하나"; b="$(nsel $A1) $(held)"
+[[ "$a|$b" == "draft 0 1|0 1" ]] && ok "T63 훅이 다시 열었거나 다른 계획으로 옮긴 자동 계획에도 적지 않는다" || bad "T63b [$a|$b]"
+
+# T64 — 사람이 쓴 계획의 접수 줄은 이 턴이 그 계획의 일을 넘긴 것이다 (실제 답 4개 중 3개가 맞는 계획)
+reset; start; line $P1 '**2026-12-25 접수** — 버튼 마저 고치기'; CH "질문 하나" "답 하나"
+[[ "$(nsel $P1)" == 1 ]] && ok "T64 사람이 쓴 계획에 일을 넘겼으면 그 계획에 적는다" || bad "T64 n=$(nsel $P1) held=$(held)"
+
+# T65 — 훑기(settle scan)가 닫기만 한 계획은 다룬 것이 아니고, 사람의 말로 닫은 계획은 다룬 것이다
+reset; mkp2; step1 $P2 '[x]'; start; bash "$PL" settle scan >/dev/null; CH "질문 하나" "답 하나"
+[[ "$(sed -n 's/^status: //p' $P2)" == "done" && "$(nsel $P2)" == 0 && "$(held)" == 1 ]] && ok "T65 훑기가 닫은 계획에는 적지 않는다" || bad "T65 $(sed -n 's/^status: //p' $P2) n=$(nsel $P2) held=$(held)"
+line $P2 '**2026-12-25 완료** — 사람이 확인해 완료로 넘김'; CH "질문 둘" "답 둘"
+[[ "$(nsel $P2)" == 2 ]] && ok "T65 사람이 확인해 닫은 계획에는 적는다" || bad "T65b n=$(nsel $P2)"
+
+# T66 — 길이가 같은 고침([ ] → [x]) · 손으로 바꾼 상태는 전처럼 다룬 것이고, 옛 판이 적어 둔 목록(칸 둘)이면 고친 시각으로만 가린다
+reset; mkp2; step1 $P2 '[ ]'; touch -t 202001010000 $P1 $P2; start; touch -t 202001010001 $IDF
+sed 's/^1\. \[ \]/1. [x]/' $P2 > "$WORK/x"; cp "$WORK/x" $P2; CH "질문 하나" "답 하나"; a="$(nsel $P2)$(nsel $P1)"
+reset; mkp2; start; sed 's/^status: planned$/status: paused/' $P2 > "$WORK/x"; cp "$WORK/x" $P2; touch -t 202001010000 $P1 $P2; CH "질문 하나" "답 하나"; b="$(nsel $P2)$(nsel $P1)"
+reset; mkp2; start; cut -f1,2 $SZ > "$WORK/x"; cp "$WORK/x" $SZ; touch -t 202001010000 $P1 $P2; touch -t 202001010001 $IDF; touch $P2; CH "질문 하나" "답 하나"; c="$(nsel $P2)$(nsel $P1)"
+[[ "$a $b $c" == "10 10 10" ]] && ok "T66 같은 길이의 고침 · 손으로 바꾼 상태 · 옛 목록" || bad "T66 [$a $b $c]"
 reset
 
 if [[ $fail -ne 0 ]]; then echo "test-turn-plan-check: FAIL" >&2; exit 1; fi

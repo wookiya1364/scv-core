@@ -164,30 +164,52 @@ active_plans() {
   done
 }
 
+# 계획 파일마다(이름은 그 폴더) 글 길이 · 일의 길이 · 상태를 센다. 일의 길이에서는 일하지 않아도 스크립트가 적는 것을 뺀다: 다른 일의
+# 예외 · 기록 없음 줄, 저절로 붙는 완료 줄, 상태 줄, 이력 제목, 빈 줄. 저절로 만든 계획(origin: auto)은 글을 훅이 쓰므로 단계 줄과
+# 진행 같은 기록만 세고 앞에 a 를 붙인다. 길이는 바이트다. 턴마다 돌아서 awk 한 번으로 모든 파일을 읽는다(계획 32개에 CPU 0.04초).
+_TC_SIZES_AWK='
+  function begin(s) {
+    if (name != "") printf "%s\t%d\t%s\t%s\n", name, total, (auto ? "a" noted : work), state
+    name = s; total = work = noted = auto = head = block = 0; state = "-"
+  }
+  FNR == 1 { n = split(FILENAME, p, "/"); begin(p[n - 1]) }
+  { n = length($0) + 1; total += n }
+  $0 == "---" { head++ }
+  head == 1 && /^status: / { state = substr($0, 9); next }
+  head == 1 && $0 == "origin: auto" { auto = 1 }
+  /^- \*\*[0-9]/ {
+    block = "work"
+    if (/^- \*\*[0-9-]+ (예외|기록 없음)\*\* / || (/^- \*\*[0-9-]+ 완료\*\* / && !/사람이 확인해/)) block = "script"
+    else if (/^- \*\*[0-9-]+ (접수|안 맞음|옮김|다시 엶)\*\* /) block = "hook"
+  }
+  !/^(- \*\*[0-9]|  )/ { block = 0 }
+  block != "script" && $0 != "" && $0 != "## 변경 이력" { work += n }
+  block == "work" || /^[0-9]+\. / { noted += n }
+  END { begin("") }'
+
 # @effect plan_sizes
-# 이유: 계획 파일들을 읽어 "이름<TAB>글 길이(바이트)" 줄들을 낸다 — 턴이 시작될 때 적어 두고, 선택 답이 올 때 견준다
+# 이유: 계획 파일들을 한 번에 읽어 "이름<TAB>글 길이<TAB>일의 길이<TAB>상태" 줄들을 낸다 — 턴이 시작될 때 적어 두고, 선택 답이 올 때 견준다
 plan_sizes() {
-  local LC_ALL=C
-  local f d t
-  for f in "$PROMOTE"/*/PLAN.md; do
-    [[ -f "$f" ]] || continue
-    d="${f%/PLAN.md}"; t="$(<"$f")"
-    printf '%s\t%s\n' "${d##*/}" "${#t}"
-  done
-  return 0
+  local f; local -a list=()
+  for f in "$PROMOTE"/*/PLAN.md; do [[ ! -f "$f" || ! -r "$f" ]] || list+=("$f"); done
+  [[ ${#list[@]} -eq 0 ]] || LC_ALL=C awk "$_TC_SIZES_AWK" "${list[@]}" 2>/dev/null || true
 }
 
 # @effect handled_plans
-# 이유: 계획 파일들의 길이 · 고친 시각을 읽어 이번 턴이 다룬 계획 이름을 최근에 고친 것부터 낸다 — 턴 시작 때 없었거나 · 길이가 달라졌거나 · 턴 시작보다 새것
+# 이유: 계획 파일들의 길이 · 상태 · 고친 시각을 읽어 이번 턴이 다룬 계획 이름을 최근에 고친 것부터 낸다 — 가리는 법은 scv_tc_plan_handled
 handled_plans() {
   local LC_ALL=C
-  local f d t start="@none" newer
+  local f d was now start="" sizes newer NL=$'\n' T=$'\t'
   [[ -f "$S/id" ]] || return 0
-  [[ -f "$S/plan-sizes" ]] && start="$(<"$S/plan-sizes")"
+  [[ -f "$S/plan-sizes" ]] && start="$NL$(<"$S/plan-sizes")$NL"
+  sizes="$NL$(plan_sizes)$NL"
   for f in $(ls -t "$PROMOTE"/*/PLAN.md 2>/dev/null); do
-    d="${f%/PLAN.md}"; t="$(<"$f")"
+    d="${f%/PLAN.md}"; d="${d##*/}"
+    [[ "$sizes" == *"$NL$d$T"* ]] || continue
+    now="${sizes#*"$NL$d$T"}"; was="@none"
+    if [[ -n "$start" ]]; then was=""; [[ "$start" != *"$NL$d$T"* ]] || was="${start#*"$NL$d$T"}"; fi
     newer=0; [[ "$f" -nt "$S/id" ]] && newer=1
-    [[ "$(scv_tc_plan_handled "$start" "${d##*/}" "${#t}" "$newer")" == yes ]] && printf '%s\n' "${d##*/}"
+    [[ "$(scv_tc_plan_handled "${was%%"$NL"*}" "${now%%"$NL"*}" "$newer")" == yes ]] && printf '%s\n' "$d"
   done
   return 0
 }
