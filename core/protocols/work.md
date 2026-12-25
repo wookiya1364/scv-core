@@ -358,8 +358,11 @@ bash "${SCV_CORE_ROOT}/scripts/lead.sh" ask-route <first|end|bundle|question|irr
    worker stops and reports; write `row stop --act <pr|push|release|delete>`, ask the person with the choice tool,
    then `row permit --act <act> --answer "<the person's answer, word for word>"` — it is written only when a
    choice answer newer than the stop exists — and forward the line it prints. When it wrote nothing it says why in
-   one line and exits 3: there is no permit, so forward nothing as one. One permit lets one such command through.
-   A no is `row refuse --act <act>`.
+   one line and exits 3: there is no permit, so forward nothing as one. One permit lets one such command through;
+   the same tool call checked twice uses it once. A no is `row refuse --act <act>`.
+   What is judged is the command that really runs (0.138.0+): behind a program put in front of it (`timeout`, `xargs`,
+   a name the guard has never seen), in text given to a shell (`bash -c`, `eval`, a here-document), in a subshell or a
+   loop. Text that is only printed or searched for (`echo`, `grep`) is no command.
    **A delete request is its own permit, for the files it names.** `route --kind delete --files "<paths>"` writes one
    delete grant per file (a folder is named with a trailing `/`) for the related worker, and the guard lets that
    worker's plain remove command through for exactly those paths, once each — no second question. A pattern, a

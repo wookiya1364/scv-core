@@ -6,7 +6,7 @@
 
 | 종류 | 하는 일 | 개수 | 파일 |
 |---|---|---|---|
-| 다듬기/gate | 글자를 정리한다 — 공백 · 대소문자 · 이스케이프 · 자르기 | 1 | [tidy-gate.md](tidy-gate.md) |
+| 다듬기/gate | 글자를 정리한다 — 공백 · 대소문자 · 이스케이프 · 자르기 | 4 | [tidy-gate.md](tidy-gate.md) |
 | 다듬기/install | 글자를 정리한다 — 공백 · 대소문자 · 이스케이프 · 자르기 | 1 | [tidy-install.md](tidy-install.md) |
 | 다듬기/turn | 글자를 정리한다 — 공백 · 대소문자 · 이스케이프 · 자르기 | 4 | [tidy-turn.md](tidy-turn.md) |
 | 다듬기/words | 글자를 정리한다 — 공백 · 대소문자 · 이스케이프 · 자르기 | 2 | [tidy-words.md](tidy-words.md) |
@@ -17,7 +17,7 @@
 | 꺼내기/flow | 글 · JSON · 표에서 값이나 필드를 뽑는다 | 1 | [extract-flow.md](extract-flow.md) |
 | 꺼내기/gate | 글 · JSON · 표에서 값이나 필드를 뽑는다 | 1 | [extract-gate.md](extract-gate.md) |
 | 꺼내기/gear | 글 · JSON · 표에서 값이나 필드를 뽑는다 | 14 | [extract-gear.md](extract-gear.md) |
-| 꺼내기/lead | 글 · JSON · 표에서 값이나 필드를 뽑는다 | 16 | [extract-lead.md](extract-lead.md) |
+| 꺼내기/lead | 글 · JSON · 표에서 값이나 필드를 뽑는다 | 17 | [extract-lead.md](extract-lead.md) |
 | 꺼내기/measure | 글 · JSON · 표에서 값이나 필드를 뽑는다 | 6 | [extract-measure.md](extract-measure.md) |
 | 꺼내기/plan-record | 글 · JSON · 표에서 값이나 필드를 뽑는다 | 1 | [extract-plan-record.md](extract-plan-record.md) |
 | 꺼내기/register | 글 · JSON · 표에서 값이나 필드를 뽑는다 | 1 | [extract-register.md](extract-register.md) |
@@ -57,7 +57,7 @@
 | 고르기/flow | 여럿 중 일부를 골라내거나 순서를 매긴다 | 2 | [select-flow.md](select-flow.md) |
 | 고르기/gear | 여럿 중 일부를 골라내거나 순서를 매긴다 | 2 | [select-gear.md](select-gear.md) |
 | 고르기/install | 여럿 중 일부를 골라내거나 순서를 매긴다 | 1 | [select-install.md](select-install.md) |
-| 고르기/lead | 여럿 중 일부를 골라내거나 순서를 매긴다 | 8 | [select-lead.md](select-lead.md) |
+| 고르기/lead | 여럿 중 일부를 골라내거나 순서를 매긴다 | 9 | [select-lead.md](select-lead.md) |
 | 고르기/plan-record | 여럿 중 일부를 골라내거나 순서를 매긴다 | 3 | [select-plan-record.md](select-plan-record.md) |
 | 고르기/release | 여럿 중 일부를 골라내거나 순서를 매긴다 | 1 | [select-release.md](select-release.md) |
 | 고르기/settings | 여럿 중 일부를 골라내거나 순서를 매긴다 | 1 | [select-settings.md](select-settings.md) |
@@ -98,4 +98,4 @@
 | 변환 | 한 표기를 다른 표기로 바꾼다 — 경로 · 날짜 · 단위 · 인코딩 | 45 | [convert.md](convert.md) |
 | 지문 | 내용에서 짧은 식별값을 만든다 — 해시 · 키 · 이름 | 7 | [fingerprint.md](fingerprint.md) |
 
-전체 679개
+전체 684개

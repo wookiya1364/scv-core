@@ -454,7 +454,7 @@ if [[ "$MODE" == "gate-bash" ]]; then
   if [[ -n "$_scv_lagent" && -f "$_scv_mp_dir/lead.sh" && -d "$PROJECT_ROOT" \
         && -s "$PROJECT_ROOT/${SCV_JOURNAL_DIR:-scv/journal}/.lead-ledger" ]]; then
     _scv_lwhy="$( (cd "$PROJECT_ROOT" && bash "$_scv_mp_dir/lead.sh" gate-cmd --session "$SESSION" --agent "$_scv_lagent" \
-      --transcript "$(field '.transcript_path')" --cwd "$CWD" --command "$cmd" 2>/dev/null | head -c 2048) || true)"
+      --transcript "$(field '.transcript_path')" --cwd "$CWD" --call "$(field '.tool_use_id')" --command "$cmd" 2>/dev/null | head -c 2048) || true)"
     [[ -n "${_scv_lwhy//[[:space:]]/}" ]] && deny "$_scv_lwhy"
   fi
   # 0.129.0+ — 하위 에이전트의 가이드 읽음 표시 · 요청 등록: 에이전트의 읽기는 에이전트의 기록에 있어 이 세션의 기록에서
