@@ -1,6 +1,6 @@
 # 고르기/lead — 여럿 중 일부를 골라내거나 순서를 매긴다
 
-> 생성물 — 원본은 각 함수 위 주석(역할 · 종류 · 예). 8개.
+> 생성물 — 원본은 각 함수 위 주석(역할 · 종류 · 예). 9개.
 
 ### scv_lead_bundles
 - 역할: 남은 단계 번호들을 에이전트 한 명에게 줄 묶음으로 나눈다 — 한 줄에 한 묶음, 크기가 숫자가 아니면 3
@@ -53,6 +53,13 @@
 - 예: `$'1\tdone\tA\n2\t\tB\n3\tdoing\tC' → "2 3"`
 - 예: `$'1\tdone\tA' → ""`
 - 예: `"" → ""`
+
+### scv_lead_rows_before_call
+- 역할: 장부의 줄들에서 이 도구 부름이 허가를 쓴 줄(use)만 뺀다 — 한 부름을 두 번 검사해도 허가는 한 번만 쓴 것이 된다. 부름 번호가 없으면 그대로다
+- 위치: scripts/lib/lead.sh · @pure · sh
+- 예: `$'permit\t1\ts1\tA\tP\t1\tpush\t-\t됨\nuse\t2\ts1\tA\t-\t-\tpush\tc1\t-' c1 → $'permit\t1\ts1\tA\tP\t1\tpush\t-\t됨'`
+- 예: `$'use\t2\ts1\tA\t-\t-\tpush\tc1\t-' c2 → $'use\t2\ts1\tA\t-\t-\tpush\tc1\t-'`
+- 예: `$'use\t2\ts1\tA\t-\t-\tpush\t-\t-' "" → $'use\t2\ts1\tA\t-\t-\tpush\t-\t-'`
 
 ### scv_lead_step_dedicated
 - 역할: 단계 줄("번호<탭>표시<탭>글")에서 전용 세션 표시("[전용 세션]" · "[dedicated]")가 든, 아직 끝나지 않은 단계의 번호를 빈칸으로 이어 낸다 — 뒤에서 도는 에이전트에게 맡기지 않을 단계

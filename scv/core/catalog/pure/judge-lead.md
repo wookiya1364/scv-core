@@ -60,6 +60,8 @@
 - 예: `'git stash push -m wip' → ""`
 - 예: `'echo "git push 는 나중에"' → ""`
 - 예: `'git branch -D old-work' → "delete"`
+- 예: `'timeout 9 bash core/scripts/pr-helper.sh demo' → "pr"`
+- 예: `'sed -n 1,9p core/scripts/pr-helper.sh' → ""`
 
 ### scv_lead_left_end
 - 역할: 에이전트 기록 파일의 끝부분(JSON 줄들)을 보고, 그 에이전트가 정말 끝나 있으면 "끝난 시각(초)"과 다음 줄부터 마지막 말을 낸다. 끝났다고 보는 때: 마지막 말이 스스로 마친 글(end_turn)이고, 그 뒤에 새 말 · 되돌림 · 새 부름이 없고, 마지막으로 일을 받은 시각보다 뒤이고, 끝난 지 60초가 넘었다(끝 훅이 아직 대조하는 중일 수 있다). 하나라도 아니거나 모르면 아무것도 내지 않는다. 받는 값은 끝부분 · 지금 시각 · 마지막으로 일을 받은 시각

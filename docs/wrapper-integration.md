@@ -240,7 +240,7 @@ an `action:*`) into the committed, author-attributed team journal
 | `core/template/hooks/on-user-prompt.sh` | Claude Code: `UserPromptSubmit` · Codex: the equivalent pre-turn / prompt-submitted hook | one JSON object with a `prompt` string field |
 | `core/template/hooks/on-stop.sh` | Claude Code: `Stop` · Codex: the equivalent turn-end / session-end hook | one JSON object with a `transcript_path` field pointing at a JSONL transcript. **v0.51.0+:** if the host also passes `last_assistant_message` (Claude Code does — its docs say the transcript is written asynchronously and may lag), the answer-shape lint reads that field first; without it the template slices the transcript to the current turn (assistant text after the last human prompt entry, retrying briefly) and skips the lint for the turn when nothing has landed yet. Wrappers that can hand over the final message text should. The conversation record the hook writes each turn takes its answer text from the same field (same fallback); `session_id` picks the record file. |
 | `core/template/hooks/on-session-start.sh` (v0.47.0+) | Claude Code: `SessionStart` with matcher `compact\|clear\|resume` · Codex: the equivalent context-reset hook, if one exists (none registered today) | one JSON object; an optional `source` string (what reset the context) is quoted in the header; since v0.65.0 an optional `session_id` picks the session whose per-turn state the reset clears; with `session_id`, an optional `transcript_path` lets the hook pair a session opened by a clear with the conversation record file of the session it continues |
-| `core/template/hooks/on-choice-answer.sh` (v0.65.0+) | Claude Code: `PostToolUse` with matcher = the profile's `SCV_CHOICE_TOOL` · Codex: none (no choice tool) | one JSON object; `session_id` is read, and a payload carrying `agent_id` (a subagent) is ignored. Prints nothing, never blocks |
+| `core/template/hooks/on-choice-answer.sh` (v0.65.0+) | Claude Code: `PostToolUse` with matcher = the profile's `SCV_CHOICE_TOOL` · Codex: none (no choice tool) | one JSON object; `session_id`, `tool_input.questions` · `metadata.source` and `tool_response.answers` are read, and a payload carrying `agent_id` (a subagent) is ignored. `metadata.source` names the plans each answer goes to (`core/contracts/choices.md` 11); a host that hands the hook the answered call without that field passes `transcript_path` and `tool_use_id`, and the hook reads the original call from the transcript's tail. Prints nothing, never blocks |
 | `core/template/hooks/on-agent-message.sh` (v0.130.0+) | Claude Code: `PostToolUse` with matcher `SendMessage` · Codex: none (no background agent tool) | one JSON object; `session_id`, `tool_input.to` · `summary` · `message` and `tool_response.success` · `resumedAgentId` · `pin.id` are read, and a payload carrying `agent_id` (a subagent's own message) is ignored. Writes one `resume` row into the lead ledger for an agent this session started. Prints nothing, never blocks |
 | `core/template/hooks/on-lang-check.sh` (v0.79.0+) | Claude Code: `PostToolUse` with no matcher (every tool) · Codex: none (no post-tool hook) | one JSON object; `transcript_path` and `session_id` are read, and a payload carrying `agent_id` is ignored. When `SCV_LANG` is korean and text written since the last check has lines in another language, prints one `additionalContext` correction line. Never blocks |
 
@@ -367,6 +367,27 @@ the code from before the work began and stops after 35 seconds of measuring, so 
 hook's timeout at **60 seconds or more**. Over a limit, the hook answers `{"decision":"block"}`
 with the real before/after numbers; no wrapper change is needed. `SCV_PURE_BENCH=off` in the
 project settings turns it off.
+
+### The project switch (v0.138.0+)
+
+A person can switch SCV off for one project. Every template looks at the switch first and, while it is
+off, exits `0` with no output and writes nothing; the guard allows every call. No wrapper change is
+needed. The value counts from the next message and is kept for the whole turn.
+
+- **Read and write** it only through `core/scripts/power.sh`, run in the project or with
+  `--project-dir <folder>`: no argument reads, `off` and `on` change. Each prints the same two lines —
+  `SCV: on|off` and `SCV_FILE: <absolute path>` (the file exists = off, missing = on; a pane may watch
+  it, its content means nothing). Exit `0` done, `1` could not (value unchanged, one line on stderr),
+  `2` wrong use.
+- **Where it is kept:** the repository's `.git/scv-off/`. It is never committed, stays on this computer,
+  and worktrees of one repository share it. Without git it is kept in the journal folder.
+- **What the model still gets:** one line on the first message after switching off, only in a conversation
+  that had received SCV's texts, and the same line once after each compaction (hosts that register
+  `on-session-start.sh` for `compact`). On the first message after switching on: one line, then the full rules.
+- **An action the person calls still runs** and prints one line on stderr saying that SCV is off
+  (`scv_power_tell` in `core/scripts/lib/power.sh`).
+- **A wrapper hook with SCV work of its own** should stop as well: from the folder that holds `scv/`,
+  source `lib/power.sh`, call `scv_power_gate turn`, and do nothing when `SCV_POWER` is `quiet`.
 
 ## 7. Register the workspace guard
 

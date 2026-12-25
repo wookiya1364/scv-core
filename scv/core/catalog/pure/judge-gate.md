@@ -1,6 +1,6 @@
 # 판정/gate — 훅이 막을지 · 넘길지 · 다시 물을지를 정한다
 
-> 생성물 — 원본은 각 함수 위 주석(역할 · 종류 · 예). 37개.
+> 생성물 — 원본은 각 함수 위 주석(역할 · 종류 · 예). 40개.
 
 ### scv_choice_gate
 - 역할: 묻는지 · 도구 이름 · 이미 전달 여부로 ok | block | warn 중 하나를 정한다 (도구가 없으면 늘 ok)
@@ -103,6 +103,40 @@
 - 예: `pr $'worker\tA\tP\t4-6\t범위\t1\trunning' A → "SCV 지휘: 되돌릴 수 없는 일(pr)은 사람의 허가 뒤에만 한다 — 이 명령은 하지 말고, 멈추고 보고하라: 무엇을 하려 했는지와 그 명령을 끝 보고에 적는다. 허가는 지휘 세션이 사람에게 선택 창으로 받아 장부에 적는다(허가 하나에 일 하나)."`
 - 예: `release $'permit\tA\tpr' A → "SCV 지휘: 되돌릴 수 없는 일(release)은 사람의 허가 뒤에만 한다 — 이 명령은 하지 말고, 멈추고 보고하라: 무엇을 하려 했는지와 그 명령을 끝 보고에 적는다. 허가는 지휘 세션이 사람에게 선택 창으로 받아 장부에 적는다(허가 하나에 일 하나)."`
 - 예: `"" "" A → ""`
+
+### scv_lead_runs_script
+- 역할: 셸 명령이 이름 붙은 스크립트를 실제로 돌리는지 본다 — 돌리거나 돌리는지 확실하지 않으면 "1", 읽기 · 찾기 · 견주기 · 글로 적기만 하면 빈 글. 감싼 것 · 셸에 넘긴 글(-c · eval · 여기 문서) · 파이프로 먹이기 · 변수와 반복문에 담은 이름 · 같은 명령에서 옮겨 적은 사본까지 따라간다. 셋째 · 넷째 값은 글 안의 글을 다시 볼 때 쓴다(몇 겹째인지 · 이미 그 스크립트를 대신하는 것들)
+- 위치: scripts/lib/lead.sh · @pure · sh
+- 예: `'cd /p && timeout 9 bash a/x.sh go' x.sh → "1"`
+- 예: `'bash -c "x.sh go"' x.sh → "1"`
+- 예: `'H=a/x.sh; bash "$H" go' x.sh → "1"`
+- 예: `'cat a/x.sh | bash -s go' x.sh → "1"`
+- 예: `'cp a/x.sh /tmp/y; bash /tmp/y go' x.sh → "1"`
+- 예: `'sed -n 1,9p a/x.sh | head -3' x.sh → ""`
+- 예: `'git commit -m "x.sh 를 고침"; bash b.sh' x.sh → ""`
+- 예: `'for f in a/x.sh b.sh; do wc -l "$f"; done' x.sh → ""`
+
+### scv_lead_script_use
+- 역할: 간단한 명령 하나(scv_lead_lex 에 이름을 주어 낸 낱말 줄들)가 그 이름의 스크립트를 돌리는지 본다 — 돌리거나 돌리는지 확실하지 않으면 "run". 아니면 그 이름을 말했을 때 "hit", 그 스크립트를 대신하게 된 것이 있으면 한 줄에 하나씩 더 낸다(담은 변수는 "$이름", 옮겨 적은 파일은 "/이름"). 읽기만 하는 프로그램 · 제 스크립트가 따로 있는 셸 · 글로만 받는 SCV 스크립트는 지나가고, 모르는 프로그램에 그 이름을 넘기면 묻는 쪽이 된다. 값: 낱말 줄들 · 이름 · 명령 글(변수의 값을 찾는다) · 이미 대신하는 것들 · 앞의 파이프가 그 이름을 말했으면 1 · 몇 겹 안의 글인지
+- 위치: scripts/lib/lead.sh · @pure · sh
+- 예: `$'w\ttimeout\nw\t9\nw\tbash\nw\tx.sh' x.sh → "run"`
+- 예: `$'w\tsed\nw\t1p\nw\tx.sh' x.sh → "hit"`
+- 예: `$'w\tcat\nw\tx.sh\no\t/tmp/y' x.sh → $'hit\n/y'`
+- 예: `$'w\tH=a/x.sh' x.sh → $'hit\n$H'`
+- 예: `$'w\tbash\nw\t/tmp/y' x.sh "" "/y" → "run"`
+- 예: `$'w\tbash\nw\ta.sh' x.sh → ""`
+- 예: `$'w\tnode\nw\ta.mjs\nw\tx.sh' x.sh → "run"`
+
+### scv_lead_switches_off
+- 역할: 셸 명령이 SCV 를 끄는지(power.sh off) 본다 — 끄면 "1", 아니면 빈 글. 명령에 off 라는 말이 없거나, 그 스크립트를 값 보기 · 켜기로만 부르거나, 읽기만 하면 빈 글이다. 이름만 같은 프로젝트의 스크립트를 가르는 것은 부르는 쪽이 한다
+- 위치: scripts/lib/lead.sh · @pure · sh
+- 예: `'timeout 9 bash /p/scv/scripts/power.sh off' → "1"`
+- 예: `'P=/p/scv/scripts/power.sh; bash "$P" off' → "1"`
+- 예: `'for v in on off; do bash /p/scv/scripts/power.sh "$v"; done' → "1"`
+- 예: `'cat /p/scv/scripts/power.sh | bash -s off' → "1"`
+- 예: `'bash /p/scv/scripts/power.sh --project-dir /w | grep "SCV: off"' → ""`
+- 예: `'cd /w && bash /p/scv/scripts/power.sh on 2>&1; echo off' → ""`
+- 예: `'grep -n off /p/scv/scripts/power.sh' → ""`
 
 ### scv_lead_temp_own
 - 역할: 지울 곳이 모두 자기 임시 폴더 안인지 1|0 으로 정한다 — 링크를 푼 실제 경로가 시스템 임시 폴더 안이고, 프로젝트(root)와 겹치지 않고, 다른 세션의 이름이 붙은 폴더가 아니고, 이 세션의 이름이 붙은 폴더면 그 두 칸 아래이고(바로 아래는 이 세션의 에이전트들이 함께 쓴다), 다른 에이전트가 고친 파일을 담지 않아야 한다. 하나라도 아니거나 "?" 가 있으면 0

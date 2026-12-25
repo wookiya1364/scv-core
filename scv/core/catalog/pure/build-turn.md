@@ -1,6 +1,6 @@
 # 조립/turn — 조각을 받아 정해진 모양의 글을 만든다 — 줄 · 표 · 메시지
 
-> 생성물 — 원본은 각 함수 위 주석(역할 · 종류 · 예). 7개.
+> 생성물 — 원본은 각 함수 위 주석(역할 · 종류 · 예). 8개.
 
 ### scv_dash_project_files
 - 역할: 홈 아래 호스트 설정 파일 경로에서 같은 이름의 프로젝트 설정 파일 둘(공유용 · 개인용)의 상대 경로를 만든다 — 홈 아래가 아니면 빈 글
@@ -53,3 +53,9 @@
 - 예: `korean ends "action:promote" → $'[SCV 계획] 목표 · 범위 · 확인 방법이 분명한 일은 코드를 고치기 전에 계획부터 쓴다 — action:promote 에 넘긴다(되묻지 않는다).\n[SCV 계획] 진행 중인 계획 밖의 요청은 계획에 남긴다 — 작은 변경은 한 줄, 같은 목표면 그 계획에 덧붙이고, 다른 목표면 새 계획. 흔적 없이 고치지 않는다.\n[SCV 계획] 지난 작업은 보관된 계획(scv/archive)과 진행 중인 계획(scv/promote)에서 직접 찾는다.'`
 - 예: `korean all "action:promote" → $'[SCV 계획] 목표 · 범위 · 확인 방법이 분명한 일은 코드를 고치기 전에 action:promote 에 넘길지 먼저 묻는다.\n[SCV 계획] 진행 중인 계획 밖의 요청은 계획에 남긴다 — 작은 변경은 한 줄, 같은 목표면 그 계획에 덧붙이고, 다른 목표면 새 계획. 흔적 없이 고치지 않는다.\n[SCV 계획] 지난 작업은 보관된 계획(scv/archive)과 진행 중인 계획(scv/promote)에서 직접 찾는다.'`
 - 예: `english ends "" → $'[SCV plan] When goal, scope and a way to check are clear, hand the work to the plan-writing action before editing code (do not ask back).\n[SCV plan] A request outside the plan in progress is recorded in a plan — one line for a small change, appended to that plan for the same goal, a new plan for another goal. Never done without a trace.\n[SCV plan] Look up past work directly in the archived plans (scv/archive) and the plans in progress (scv/promote).'`
+
+### scv_tc_snap_merge
+- 역할: 가른 줄과 새로 읽은 지문을 합쳐 사진("경로<TAB>지문") 또는 지문책("경로<TAB>모습<TAB>지문")의 줄들을 만든다 — 아직 읽지 않은 파일은 싣지 않는다
+- 위치: scripts/lib/turn-check.sh · @deterministic · sh
+- 예: `photo <<< $'b\tbb\nc\tcc\n\036\n#\t1\t1\n=\ta\tA\taa\n+\tb\tB\t1\n-\tc\t\t1' → $'a\taa\nb\tbb\nc\tcc'`
+- 예: `book <<< $'b\tbb\nc\tcc\n\036\n#\t1\t1\n=\ta\tA\taa\n+\tb\tB\t1\n-\tc\t\t1' → $'a\tA\taa\nb\tB\tbb'`
