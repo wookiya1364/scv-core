@@ -1,6 +1,6 @@
 # 판정/gate — 훅이 막을지 · 넘길지 · 다시 물을지를 정한다
 
-> 생성물 — 원본은 각 함수 위 주석(역할 · 종류 · 예). 39개.
+> 생성물 — 원본은 각 함수 위 주석(역할 · 종류 · 예). 40개.
 
 ### scv_choice_gate
 - 역할: 묻는지 · 도구 이름 · 이미 전달 여부로 ok | block | warn 중 하나를 정한다 (도구가 없으면 늘 ok)
@@ -126,6 +126,17 @@
 - 예: `$'w\tbash\nw\t/tmp/y' x.sh "" "/y" → "run"`
 - 예: `$'w\tbash\nw\ta.sh' x.sh → ""`
 - 예: `$'w\tnode\nw\ta.mjs\nw\tx.sh' x.sh → "run"`
+
+### scv_lead_switches_off
+- 역할: 셸 명령이 SCV 를 끄는지(power.sh off) 본다 — 끄면 "1", 아니면 빈 글. 명령에 off 라는 말이 없거나, 그 스크립트를 값 보기 · 켜기로만 부르거나, 읽기만 하면 빈 글이다. 이름만 같은 프로젝트의 스크립트를 가르는 것은 부르는 쪽이 한다
+- 위치: scripts/lib/lead.sh · @pure · sh
+- 예: `'timeout 9 bash /p/scv/scripts/power.sh off' → "1"`
+- 예: `'P=/p/scv/scripts/power.sh; bash "$P" off' → "1"`
+- 예: `'for v in on off; do bash /p/scv/scripts/power.sh "$v"; done' → "1"`
+- 예: `'cat /p/scv/scripts/power.sh | bash -s off' → "1"`
+- 예: `'bash /p/scv/scripts/power.sh --project-dir /w | grep "SCV: off"' → ""`
+- 예: `'cd /w && bash /p/scv/scripts/power.sh on 2>&1; echo off' → ""`
+- 예: `'grep -n off /p/scv/scripts/power.sh' → ""`
 
 ### scv_lead_temp_own
 - 역할: 지울 곳이 모두 자기 임시 폴더 안인지 1|0 으로 정한다 — 링크를 푼 실제 경로가 시스템 임시 폴더 안이고, 프로젝트(root)와 겹치지 않고, 다른 세션의 이름이 붙은 폴더가 아니고, 이 세션의 이름이 붙은 폴더면 그 두 칸 아래이고(바로 아래는 이 세션의 에이전트들이 함께 쓴다), 다른 에이전트가 고친 파일을 담지 않아야 한다. 하나라도 아니거나 "?" 가 있으면 0

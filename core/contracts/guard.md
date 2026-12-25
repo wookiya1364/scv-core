@@ -217,6 +217,23 @@ up from the payload's working directory, and allow immediately when there is
 none. Do not test for a directory relative to the current directory — a caller
 one level down would silently disable the guard.
 
+## The project switch (v0.138.0+)
+
+A person can switch SCV off for one project (`scripts/power.sh off`). While it is off this hook has no opinion in
+any mode: no rule refuses, and `mint` records nothing. `SCV_GUARD=off` stays a process value; this is the one value
+the guard takes from a file, because it is a person's decision about one project on one computer. The file sits in
+the repository's `.git/scv-off/`, so it is never committed.
+
+- **It never frees the turn it was used in.** The value is read once per message and kept for that turn. Switched
+  off in the middle of a turn, the rules hold until the next message; switched on in the middle of a turn, they come
+  back with the next message. A subagent follows the session that started it.
+- **A subagent does not switch it off.** `gate-bash` refuses a subagent's command that runs `power.sh … off`: it
+  would lift the gates that stop that agent from pushing, opening a PR or deleting. Reading the value, switching on
+  and reading the script pass. The main session is not refused — the person can ask for it there.
+- **A session SCV never spoke to** has nothing to finish: it is let through as soon as the switch is off.
+- Limit: a command that writes into `scv-off/` by itself, without the script, is not watched.
+- While on, the check is one look for that folder: no program starts.
+
 ## Rule P — this turn's request must be registered first (v0.62.0+)
 
 In `gate-write` mode only, before Rule A, the guard asks `scripts/model-prompting.sh gate` whether

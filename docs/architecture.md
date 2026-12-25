@@ -162,6 +162,11 @@ sequenceDiagram
 - **Resume recap** — after compaction, `/clear`, or a resume, the session-start
   hook re-injects active plans, recent decisions, open items, and the active
   conversation (`SCV_RESUME_RECAP`).
+- **The project switch** — a person can switch SCV off for one project
+  (`core/scripts/power.sh`, on by default). Every hook above looks at it first
+  and does nothing while it is off. The value lives in the repository's `.git`
+  folder: this computer only, never committed
+  ([details](wrapper-integration.md#the-project-switch-v01380)).
 
 ## Mods
 

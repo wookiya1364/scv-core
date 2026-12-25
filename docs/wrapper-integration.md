@@ -368,6 +368,27 @@ hook's timeout at **60 seconds or more**. Over a limit, the hook answers `{"deci
 with the real before/after numbers; no wrapper change is needed. `SCV_PURE_BENCH=off` in the
 project settings turns it off.
 
+### The project switch (v0.138.0+)
+
+A person can switch SCV off for one project. Every template looks at the switch first and, while it is
+off, exits `0` with no output and writes nothing; the guard allows every call. No wrapper change is
+needed. The value counts from the next message and is kept for the whole turn.
+
+- **Read and write** it only through `core/scripts/power.sh`, run in the project or with
+  `--project-dir <folder>`: no argument reads, `off` and `on` change. Each prints the same two lines —
+  `SCV: on|off` and `SCV_FILE: <absolute path>` (the file exists = off, missing = on; a pane may watch
+  it, its content means nothing). Exit `0` done, `1` could not (value unchanged, one line on stderr),
+  `2` wrong use.
+- **Where it is kept:** the repository's `.git/scv-off/`. It is never committed, stays on this computer,
+  and worktrees of one repository share it. Without git it is kept in the journal folder.
+- **What the model still gets:** one line on the first message after switching off, only in a conversation
+  that had received SCV's texts, and the same line once after each compaction (hosts that register
+  `on-session-start.sh` for `compact`). On the first message after switching on: one line, then the full rules.
+- **An action the person calls still runs** and prints one line on stderr saying that SCV is off
+  (`scv_power_tell` in `core/scripts/lib/power.sh`).
+- **A wrapper hook with SCV work of its own** should stop as well: from the folder that holds `scv/`,
+  source `lib/power.sh`, call `scv_power_gate turn`, and do nothing when `SCV_POWER` is `quiet`.
+
 ## 7. Register the workspace guard
 
 `core/template/hooks/guard.sh` is a `PreToolUse` hook that denies writes no SCV

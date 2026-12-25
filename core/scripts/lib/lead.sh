@@ -1512,6 +1512,39 @@ scv_lead_runs_script() {
 }
 
 # @pure
+# 역할: 셸 명령이 SCV 를 끄는지(power.sh off) 본다 — 끄면 "1", 아니면 빈 글. 명령에 off 라는 말이 없거나, 그 스크립트를 값 보기 · 켜기로만 부르거나, 읽기만 하면 빈 글이다. 이름만 같은 프로젝트의 스크립트를 가르는 것은 부르는 쪽이 한다
+# 종류: 판정/gate
+# 예: 'timeout 9 bash /p/scv/scripts/power.sh off' → "1"
+# 예: 'P=/p/scv/scripts/power.sh; bash "$P" off' → "1"
+# 예: 'for v in on off; do bash /p/scv/scripts/power.sh "$v"; done' → "1"
+# 예: 'cat /p/scv/scripts/power.sh | bash -s off' → "1"
+# 예: 'bash /p/scv/scripts/power.sh --project-dir /w | grep "SCV: off"' → ""
+# 예: 'cd /w && bash /p/scv/scripts/power.sh on 2>&1; echo off' → ""
+# 예: 'grep -n off /p/scv/scripts/power.sh' → ""
+scv_lead_switches_off() {
+  local LC_ALL=C
+  local cmd="${1:-}" nl=$'\n' q="[\"']?" part re line hit before held="" rest="" left=20
+  re='(^|[^A-Za-z0-9_])off([^A-Za-z0-9_]|$)'
+  [[ "$cmd" == *power.sh* && "$cmd" =~ $re ]] || return 0
+  # 값 보기 · 켜기로만 부른 곳을 지운다 — 앞에 오는 말(if · timeout 9 · A=1 …) · 셸 · 경로 · 넘긴 것(on · --project-dir <폴더> · 출력 돌리기) · 끝
+  part="[^[:space:];|()&<>=\"'\`]"
+  re="(^|[;&|(\`])[[:blank:]]*((if|while|until|then|do|else|elif|!|time|env|nohup|command|exec|timeout[[:blank:]]+[0-9]+|[A-Za-z_][A-Za-z0-9_]*=$part*)[[:blank:]]+)*"
+  re="$re((bash|sh|zsh)[[:blank:]]+)?$q$part*power\\.sh$q"
+  re="$re([[:blank:]]+(on|--project-dir[[:blank:]]+$q($part|[$][(]pwd[)])+$q)|[[:blank:]]*[0-9]*[&<>]+[[:blank:]]*$part+)*[[:blank:]]*([;&|)\`]|\$)"
+  while IFS= read -r line; do
+    if [[ "$line" == *\\ ]]; then held="$held${line%\\} "; continue; fi
+    line="$held$line"; held=""
+    while [[ "$line" == *power.sh* && "$left" -gt 0 && "$line" =~ $re ]]; do
+      hit="${BASH_REMATCH[0]}"; before="${line%%"$hit"*}"; left=$((left - 1))
+      line="$before ; ${line:$((${#before} + ${#hit}))}"
+    done
+    rest="$rest$line$nl"
+  done <<< "$cmd"
+  rest="$rest$held"
+  [[ "$rest" != *power.sh* ]] || scv_lead_runs_script "$rest" power.sh
+}
+
+# @pure
 # 역할: 셸 명령이 되돌릴 수 없는 일인지 본다 — 릴리스(release) · PR(pr) · 푸시(push) · 지우기(delete) 중 가장 무거운 것 하나, 아니면 빈 글. 따옴표 안의 글과 임시 폴더만 지우는 명령은 세지 않는다. 둘째 값으로 rest 를 주면 rm 은 세지 않는다(rm 이 지울 곳은 scv_lead_rm_targets 로 따로 본다)
 # 종류: 판정/lead
 # 예: 'rm -rf src/old && git clean -fd' rest → "delete"

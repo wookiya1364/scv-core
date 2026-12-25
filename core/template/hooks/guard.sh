@@ -18,7 +18,10 @@
 #
 # Optional environment, all supplied by the wrapper:
 #   SCV_GUARD           off        disable entirely (process env only — never a file,
-#                                  or the agent could exempt itself in one line)
+#                                  or the agent could exempt itself in one line; the one
+#                                  value read from a file is the person's project switch,
+#                                  scripts/power.sh — it never frees the turn it was used
+#                                  in and is refused to a subagent)
 #   SCV_GUARD_STATE     <dir>      where receipts live; defaults under the temp dir
 #   SCV_GUARD_ACTIONS   <regex>    action ids the host may report (mint mode)
 #   SCV_GUARD_SCRIPTS   <dirs>     action-script directories, colon-separated;
@@ -209,6 +212,21 @@ ACTIONS_RE="${SCV_GUARD_ACTIONS:-help|status|promote|work|codegen|deck|update|re
 # entry of SCV_GUARD_SCRIPTS, else the scripts folder beside this hook.
 _scv_mp_dir="${SCV_GUARD_SCRIPTS:-}"; _scv_mp_dir="${_scv_mp_dir%%:*}"
 [[ -n "$_scv_mp_dir" ]] || _scv_mp_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../scripts" 2>/dev/null && pwd)"
+
+# ---------- the project switch (0.138.0+) ------------------------------------
+# A person can switch SCV off for this one project (scripts/power.sh). The switch is read once per message and kept for that turn
+# (lib/power.sh): while it is off this hook has no opinion, in any mode. Switched off in the middle of a turn, the rules hold until
+# that turn ends. The value lives in a file, so an agent could free itself in one line — gate-bash refuses that below.
+SCV_POWER=run
+# shellcheck disable=SC1090
+if source "$_scv_mp_dir/lib/power.sh" 2>/dev/null; then
+  scv_power_place "$PROJECT_ROOT"
+  if [[ -d "$SCV_POWER_DIR" ]]; then
+    _scv_pw_sid="$SESSION"; [[ "$SESSION" != nosession ]] || _scv_pw_sid=""
+    scv_power_look turn "$SCV_ROOT" "$_scv_pw_sid"
+  fi
+fi
+[[ "$SCV_POWER" != quiet ]] || allow
 
 deny() {
   # Collapse to one line, strip every remaining control character, then escape
@@ -462,6 +480,14 @@ if [[ "$MODE" == "gate-bash" ]]; then
   if [[ -n "$_scv_lagent" && "$cmd" == *model-prompting.sh* && "${SCV_GUARD_RULE_P:-on}" != "off" ]]; then
     _scv_lwhy="$( source "$_scv_mp_dir/lib/lead.sh" 2>/dev/null || exit 0
       [[ "$(scv_lead_agent_registers "$cmd")" != 1 ]] || scv_lead_agent_register_text )"
+    [[ -n "${_scv_lwhy//[[:space:]]/}" ]] && deny "$_scv_lwhy"
+  fi
+  # 0.138.0+ — SCV 를 끄는 것은 사람이 정한다: 하위 에이전트가 끄면 저를 막는 검사를 한 줄로 푸는 셈이다(머리말의 SCV_GUARD 와 같은
+  # 까닭). 값을 보는 것 · 켜는 것 · 그 스크립트를 읽는 것은 지나간다. 이름만 같은 프로젝트의 스크립트(서버 전원 등)는 SCV 의 것이 아니므로,
+  # SCV 의 폴더가 명령에 보일 때만 본다.
+  if [[ -n "$_scv_lagent" && "$cmd" == *power.sh* && ( "$cmd" == *scv* || "$cmd" == *core/scripts* ) ]]; then
+    _scv_lwhy="$( source "$_scv_mp_dir/lib/lead.sh" 2>/dev/null || exit 0
+      [[ -z "$(scv_lead_switches_off "$cmd")" ]] || { cd "$PROJECT_ROOT" && scv_power_line agent "$(scv_power_lang)"; } )"
     [[ -n "${_scv_lwhy//[[:space:]]/}" ]] && deny "$_scv_lwhy"
   fi
   # Colon-separated list; each entry keeps the original fixed-string match.
