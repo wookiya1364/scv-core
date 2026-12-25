@@ -1565,7 +1565,7 @@ scv_lead_irreversible_kind() {
   local g="git" h="gh" d="rm" s="pr-helper.sh"
   # 세지 않을 때는 낱말이 될 수 없는 빈칸을 둔다 — "-" 를 두었더니 "- " 로 시작하는 글 줄이 모두 지우기로 읽혔다(2026-12-22).
   [[ "${2:-}" != "rest" ]] || d=" "
-  local IFS=$' \t\n'; local -a words
+  local LC_ALL=C IFS=$' \t\n'; local -a words
   # 따옴표는 나눴다 붙여 뗀다 — ${seg//…} 로 떼면 긴 글 뒤의 토막에서 옛 bash 로 23초가 걸렸다(3만 6천 자, 지금 1초 · 2026-12-25 측정).
   while IFS= read -r seg; do
     [[ "$seg" != *[\"\']* ]] || { IFS="\"'"; read -ra words <<< "$seg"; IFS=""; seg="${words[*]}"; IFS=$' \t\n'; }
@@ -1672,9 +1672,9 @@ scv_lead_sure_path() {
 # 예: 'ln -s /r /tmp/w/l && rm -rf /tmp/w/l/a' /r → "?"
 # 예: 'echo "rm -rf /"' /r → ""
 scv_lead_rm_targets() {
-  local cmd="${1:-}" base="${2:-}" flat seg w first i n t b dir last sure=0 tight=1 files linked=0 out="" d="rm" l="ln" NL=$'\n' more=""
+  local cmd="${1:-}" base="${2:-}" flat="" seg w first i n t b dir last sure=0 tight=1 files linked=0 out="" d="rm" l="ln" NL=$'\n' more=""
   local olds="" lt=$'\x3c' gt=$'\x3e' amp='&'
-  local IFS=$' \t\n'; local -a words
+  local LC_ALL=C IFS=$' \t\n'; local -a words
   [[ "$cmd" == *"$d"* ]] || return 0
   # 감싼 것을 벗기면 다른 글이 되는 명령은 벗긴 글의 지울 곳도 함께 낸다(세 번째 값은 그 안쪽 부름의 표시).
   if [[ "${3:-}" != "bare" ]]; then
@@ -1685,7 +1685,12 @@ scv_lead_rm_targets() {
   [[ "$base" == /* ]] || base="?"
   base="${base%/}"
   # && 로 이어진 토막에는 앞에 @and 를 붙여 둔다 — 토막만 보면 ; 로 나뉜 것과 구별되지 않는다. 2 를 1 로 잇는 표시는 뺀다.
-  flat="${cmd//[0-9]"$gt$amp"[0-9]/ }"; flat="${flat//"$amp$amp"/; @and }"
+  # 줄마다 바꾼다 — 긴 글을 한꺼번에 바꾸면 옛 bash(3.2)가 훅의 한도 5초를 넘겨 막을 명령이 지나간다(실제 명령 1만 3천 자에 54초 넘게, 지금 0.3초 · 2026-12-25 측정).
+  while IFS= read -r seg; do
+    [[ "$seg" != *"$amp"* ]] || { seg="${seg//[0-9]"$gt$amp"[0-9]/ }"; seg="${seg//"$amp$amp"/; @and }"; }
+    flat="$flat$seg$NL"
+  done <<< "$cmd"
+  flat="${flat%"$NL"}"
   while IFS= read -r seg; do
     b=0; [[ "$seg" != *\\* ]] || b=1
     [[ "$seg" != *[\"\']* ]] || { IFS="\"'"; read -ra words <<< "$seg"; IFS=""; seg="${words[*]}"; IFS=$' \t\n'; }
