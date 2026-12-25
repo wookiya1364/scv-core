@@ -45,7 +45,7 @@
 | 판정/plan-record | 입력을 보고 예/아니오나 판정 이름 하나를 낸다 | 7 | [judge-plan-record.md](judge-plan-record.md) |
 | 판정/plan | 입력을 보고 예/아니오나 판정 이름 하나를 낸다 | 1 | [judge-plan.md](judge-plan.md) |
 | 판정/release | 입력을 보고 예/아니오나 판정 이름 하나를 낸다 | 3 | [judge-release.md](judge-release.md) |
-| 판정/settle | 입력을 보고 예/아니오나 판정 이름 하나를 낸다 | 1 | [judge-settle.md](judge-settle.md) |
+| 판정/settle | 입력을 보고 예/아니오나 판정 이름 하나를 낸다 | 2 | [judge-settle.md](judge-settle.md) |
 | 판정/turn | 입력을 보고 예/아니오나 판정 이름 하나를 낸다 | 12 | [judge-turn.md](judge-turn.md) |
 | 판정/variants | 입력을 보고 예/아니오나 판정 이름 하나를 낸다 | 2 | [judge-variants.md](judge-variants.md) |
 | 판정/words | 입력을 보고 예/아니오나 판정 이름 하나를 낸다 | 3 | [judge-words.md](judge-words.md) |
@@ -97,4 +97,4 @@
 | 변환 | 한 표기를 다른 표기로 바꾼다 — 경로 · 날짜 · 단위 · 인코딩 | 44 | [convert.md](convert.md) |
 | 지문 | 내용에서 짧은 식별값을 만든다 — 해시 · 키 · 이름 | 7 | [fingerprint.md](fingerprint.md) |
 
-전체 673개
+전체 674개

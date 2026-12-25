@@ -246,6 +246,28 @@ scv_plan_settle_verdict() {
 }
 
 # @pure
+# 역할: 단계가 모두 끝난 계획을 완료로 넘겨도 되는 상태인지 정한다 — 하는 중인 상태(planned · in_progress · testing)와 스크립트가 만든 계획(origin: auto)의 draft 는 pass, 그 밖은 넘기지 않는 까닭 한 줄
+# 종류: 판정/settle
+# 예: $'---\nstatus: in_progress\n---\n# a' → "pass"
+# 예: $'---\nstatus: draft\norigin: auto\n---\n# a' → "pass"
+# 예: $'---\nstatus: draft\n---\n# a' → "상태 칸이 'draft' 다 — planned · in_progress · testing 과, 스크립트가 만든 계획(origin: auto)의 draft 만 완료로 넘긴다"
+# 예: $'---\nstatus: paused\norigin: auto\n---\n# a' → "보류된 계획이다(paused) — 다시 이어 간 뒤에 닫는다"
+# 예: $'---\nstatus: done\n---\n# a' → "이미 닫힌 계획이다(done)"
+# 예: "# a" → "상태(status) 칸이 없거나 비었다 — in_progress 로 적은 뒤 다시 한다"
+scv_plan_settle_gate() {
+  local text="${1:-}" status
+  status="$(scv_plan_fm_get "$text" status)"
+  [[ "$status" != draft || "$(scv_plan_fm_get "$text" origin)" != auto ]] || status=in_progress
+  case "$status" in
+    planned|in_progress|testing) printf 'pass' ;;
+    paused) printf '보류된 계획이다(paused) — 다시 이어 간 뒤에 닫는다' ;;
+    done|obsolete|superseded|archived) printf '이미 닫힌 계획이다(%s)' "$status" ;;
+    "") printf '상태(status) 칸이 없거나 비었다 — in_progress 로 적은 뒤 다시 한다' ;;
+    *) printf "상태 칸이 '%s' 다 — planned · in_progress · testing 과, 스크립트가 만든 계획(origin: auto)의 draft 만 완료로 넘긴다" "$status" ;;
+  esac
+}
+
+# @pure
 # 역할: 사람에게 확인받을 단계 번호를 "번호,번호"로 낸다 — 확인 기다림인 단계, 그리고 끝났다는 기록이 빠진 듯한 단계(시작만 있거나 기록이 없는데 번호가 더 큰 단계가 이미 끝이거나 확인 기다림). 맨 뒤쪽에 시작 · 막힘 · 없음이 남아 있으면 할 일이 남은 계획이라 빈 값
 # 종류: 꺼내기/settle
 # 예: $'## Suggested path\n\n1. a\n2. b\n3. c\n\n## 변경 이력\n\n- **d 진행** — 1단계 시작: x\n- **d 진행** — 3단계 끝: z' → "1,2"

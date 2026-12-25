@@ -131,11 +131,16 @@ settle_on() {
 }
 
 # @effect settle_plan
-# 이유: 계획 파일 하나를 정리한다 — 단계를 시작했는데 planned 면 in_progress 로, 단계가 모두 끝이면 완료(done)로 바꾼다(보관은 하지 않는다). 결과 줄을 표준 출력에 쓴다: SETTLED · WAITING_REVIEW
+# 이유: 계획 파일 하나를 정리한다 — 단계를 시작했는데 planned 면 in_progress 로, 단계가 모두 끝이면 완료(done)로 바꾼다(보관은 하지 않는다). 결과 줄을 표준 출력에 쓴다: SETTLED · WAITING_REVIEW · NOT_SETTLED(단계는 모두 끝났는데 상태 때문에 못 넘긴 까닭 — 이미 닫힌 계획은 말하지 않는다)
 settle_plan() {
-  local file="$1" slug="$2" text next verdict
+  local file="$1" slug="$2" text next verdict gate
   text="$(read_plan "$file"; printf x)"; text="${text%x}"
-  case "$(scv_plan_fm_get "$text" status)" in planned|in_progress|testing) ;; *) return 0 ;; esac
+  gate="$(scv_plan_settle_gate "$text")"
+  if [[ "$gate" != pass ]]; then
+    [[ "$gate" == "이미 닫힌"* || "${3:-}" == dry || "$(scv_plan_settle_verdict "$text")" != 닫기 ]] || echo "NOT_SETTLED: $slug — $gate (단계는 모두 끝났다)"
+    return 0
+  fi
+  # 저절로 만든 계획의 draft 는 닫을 때까지 그대로 둔다 — 끝 대조(record.sh)가 draft 를 사람이 손대지 않은 계획의 표시로 쓴다
   next="$(scv_plan_status_up "$text"; printf x)"; next="${next%x}"
   verdict="$(scv_plan_settle_verdict "$next")"
   case "$verdict" in
@@ -374,8 +379,12 @@ case "$CMD" in
     # settle scan — 계획 폴더를 훑어 단계가 모두 끝난 계획을 완료로 넘기고, 확인 기다림만 남은 계획을 줄로 낸다(ASK: 이름 · 단계 · 그림)
     # settle note — 세션을 열 때 싣는 글(아무것도 쓰지 않는다): 닫을 계획과 모아서 물을 계획이 있을 때만 낸다
     # settle accept <계획> — 사람이 맞다고 한 계획: 확인 기다림 단계를 끝으로 적고 완료로 넘긴다
+    # scan · accept 는 닫지 못하면 말없이 끝나지 않고 까닭을 한 줄로 낸다(NOT_SETTLED)
     MODE="$1"; shift
-    settle_on || exit 0
+    if ! settle_on; then
+      case "$MODE" in scan|accept) echo "NOT_SETTLED: ${1:-모든 계획} — 계획 마무리가 꺼져 있다(SCV_PLAN_SETTLE=off). 상태 칸은 손으로만 바뀐다" ;; esac
+      exit 0
+    fi
     case "$MODE" in
       accept)
         A="${1:-}"; [[ -n "$A" ]] || usage
@@ -384,7 +393,11 @@ case "$CMD" in
         NA="$(scv_plan_accept_review "$TA" "$DAY"; printf x)"; NA="${NA%x}"
         write_plan "$FA" "$TA" "$NA"
         leave_receipt settle
-        if [[ "$(scv_plan_settle_verdict "$NA")" == 닫기 ]]; then settle_plan "$FA" "$A"; else echo "NOT_SETTLED: $A — 아직 끝나지 않은 단계가 있다 (할 일이 남은 계획은 닫지 않는다)"; fi
+        GATE="$(scv_plan_settle_gate "$NA")"
+        if [[ "$GATE" != pass ]]; then echo "NOT_SETTLED: $A — $GATE"
+        elif [[ "$(scv_plan_settle_verdict "$NA")" == 닫기 ]]; then settle_plan "$FA" "$A"
+        elif [[ -z "$(scv_plan_steps "$NA")" ]]; then echo "NOT_SETTLED: $A — 적힌 단계가 없다 (무엇이 끝나야 완료인지 알 수 없어 닫지 않는다)"
+        else echo "NOT_SETTLED: $A — 아직 끝나지 않은 단계가 있다 (할 일이 남은 계획은 닫지 않는다)"; fi
         ;;
       scan|note)
         ASKS=""; DONE_LIST=""; COUNT=0
@@ -395,6 +408,7 @@ case "$CMD" in
           if [[ "$MODE" == note ]]; then OUT="$(settle_plan "$FA" "$A" dry)"; else OUT="$(settle_plan "$FA" "$A")"; fi
           case "$OUT" in
             SETTLED:*) DONE_LIST="$DONE_LIST${DONE_LIST:+, }$A"; [[ "$MODE" == scan ]] && echo "$OUT" ;;
+            NOT_SETTLED:*) echo "$OUT" ;;
             WAITING_REVIEW:*)
               STEPS="${OUT#*확인 기다림 단계 }"; STEPS="${STEPS%% *}"
               PICS="$(ls "$(dirname "$FA")/evidence" 2>/dev/null | head -n 2 | tr '\n' ' ')"

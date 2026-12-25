@@ -6,6 +6,8 @@
 # S5 쌓인 계획도 settle scan 으로 같은 길로 정리된다 · S6 settle accept 는 확인 기다림 단계만 끝으로 적고 완료로 넘긴다
 # S7 settle note 는 같은 목록을 다시 싣지 않고, 한 창에 4개까지만 적는다 · S8 SCV_PLAN_SETTLE=off 면 아무것도 바꾸지 않는다
 # S9 세션을 여는 훅이 그 글을 싣는다
+# S11 스크립트가 저절로 만든 계획(상태 draft)도 단계가 모두 끝나면 같은 길로 닫힌다 · S12 단계가 하나도 없으면 닫지 않는다
+# S13 단계가 모두 끝났는데 닫지 못하면 말없이 끝나지 않고 까닭을 낸다 · S14 꺼 둔 때도 까닭을 낸다
 set -euo pipefail
 
 CORE="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -97,6 +99,56 @@ out="$(bash "$PL" settle accept u)"
 [[ "$(st u)" == done && "$(grep -c '단계 끝: 사람이 확인함' "$PROMOTE_DIR/u/PLAN.md")" == 2 ]] && ok "S10b 사람이 맞다고 하면 그 두 단계만 끝으로 적고 완료로 넘긴다" || bad "S10b $(st u) / $out"
 mk u2 in_progress 4; pr u2 1 done "끝" >/dev/null; pr u2 2 doing "시작" >/dev/null; out="$(pr u2 4 done "끝")"
 [[ "$(st u2)" == in_progress ]] && has "$out" "WAITING_REVIEW: u2" && ok "S10c 시작만 있는 단계 뒤에 끝난 단계가 있어도 묻기만 한다(상태는 그대로)" || bad "S10c $out"
+
+# S11 — 스크립트가 저절로 만든 계획: 실제로 만드는 함수의 글에 단계만 넣는다. 사람이 맞다고 해도 말없이 draft 로 남던 것(2026-12-25)
+mkauto() { # <이름> <단계 수>
+  local slug="$1" n="$2" i steps="" text
+  for ((i = 1; i <= n; i++)); do steps+="$i. 단계 $i"$'\n'; done
+  [[ -z "$steps" ]] || steps="## Suggested path"$'\n\n'"$steps"$'\n'
+  text="$(bash -c 'source "$1"; scv_pr_auto_plan "$2" 2026-12-22 "저절로 만든 일"' _ "$CORE/scripts/lib/plan-record.sh" "$slug")"
+  mkdir -p "$PROMOTE_DIR/$slug"
+  printf '%s%s## 변경 이력%s\n' "${text%%"## 변경 이력"*}" "$steps" "${text#*"## 변경 이력"}" > "$PROMOTE_DIR/$slug/PLAN.md"
+}
+hist() { # <이름> <단계 수> — 단계마다 끝 줄을 손으로 적는다(이미 쌓인 계획)
+  local i
+  grep -q '^## 변경 이력' "$PROMOTE_DIR/$1/PLAN.md" || printf '\n## 변경 이력\n' >> "$PROMOTE_DIR/$1/PLAN.md"
+  for ((i = 1; i <= $2; i++)); do printf '\n- **2026-12-20 진행** — %d단계 끝: x\n' "$i" >> "$PROMOTE_DIR/$1/PLAN.md"; done
+}
+reset; mkauto v 2
+[[ "$(st v)" == draft ]] && ok "S11 저절로 만든 계획은 draft 다(장면 확인)" || bad "S11 $(st v)"
+pr v 1 done "끝" >/dev/null; out="$(pr v 2 review "그림 보냄")"
+[[ "$(st v)" == draft ]] && has "$out" "WAITING_REVIEW: v" && ok "S11a 확인 기다림만 남으면 저절로 만든 계획도 모아서 묻는다" || bad "S11a $(st v) / $out"
+out="$(bash "$PL" settle accept v)"
+[[ "$(st v)" == done ]] && has "$out" "SETTLED: v" && grep -q '완료\*\* — 모든 단계가 끝나' "$PROMOTE_DIR/v/PLAN.md" && ok "S11b 사람이 맞다고 하면 완료가 된다" || bad "S11b $(st v) / $out"
+mkauto w 2; hist w 2; note="$(bash "$PL" settle note)"
+[[ "$(st w)" == draft ]] && has "$note" "w — bash" && ok "S11c 세션을 여는 글이 닫을 계획으로 알린다(쓰지는 않는다)" || bad "S11c $(st w) / $note"
+out="$(bash "$PL" settle scan)"
+[[ "$(st w)" == done ]] && has "$out" "SETTLED: w" && ok "S11d 훑을 때도 완료가 된다" || bad "S11d $(st w) / $out"
+mkauto x 2; pr x 1 done "끝" >/dev/null
+[[ "$(st x)" == draft ]] && ok "S11e 할 일이 남으면 draft 그대로다(끝 대조가 이 표시로 사람이 손대지 않은 계획을 가린다)" || bad "S11e $(st x)"
+out="$(pr x 2 done "끝")"; [[ "$(st x)" == done ]] && has "$out" "SETTLED: x" && ok "S11f 마지막 단계를 끝으로 적으면 다른 계획처럼 바로 닫힌다" || bad "S11f $(st x) / $out"
+
+# S12 — 단계가 하나도 없는 자동 계획: 끝났는지 알 수 없어 닫지 않는다
+reset; mkauto y 0; out="$(bash "$PL" settle scan)"
+[[ "$(st y)" == draft && -z "$out" ]] && ok "S12 단계가 없는 계획은 훑어도 그대로다" || bad "S12 $(st y) / $out"
+out="$(bash "$PL" settle accept y)"
+[[ "$(st y)" == draft ]] && has "$out" "NOT_SETTLED: y" && has "$out" "단계가 없다" && ok "S12b 맞다고 해도 닫지 않고, 단계가 없다고 말한다" || bad "S12b $(st y) / $out"
+
+# S13 — 단계는 모두 끝났는데 상태 때문에 닫지 못하는 계획: 훑을 때도 맞다고 할 때도 까닭이 나온다
+reset; mk k1 paused 1; mk k2 draft 1; mk k3 someday 1; mk k4 done 1; mk k5 obsolete 1
+for p in k1 k2 k3 k4 k5; do hist "$p" 1; done
+out="$(bash "$PL" settle scan)"
+if has "$out" "NOT_SETTLED: k1 — 보류된" && has "$out" "NOT_SETTLED: k2 — " && has "$out" "'draft'" && has "$out" "NOT_SETTLED: k3 — " && has "$out" "'someday'"; then ok "S13 훑을 때 닫지 못한 까닭이 계획마다 나온다"; else bad "S13 $out"; fi
+! has "$out" "k4" && ! has "$out" "k5" && ok "S13b 이미 닫힌 계획은 훑을 때 말하지 않는다" || bad "S13b $out"
+[[ "$(st k1) $(st k2) $(st k3) $(st k4) $(st k5)" == "paused draft someday done obsolete" ]] && ok "S13c 닫지 못한 계획의 상태는 그대로다" || bad "S13c $(st k1) $(st k2) $(st k3) $(st k4) $(st k5)"
+miss=""; for p in k1 k2 k3 k4 k5; do out="$(bash "$PL" settle accept "$p")"; has "$out" "NOT_SETTLED: $p — " || miss="$miss $p"; done
+[[ -z "$miss" ]] && ok "S13d 맞다고 했는데 닫지 못하면 늘 까닭이 나온다" || bad "S13d 말없이 끝난 것:$miss"
+[[ -z "$(bash "$PL" settle note)" ]] && ok "S13e 세션을 여는 글에는 싣지 않는다" || bad "S13e $(bash "$PL" settle note)"
+
+# S14 — 꺼 두면 바꾸지 않되, 부른 사람에게는 그 까닭을 말한다(세션을 여는 글은 조용하다)
+reset; mkauto z 1; hist z 1
+a="$(SCV_PLAN_SETTLE=off bash "$PL" settle accept z)"; b="$(SCV_PLAN_SETTLE=off bash "$PL" settle scan)"; c="$(SCV_PLAN_SETTLE=off bash "$PL" settle note)"
+[[ "$(st z)" == draft && -z "$c" ]] && has "$a" "NOT_SETTLED: z — " && has "$a" "SCV_PLAN_SETTLE=off" && has "$b" "SCV_PLAN_SETTLE=off" && ok "S14 꺼 둔 때는 꺼져 있어서라고 말한다" || bad "S14 $(st z) / $a / $b / $c"
 
 # S9 — 세션을 여는 훅이 글을 싣는다
 reset; mk s1 in_progress 1; pr s1 1 review "그림" >/dev/null
