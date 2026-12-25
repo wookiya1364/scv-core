@@ -745,6 +745,9 @@ case "$CMD" in
     [[ -n "$AGENT" && -n "$NOTE" ]] || exit 0
     row="$(agent_row)"; plan="${row%%$'\t'*}"
     [[ -n "$plan" && "$plan" != temp-* && -f "$PROMOTE/$plan/PLAN.md" ]] || exit 0
+    # 단계가 없는 자동 계획은 에이전트가 끝나면 닫힌다 — 일이 다시 갔으면 계획도 다시 연다(아래에서 같은 말이라 줄을 더하지 않아도 일은 간 것이다)
+    [[ "$(scv_plan_auto_bare "$(cat "$PROMOTE/$plan/PLAN.md" 2>/dev/null)")" != done ]] \
+      || bash "$SCRIPT_DIR/plan-link.sh" settle auto "$plan" handed </dev/null >/dev/null 2>&1
     entry="$(scv_pr_receipt "$(today)" "$AGENT" "$NOTE")"
     [[ -n "$entry" ]] || exit 0
     grep -qF -- "${entry%%$'\n'*}" "$PROMOTE/$plan/PLAN.md" 2>/dev/null && exit 0

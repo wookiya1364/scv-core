@@ -1,6 +1,6 @@
 # 변환 — 한 표기를 다른 표기로 바꾼다 — 경로 · 날짜 · 단위 · 인코딩
 
-> 생성물 — 원본은 각 함수 위 주석(역할 · 종류 · 예). 44개.
+> 생성물 — 원본은 각 함수 위 주석(역할 · 종류 · 예). 45개.
 
 ### below_raw_root
 - 역할: 경로에서 원자료 폴더 뿌리까지를 떼어 낸다 — 뿌리 아래 마디만 연결 검사를 하려고
@@ -122,6 +122,13 @@
 - 예: `$'## Suggested path\n\n1. a\n2. b\n\n## 변경 이력\n\n- **d 진행** — 1단계 끝: x\n- **d 진행** — 2단계 확인 기다림: y' "2026-12-22" → $'## Suggested path\n\n1. a\n2. b\n\n## 변경 이력\n\n- **d 진행** — 1단계 끝: x\n- **d 진행** — 2단계 확인 기다림: y\n\n- **2026-12-22 진행** — 2단계 끝: 사람이 확인함'`
 - 예: `$'## Suggested path\n\n1. a' "2026-12-22" → $'## Suggested path\n\n1. a'`
 
+### scv_plan_first_step
+- 역할: 단계가 하나도 없는 계획에 첫 단계를 적는다 — 비어 있는 Suggested path(옛 계획은 Steps) 절이 있으면 그 머리 바로 밑에, 없으면 절을 새로 만들어 `## 변경 이력` 앞(없으면 `## Links` 앞, 그것도 없으면 글 끝)에 둔다
+- 위치: scripts/lib/plan-link.sh · @pure · sh
+- 예: `$'# a\n\n## 변경 이력\n\n- 1\n\n## Links\n' "b" → $'# a\n\n## Suggested path\n\n1. b\n\n## 변경 이력\n\n- 1\n\n## Links\n'`
+- 예: `$'# a\n\n## Suggested path\n\n## Links\n' "b" → $'# a\n\n## Suggested path\n\n1. b\n\n## Links\n'`
+- 예: `"# a" "b" → $'# a\n\n## Suggested path\n\n1. b'`
+
 ### scv_plan_fm_drop
 - 역할: PLAN.md 글의 앞머리에서 한 칸의 줄을 지운다 — 칸이 없으면 글을 그대로 돌려준다
 - 위치: scripts/lib/plan-link.sh · @pure · sh
@@ -137,11 +144,12 @@
 - 예: `"# a" "status" "paused" → "# a"`
 
 ### scv_plan_insert_step
-- 역할: Suggested path 의 after 번 단계 뒤에 새 단계를 끼우고 뒤 단계 번호를 하나씩 민다 — after 가 마지막 번호 이상이면 맨 끝, 0 이면 맨 앞
+- 역할: Suggested path 의 after 번 단계 뒤에 새 단계를 끼우고 뒤 단계 번호를 하나씩 민다 — after 가 마지막 번호 이상이면 맨 끝, 0 이면 맨 앞. 단계가 하나도 없는 계획이면 첫 단계로 적는다(절이 없으면 만든다)
 - 위치: scripts/lib/plan-link.sh · @pure · sh
 - 예: `$'## Suggested path\n\n1. [x] a\n2. b\n\n## Links' 1 "c" → $'## Suggested path\n\n1. [x] a\n2. c\n3. b\n\n## Links'`
 - 예: `$'## Suggested path\n1. a' 5 "c" → $'## Suggested path\n1. a\n2. c'`
 - 예: `$'## Suggested path\n1. a' 0 "c" → $'## Suggested path\n1. c\n2. a'`
+- 예: `$'# a\n\n## Links' 2 "c" → $'# a\n\n## Suggested path\n\n1. c\n\n## Links'`
 
 ### scv_plan_link_origin
 - 역할: 새 계획 B 에 나온 곳(하던 계획 A)을 적는다 — came_from 칸과 변경 이력 "연결" 사건 하나(나온 곳의 제목 · 이유). A 는 멈추지 않는다
@@ -174,10 +182,10 @@
 - 예: `$'---\nstatus: paused\n---\n# a' "b" "2026-11-10" → $'---\nstatus: in_progress\n---\n# a\n\n## 변경 이력\n\n- **2026-11-10 재개** — 끝난 계획: b\n  - 다시 시작: 1단계부터'`
 
 ### scv_plan_mark_settled
-- 역할: 단계가 모두 끝난 계획을 완료로 넘긴다 — status 를 done 으로 바꾸고 변경 이력에 "완료" 한 줄을 붙인다(보관은 하지 않는다)
+- 역할: 계획을 완료로 넘긴다 — status 를 done 으로 바꾸고 변경 이력에 "완료" 한 줄을 붙인다(보관은 하지 않는다). 셋째 값은 그 줄에 적을 까닭이고, 비면 모든 단계가 끝난 것이다
 - 위치: scripts/lib/plan-link.sh · @pure · sh
 - 예: `$'---\nstatus: in_progress\n---\n# a' "2026-12-22" → $'---\nstatus: done\n---\n# a\n\n## 변경 이력\n\n- **2026-12-22 완료** — 모든 단계가 끝나 완료로 넘김'`
-- 예: `"# a" "2026-12-22" → $'# a\n\n## 변경 이력\n\n- **2026-12-22 완료** — 모든 단계가 끝나 완료로 넘김'`
+- 예: `"# a" "2026-12-22" "사람이 확인해" → $'# a\n\n## 변경 이력\n\n- **2026-12-22 완료** — 사람이 확인해 완료로 넘김'`
 
 ### scv_plan_mark_split
 - 역할: 계획 글에 가름을 적는다 — split_with · split_on 칸과 변경 이력 "가름" 사건 하나. 따로 만든 폴더로 가는 계획(자리를 넘겨받음)에는 split_at · split_dir · split_branch · split_base 칸도 적는다
@@ -198,10 +206,12 @@
 - 예: `$'# a\n본문 3단계' 1 → $'# a\n본문 3단계'`
 
 ### scv_plan_status_up
-- 역할: 단계를 시작했거나 끝냈는데 계획이 아직 planned 면 in_progress 로 바꾼다 — 다른 상태는 그대로
+- 역할: 단계를 시작했거나 끝냈는데 계획이 아직 planned 면 in_progress 로 바꾼다 — 진행 줄도 단계 표시도 없으면(시작도 안 한 계획) 그대로 두고, 다른 상태도 그대로
 - 위치: scripts/lib/plan-link.sh · @pure · sh
-- 예: `$'---\nstatus: planned\n---\n# a' → $'---\nstatus: in_progress\n---\n# a'`
-- 예: `$'---\nstatus: paused\n---\n# a' → $'---\nstatus: paused\n---\n# a'`
+- 예: `$'---\nstatus: planned\n---\n# a\n\n- **d 진행** — 1단계 시작: x' → $'---\nstatus: in_progress\n---\n# a\n\n- **d 진행** — 1단계 시작: x'`
+- 예: `$'---\nstatus: planned\n---\n## Steps\n1. [x] a\n2. b' → $'---\nstatus: in_progress\n---\n## Steps\n1. [x] a\n2. b'`
+- 예: `$'---\nstatus: planned\n---\n## Steps\n1. a\n2. b' → $'---\nstatus: planned\n---\n## Steps\n1. a\n2. b'`
+- 예: `$'---\nstatus: paused\n---\n- **d 진행** — 1단계 시작: x' → $'---\nstatus: paused\n---\n- **d 진행** — 1단계 시작: x'`
 - 예: `"# a" → "# a"`
 
 ### scv_reg_rewrite_line

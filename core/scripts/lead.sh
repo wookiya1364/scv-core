@@ -275,6 +275,17 @@ lead_close_over() {
   done <<< "$list"
 }
 
+# @effect lead_settle_auto
+# 이유: 이 에이전트가 맡았던 계획들을 장부와 계획 파일에서 읽어, 저절로 만든 계획이면 상태를 에이전트의 상태에 맞추게 한다(plan-link.sh settle auto — 일이 모두 끝났으면 닫고, 남았으면 그대로 두거나 다시 연다). 단계가 없는 자동 계획에는 닫아 줄 단계 기록이 오지 않아, 끝 줄을 적은 바로 뒤가 닫을 때다
+lead_settle_auto() {
+  local plan file
+  while IFS= read -r plan; do
+    file="${PROMOTE_DIR:-scv/promote}/$plan/PLAN.md"
+    [[ -n "$plan" && "$plan" != */* && -f "$file" && ! -L "$file" && "$(<"$file")" == *$'\n'"origin: auto"$'\n'* ]] || continue
+    bash "$SCRIPT_DIR/plan-link.sh" settle auto "$plan" </dev/null >/dev/null 2>&1 || true
+  done <<< "$(LC_ALL=C awk -F'\t' -v a="$1" '($1 == "launch" || $1 == "made") && $4 == a && $5 !~ /^temp-/ && !s[$5]++ { print $5 }' "$LEDGER" 2>/dev/null)"
+}
+
 # @effect lead_answer_time
 # 이유: 이 세션의 선택 창 답이 적힌 시각을 읽는다 — 답 파일이 없으면 아무것도 내지 않는다
 lead_answer_time() {
@@ -436,6 +447,7 @@ case "$CMD" in
     [[ -n "$fact" ]] || exit 0
     IFS=$'\t' read -r plan steps why <<< "$fact"
     lead_append "$(scv_lead_ledger_row end "$(lead_now)" "$SESSION" "$AGENT" "$plan" "$steps" "auto" "$(scv_lead_said_kind "$NOTE")" "$why")"
+    lead_settle_auto "$AGENT"
     ;;
   fill-ends)
     # 매 턴 훅 · 턴 끝 훅 · 세션 시작 훅이 뒤에서 부른다(훅은 기다리지 않는다): 끝 훅이 호스트의 제한에 끊기면 끝 줄이 남지 않아 그 에이전트가
@@ -467,6 +479,7 @@ case "$CMD" in
       [[ "$(lead_rows)" == "$seen" ]] || break
       lead_append "$(scv_lead_ledger_row end "${left%%$'\n'*}" "$SESSION" "$who" "$plan" "$steps" "auto" "$(scv_lead_said_kind "${left#*$'\n'}")" "$why")"
       seen="$(lead_rows)"
+      lead_settle_auto "$who"
     done <<< "$(scv_lead_ledger_state "$rows")"
     lead_close_over "$names"
     ;;
