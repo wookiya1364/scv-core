@@ -674,6 +674,51 @@ sed 's/^1\. \[ \]/1. [x]/' $P2 > "$WORK/x"; cp "$WORK/x" $P2; CH "질문 하나"
 reset; mkp2; start; sed 's/^status: planned$/status: paused/' $P2 > "$WORK/x"; cp "$WORK/x" $P2; touch -t 202001010000 $P1 $P2; CH "질문 하나" "답 하나"; b="$(nsel $P2)$(nsel $P1)"
 reset; mkp2; start; cut -f1,2 $SZ > "$WORK/x"; cp "$WORK/x" $SZ; touch -t 202001010000 $P1 $P2; touch -t 202001010001 $IDF; touch $P2; CH "질문 하나" "답 하나"; c="$(nsel $P2)$(nsel $P1)"
 [[ "$a $b $c" == "10 10 10" ]] && ok "T66 같은 길이의 고침 · 손으로 바꾼 상태 · 옛 목록" || bad "T66 [$a $b $c]"
+
+# T67 ~ T71 — 묻는 쪽이 질문 차례대로 적어 둔 계획 이름이 있으면 짐작하지 않는다(contracts/choices.md 11). 한 번에 여러 일을 묻거나 뒤에서
+# 도는 에이전트의 기록이 묻기 바로 앞에 적히면, 가장 최근에 고친 계획은 묻는 일의 계획이 아니었다(2026-12-25, 실제 세션에서 두 번)
+AH() { SCV_CORE_ROOT="$CORE" bash "$CORE/template/hooks/on-choice-answer.sh"; }   # 선택 답 훅 — 표준 입력이 훅 입력
+Q3='["릴리스할까요?","답 기록도\n고칠까요?","흔적을 지울까요?"]'
+ask3() {  # <도구 입력에 적힌 이름 | -> [대화 기록] → 질문 셋을 한 번에 물은 훅 입력. 답 차례는 질문 차례와 다르다(실제 세션의 157번 중 63번)
+  jq -cn --argjson q "$Q3" --arg s "$1" --arg t "${2:-}" '{session_id:"s1", tool_use_id:"call-7", transcript_path:$t,
+    tool_input:({questions:[$q[]|{question:.}]} + if $s == "-" then {} else {metadata:{source:$s}} end),
+    tool_response:{answers:{($q[1]):"함께 고침", ($q[2]):"지움", ($q[0]):"릴리스"}}}'
+}
+call3() { jq -cn --argjson q "$Q3" --arg i "$1" --arg s "$2" '{type:"assistant",message:{content:[{type:"text",text:"묻는다"},{type:"tool_use",id:$i,name:"PickTool",input:{questions:[$q[]|{question:.}],metadata:{source:$s}}}]}}'; }
+at() {  # <답> → 그 답이 적힌 곳들(계획 폴더 이름 · 계획에 안 적고 턴 기록에만 남겼으면 log)
+  local f r=""; for f in scv/promote/*/PLAN.md; do [[ "$(cnt "답: $1\$" "$f")" == 0 ]] || { f="${f%/PLAN.md}"; r="$r ${f##*/}"; }; done
+  [[ "$(cnt "적을 계획 없음 · 답: $1 · " scv/journal/.turn-plan.log)" == 0 ]] || r="$r log"; printf '%s' "${r# }"
+}
+got3() { printf '%s | %s | %s | 들고 있음 %s' "$(at 릴리스)" "$(at '함께 고침')" "$(at 지움)" "$(held)"; }
+other() { bash "$PL" progress a1 --step 1 --note '뒤에서 도는 에이전트의 기록' >/dev/null; }   # 묻기 바로 앞에 적힌 다른 일의 기록
+want3="p1 p2 | p1 | log | 들고 있음 0"
+
+# T67 — 질문 셋이 저마다 다른 계획의 일: 두 계획 모두 · 하나 · 어느 계획도 아님
+reset; mkp2; mka1; start; other; ask3 'p2+p1, p1, -' | AH; got="$(got3)"
+[[ "$got" == "$want3" ]] && ok "T67 질문 셋의 답이 저마다 맞는 계획에(두 계획 · 하나 · 없음), 방금 고친 다른 계획에는 없음" || bad "T67 [$got]"
+
+# T68 — 답만 돌려주는 화면에서는 훅 입력에 그 칸이 없다(실제 실행 파일로 확인) → 대화 기록의 끝에서 같은 부름을 찾아 읽는다
+{ yes '{"type":"user","message":{"content":"긴 대화 기록의 한 줄"}}' 2>/dev/null | head -c 2600000; printf '\n'; call3 call-6 'a1'; call3 call-7 'p2+p1,p1,-'; printf '{"type":"user","message":{"content":"call-7 tool_use"}}\n'; } > "$TR"
+reset; mkp2; mka1; start; other; ask3 - "$TR" | AH; got="$(got3)"
+[[ "$got" == "$want3" ]] && ok "T68 훅 입력에 이름이 없으면 대화 기록에서 같은 부름을 찾아 읽는다" || bad "T68 [$got]"
+
+# T69 — 적지 않음 · 계획 이름이 아닌 값 · 칸 수가 안 맞음 · 대화 기록에도 없음 → 지금 규칙(이 턴이 다룬 계획)
+c=""; printf 'x\n' > "$WORK/none.jsonl"
+for s in - remember 'p1,p2' zzz+yyy; do reset; mkp2; mka1; start; other; ask3 "$s" "$WORK/none.jsonl" | AH; c="$c $(nsel $A1)$(nsel $P1)$(nsel $P2)$(logsel)"; done
+[[ "$c" == " 3000 3000 3000 3000" ]] && ok "T69 이름을 적지 않았거나 모르는 값이면 지금 규칙대로" || bad "T69 [$c]"
+
+# T70 — 이름으로 적은 답은 그 계획을 이 턴이 다룬 계획으로 만들지 않는다: 이름 없는 답은 들고 있다가, 정말 다룬 계획으로 간다
+reset; mkp2; start; CH "질문 하나" "답 하나"
+bash "$TC" choice --session s1 --question "질문 둘" --answer "답 둘" --plans p1 --nth 1/1 >/dev/null; CH "질문 셋" "답 셋"
+a="$(at '답 하나')|$(at '답 둘')|$(at '답 셋')|$(held)"; bash "$PL" progress p2 --step 1 --note '일' >/dev/null; CH "질문 넷" "답 넷"
+b="$(at '답 하나')|$(at '답 둘')|$(at '답 셋')|$(at '답 넷')|$(held)"
+[[ "$a" == "|p1||2" && "$b" == "p2|p1|p2|p2|0" ]] && ok "T70 이름 없는 답이 이름 적힌 계획으로 새지 않는다" || bad "T70 [$a] [$b]"
+
+# T71 — 이름 없는 답이 이어지면 같은 계획에 이어 적는다(길이가 같은 고침 뒤에도), 턴 상태가 없어도 이름이 있으면 그 계획에 적는다
+reset; mkp2; step1 $P2 '[ ]'; touch -t 202001010000 $P1 $P2; start; touch -t 202001010001 $IDF
+sed 's/^1\. \[ \]/1. [x]/' $P2 > "$WORK/x"; cp "$WORK/x" $P2; CH "질문 하나" "답 하나"; CH "질문 둘" "답 둘"; a="$(nsel $P2) $(held)"
+reset; bash "$TC" choice --question "질문 하나" --answer "답 하나" --plans p1 >/dev/null; b="$(nsel $P1) $(logsel)"
+[[ "$a|$b" == "2 0|1 0" ]] && ok "T71 이어진 이름 없는 답은 같은 계획에, 턴 상태가 없어도 적힌 이름대로" || bad "T71 [$a] [$b]"
 reset
 
 if [[ $fail -ne 0 ]]; then echo "test-turn-plan-check: FAIL" >&2; exit 1; fi

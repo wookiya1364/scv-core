@@ -66,7 +66,7 @@
 | 고르기/turn | 여럿 중 일부를 골라내거나 순서를 매긴다 | 4 | [select-turn.md](select-turn.md) |
 | 고르기/words | 여럿 중 일부를 골라내거나 순서를 매긴다 | 2 | [select-words.md](select-words.md) |
 | 고르기/wrapup | 여럿 중 일부를 골라내거나 순서를 매긴다 | 3 | [select-wrapup.md](select-wrapup.md) |
-| 고르기 | 여럿 중 일부를 골라내거나 순서를 매긴다 | 48 | [select.md](select.md) |
+| 고르기 | 여럿 중 일부를 골라내거나 순서를 매긴다 | 49 | [select.md](select.md) |
 | 조립/arrange | 조각을 받아 정해진 모양의 글을 만든다 — 줄 · 표 · 메시지 | 4 | [build-arrange.md](build-arrange.md) |
 | 조립/ask | 조각을 받아 정해진 모양의 글을 만든다 — 줄 · 표 · 메시지 | 1 | [build-ask.md](build-ask.md) |
 | 조립/choice | 조각을 받아 정해진 모양의 글을 만든다 — 줄 · 표 · 메시지 | 1 | [build-choice.md](build-choice.md) |
@@ -89,7 +89,7 @@
 | 조립/variants | 조각을 받아 정해진 모양의 글을 만든다 — 줄 · 표 · 메시지 | 2 | [build-variants.md](build-variants.md) |
 | 조립/words | 조각을 받아 정해진 모양의 글을 만든다 — 줄 · 표 · 메시지 | 3 | [build-words.md](build-words.md) |
 | 조립/wrapup | 조각을 받아 정해진 모양의 글을 만든다 — 줄 · 표 · 메시지 | 3 | [build-wrapup.md](build-wrapup.md) |
-| 조립 | 조각을 받아 정해진 모양의 글을 만든다 — 줄 · 표 · 메시지 | 59 | [build.md](build.md) |
+| 조립 | 조각을 받아 정해진 모양의 글을 만든다 — 줄 · 표 · 메시지 | 60 | [build.md](build.md) |
 | 변환/ask | 한 표기를 다른 표기로 바꾼다 — 경로 · 날짜 · 단위 · 인코딩 | 1 | [convert-ask.md](convert-ask.md) |
 | 변환/clipboard | 한 표기를 다른 표기로 바꾼다 — 경로 · 날짜 · 단위 · 인코딩 | 2 | [convert-clipboard.md](convert-clipboard.md) |
 | 변환/flow | 한 표기를 다른 표기로 바꾼다 — 경로 · 날짜 · 단위 · 인코딩 | 2 | [convert-flow.md](convert-flow.md) |
@@ -101,4 +101,4 @@
 | 변환 | 한 표기를 다른 표기로 바꾼다 — 경로 · 날짜 · 단위 · 인코딩 | 45 | [convert.md](convert.md) |
 | 지문 | 내용에서 짧은 식별값을 만든다 — 해시 · 키 · 이름 | 7 | [fingerprint.md](fingerprint.md) |
 
-전체 694개
+전체 696개

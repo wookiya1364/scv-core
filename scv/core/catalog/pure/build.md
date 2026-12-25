@@ -1,6 +1,6 @@
 # 조립 — 조각을 받아 정해진 모양의 글을 만든다 — 줄 · 표 · 메시지
 
-> 생성물 — 원본은 각 함수 위 주석(역할 · 종류 · 예). 59개.
+> 생성물 — 원본은 각 함수 위 주석(역할 · 종류 · 예). 60개.
 
 ### env_settings_unset_args
 - 역할: SCV_ENV_LOADED_KEYS 의 키마다 "-u 키" 두 줄을 내 env 명령에 넘길 인자를 만든다(환경변수 필요)
@@ -28,6 +28,12 @@
 - 역할: 선택지 도구 이름으로 매 턴 싣는 안내 한 줄을 만든다 (도구 이름이 비면 아무것도 내지 않는다; 전문은 도구 이름을 넣은 긴 한 줄)
 - 위치: scripts/lib/choices.sh · @pure · sh
 - 예: `"" → ""`
+
+### scv_choice_plans_line
+- 역할: 선택지 도구 이름으로, 묻는 세션이 질문마다 어느 계획의 일인지 적는 법 한 줄을 만든다 — 답이 그 계획에 적히게(contracts/choices.md 11; 도구 이름이 비면 아무것도 내지 않는다)
+- 위치: scripts/lib/choices.sh · @pure · sh
+- 예: `"" → ""`
+- 예: `"PickTool" → "[SCV choices] Name each question's plan in metadata.source, in order: login-fix+new-menu,login-fix,- (no date-author; - = no plan; omit while it is not made yet)."`
 
 ### scv_choice_reason
 - 역할: 글로 묻고 끝낸 턴을 막을 때 모델에게 보이는 이유 한 줄(규칙 요지)을 만든다

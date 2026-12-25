@@ -1,6 +1,6 @@
 # 고르기 — 여럿 중 일부를 골라내거나 순서를 매긴다
 
-> 생성물 — 원본은 각 함수 위 주석(역할 · 종류 · 예). 48개.
+> 생성물 — 원본은 각 함수 위 주석(역할 · 종류 · 예). 49개.
 
 ### attachment_scope_filter
 - 역할: 표준입력 줄들에서 슬러그가 든 줄만 남긴다 — 슬러그가 비면 전부 통과
@@ -253,6 +253,22 @@
 - 위치: scripts/lib/help-state.sh · @pure · sh
 - 예: `"host text" "turn text" → $'host\x1fhost text'`
 - 예: `"" "" → $'none\x1f'`
+
+### scv_tc_choice_plans
+- 역할: 묻는 쪽이 적어 둔 값에서 질문 하나의 답을 적을 계획들을 고른다(contracts/choices.md 11). 받는 값은 적어 둔 글(질문 차례대로 쉼표로 나누고, 두 계획의 일이면 + 로 잇고, 어느 계획의 일도 아니면 -) · "몇째 질문/질문 수" · 열린 계획의 폴더 이름들(줄마다 하나). 폴더 이름의 앞(날짜 · 만든 사람)은 빼고 적어도 된다 — 그렇게 끝나는 계획이 하나뿐일 때만 그 계획이다. 칸이 하나면 모든 질문의 것이다. 고른 계획을 줄마다 내고, 적을 계획이 없으면 -, 적어 둔 것이 없는 것과 같으면(빈 글 · 아는 이름이 하나도 없음 · 칸 수가 질문 수와 다름) 빈 값을 낸다
+- 위치: scripts/lib/turn-check.sh · @pure · sh
+- 예: `"order+fix, fix, -" "1/3" $'d-me-order\nd-you-fix' → $'d-me-order\nd-you-fix'`
+- 예: `"order+fix, fix, -" "2/3" $'d-me-order\nd-you-fix' → "d-you-fix"`
+- 예: `"order+fix, fix, -" "3/3" $'d-me-order\nd-you-fix' → "-"`
+- 예: `"d-me-order" "2/3" $'d-me-order\nd-you-fix' → "d-me-order"`
+- 예: `"order,,gone+fix" "2/3" $'d-me-order\nd-you-fix' → "-"`
+- 예: `"order,,gone+fix" "3/3" $'d-me-order\nd-you-fix' → "d-you-fix"`
+- 예: `"order,fix" "1/3" $'d-me-order\nd-you-fix' → ""`
+- 예: `"order,fix" "0/2" $'d-me-order\nd-you-fix' → ""`
+- 예: `"remember" "1/1" $'d-me-order\nd-you-fix' → ""`
+- 예: `"fix" "1/1" $'d-me-fix\nd-you-fix' → ""`
+- 예: `"fix" "1/1" $'d-me-fix\nfix' → "fix"`
+- 예: `"" "1/1" "d-me-order" → ""`
 
 ### scv_tc_choice_target
 - 역할: 이번 턴에 다룬 계획 이름들(최근에 고친 순) 가운데 선택 답을 적을 계획 하나를 고른다 — 없으면 빈 값

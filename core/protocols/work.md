@@ -611,7 +611,8 @@ stop hook says which command to run. Work inside the plan is one line:
 plan is `plan-link.sh exempt --kind release|sync --why "<one line>"`. The command leaves the turn's receipt itself
 (0.92.2+), so a path held in a variable or a call chained after another command counts; exit code 3 means nothing was
 written (the note overlaps a Non-Goal — reword it, or ask and pass `--accept-conflict`). Choice answers are written by
-the hook itself to the `## 변경 이력` of the plan this turn worked on — a plan whose PLAN.md this turn changed or
+the hook itself to the `## 변경 이력` of the plans named with the question (`contracts/choices.md` 11), or, with no
+name, of the plan this turn worked on — a plan whose PLAN.md this turn changed or
 created; an answer given before any plan was touched is held until the turn ends, and goes to the turn log
 (`.turn-plan.log` in the journal folder) when the turn touched no plan.
 A message the user sends while the turn is still running — or after stopping it — continues that turn: the

@@ -8,7 +8,7 @@
 #   turn-check.sh stop-begin --dir <턴 폴더>   (종료 훅 맨 처음: '멈춤 시작' 표시 — 판정 전에 끊겨도 다음 말은 새 턴, 0.95.1+)
 #   turn-check.sh handed  --dir <턴 폴더>   (종료 훅: 본 세션이 맡기기만 한 턴 — 파일을 훑지 않고 끝 표시만 남긴다)
 #   turn-check.sh end     --dir <턴 폴더> [--transcript <대화 기록 파일>]   → TURN_PLAN: pass|block|pass-unrecorded|off · TURN_PLAN_REASON: …
-#   turn-check.sh choice  --question <질문> --answer <답>
+#   turn-check.sh choice  --question <질문> --answer <답> [--plans <묻는 쪽이 적어 둔 계획 이름> --nth <몇째 질문>/<질문 수>]
 #   turn-check.sh step    --dir <턴 폴더> --tool <도구 이름>   (도구 앞: 단계 보고 도구면 표시)
 #   turn-check.sh write-gate --dir <턴 폴더> [--transcript <대화 기록>] <경로>   (쓰기 도구 앞: 단계 신호 전의 첫 쓰기면 거절할 이유 한 줄)
 #   turn-check.sh shell-gate --dir <턴 폴더>   (표준 입력: 셸 명령 — 코드 파일을 셸로 고치면 거절할 이유 한 줄, 같은 명령의 두 번째는 지나감)
@@ -236,8 +236,8 @@ active_plans() {
   done
 }
 
-# 계획 파일마다(이름은 그 폴더) 글 길이 · 일의 길이 · 상태를 센다. 일의 길이에서는 일하지 않아도 스크립트가 적는 것을 뺀다: 다른 일의
-# 예외 · 기록 없음 줄, 저절로 붙는 완료 줄, 상태 줄, 이력 제목, 빈 줄. 저절로 만든 계획(origin: auto)은 글을 훅이 쓰므로 단계 줄과
+# 계획 파일마다(이름은 그 폴더) 글 길이 · 일의 길이 · 상태를 센다. 일의 길이에서는 일하지 않아도 스크립트가 적는 것을 뺀다: 선택 답,
+# 다른 일의 예외 · 기록 없음 줄, 저절로 붙는 완료 줄, 상태 줄, 이력 제목, 빈 줄. 저절로 만든 계획(origin: auto)은 글을 훅이 쓰므로 단계 줄과
 # 진행 같은 기록만 세고 앞에 a 를 붙인다. 길이는 바이트다. 턴마다 돌아서 awk 한 번으로 모든 파일을 읽는다(계획 32개에 CPU 0.04초).
 _TC_SIZES_AWK='
   function begin(s) {
@@ -251,7 +251,7 @@ _TC_SIZES_AWK='
   head == 1 && $0 == "origin: auto" { auto = 1 }
   /^- \*\*[0-9]/ {
     block = "work"
-    if (/^- \*\*[0-9-]+ (예외|기록 없음)\*\* / || (/^- \*\*[0-9-]+ 완료\*\* / && !/사람이 확인해/)) block = "script"
+    if (/^- \*\*[0-9-]+ (예외|기록 없음|[0-9:]+ 선택)\*\* / || (/^- \*\*[0-9-]+ 완료\*\* / && !/사람이 확인해/)) block = "script"
     else if (/^- \*\*[0-9-]+ (접수|안 맞음|옮김|다시 엶)\*\* /) block = "hook"
   }
   !/^(- \*\*[0-9]|  )/ { block = 0 }
@@ -286,31 +286,61 @@ handled_plans() {
   return 0
 }
 
+# @effect choice_put
+# 이유: 표준 입력의 선택 답들(줄마다 하나, 안의 줄바꿈은 \x1f)을 계획 하나의 변경 이력에 쓴다
+choice_put() {
+  local f="$PROMOTE/$1/PLAN.md" t n line
+  t="$(cat "$f"; printf x)"; t="${t%x}"
+  while IFS= read -r line; do
+    [[ -n "$line" ]] || continue
+    n="$(scv_plan_history_add "$t" "${line//$'\x1f'/$'\n'}"; printf x)"; t="${n%x}"
+  done
+  printf '%s' "$t" > "$f"
+}
+
+# @effect choice_log
+# 이유: 표준 입력의 선택 답들을 턴 기록(.turn-plan.log)에 한 줄씩 내려놓는다 — 적을 계획이 없는 답. 이 턴의 요청을 함께 적는다
+choice_log() {
+  local line tag
+  tag="$(scv_tc_req_tag "$(cat "${S:-}/id" 2>/dev/null)" "$(cat "${S:-}/req" 2>/dev/null)")"
+  mkdir -p "$JDIR" 2>/dev/null
+  while IFS= read -r line; do
+    [[ -n "$line" ]] || continue
+    printf '%s\n' "$(scv_tc_choice_log_line "$(date +%Y-%m-%dT%H:%M:%S)" "${line//$'\x1f'/$'\n'}" "$tag")" >> "$JDIR/.turn-plan.log" 2>/dev/null || true
+  done
+}
+
+# @effect choice_named
+# 이유: 열린 계획의 폴더 이름을 읽어, 묻는 쪽이 적어 둔 계획들에 선택 답 하나를 쓴다. 어느 계획의 일도 아니라고 적었으면 턴 기록에 남긴다.
+# 적어 둔 것이 없으면 1 을 내고 아무것도 쓰지 않는다 — 그때는 이번 턴이 다룬 계획을 고르는 choice_flush 의 몫이다
+choice_named() {
+  local f open="" list slug
+  [[ -n "$NAMED" ]] || return 1
+  for f in "$PROMOTE"/*/PLAN.md; do [[ ! -f "$f" ]] || { f="${f%/PLAN.md}"; open="$open${f##*/}"$'\n'; }; done
+  list="$(scv_tc_choice_plans "$NAMED" "$NTH" "$open")"
+  case "$list" in
+    "") return 1 ;;
+    -) choice_log <<< "$1"; CF=logged ;;
+    *) while IFS= read -r slug; do choice_put "$slug" <<< "$1"; done <<< "$list"; CF="recorded:${list//$'\n'/ }" ;;
+  esac
+}
+
 # @effect choice_flush
-# 이유: 들고 있던 선택 답(상태 폴더의 choices)을 이번 턴이 다룬 계획의 변경 이력에 쓰고 비운다. 다룬 계획이 없으면 그대로 두고,
-# 턴이 끝난 때(drop)에는 턴 기록(.turn-plan.log)에 한 줄씩 내려놓는다 — 결과를 CF 에 남긴다(recorded:<계획> · logged · held)
+# 이유: 들고 있던 선택 답(상태 폴더의 choices)을 이번 턴이 다룬 계획의 변경 이력에 쓰고 비운다. 다룬 계획이 없으면 이 턴에 앞의 답을
+# 적은 계획(choice-plan)에, 그것도 없으면 그대로 두고, 턴이 끝난 때(drop)에는 턴 기록에 내려놓는다 — 결과를 CF 에 남긴다(recorded:<계획> · logged · held)
 choice_flush() {
-  local mode="${1:-hold}" slug f t n line tag
+  local mode="${1:-hold}" slug last=""
   CF=held
   [[ -s "$S/choices" ]] || return 0
-  slug="$(scv_tc_choice_target "$(handled_plans)")"
+  [[ ! -s "$S/choice-plan" ]] || IFS= read -r last < "$S/choice-plan"
+  slug="$(scv_tc_choice_target "$(handled_plans)"$'\n'"$last")"
   if [[ -n "$slug" && -f "$PROMOTE/$slug/PLAN.md" ]]; then
-    f="$PROMOTE/$slug/PLAN.md"
-    t="$(cat "$f"; printf x)"; t="${t%x}"
-    while IFS= read -r line; do
-      [[ -n "$line" ]] || continue
-      n="$(scv_plan_history_add "$t" "${line//$'\x1f'/$'\n'}"; printf x)"; t="${n%x}"
-    done < "$S/choices"
-    printf '%s' "$t" > "$f"
+    choice_put "$slug" < "$S/choices"
+    printf '%s\n' "$slug" > "$S/choice-plan"
     rm -f "$S/choices"
     CF="recorded:$slug"
   elif [[ "$mode" == drop ]]; then
-    tag="$(scv_tc_req_tag "$(cat "$S/id" 2>/dev/null)" "$(cat "$S/req" 2>/dev/null)")"
-    mkdir -p "$JDIR" 2>/dev/null
-    while IFS= read -r line; do
-      [[ -n "$line" ]] || continue
-      printf '%s\n' "$(scv_tc_choice_log_line "$(date +%Y-%m-%dT%H:%M:%S)" "${line//$'\x1f'/$'\n'}" "$tag")" >> "$JDIR/.turn-plan.log" 2>/dev/null || true
-    done < "$S/choices"
+    choice_log < "$S/choices"
     rm -f "$S/choices"
     CF=logged
   fi
@@ -592,12 +622,15 @@ RUN=""; SNAP=""; HEAD_NOW=""   # 이번에 찍은 사진을 두는 임시 폴더
 trap '[[ -z "$RUN" ]] || rm -rf "$RUN"' EXIT
 
 [[ $# -ge 1 ]] || usage
+NAMED=""; NTH=""   # choice — 묻는 쪽이 적어 둔 계획 이름과 이 질문의 차례
 CMD="$1"; shift
 DIR=""; SID=""; Q=""; A=""; TOOL=""; CALL=""; KIND="write"; TRANSCRIPT=""; PATHS=()
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --dir) DIR="${2:-}"; shift 2 ;;
     --session) SID="${2:-}"; shift 2 ;;
+    --plans) NAMED="${2:-}"; shift 2 ;;
+    --nth) NTH="${2:-}"; shift 2 ;;
     --question) Q="${2:-}"; shift 2 ;;
     --answer) A="${2:-}"; shift 2 ;;
     --tool) TOOL="${2:-}"; shift 2 ;;
@@ -642,7 +675,7 @@ case "$CMD" in
     printf '%s' "$REQ" > "$S/req"
     od -An -N4 -tx1 /dev/urandom 2>/dev/null | tr -d ' \n' > "$S/id"
     [[ -s "$S/id" ]] || printf '%08x' "$$" > "$S/id"
-    : > "$S/receipts"; printf '0' > "$S/blocks"
+    : > "$S/receipts"; : > "$S/choice-plan"; printf '0' > "$S/blocks"
     take_snap "$PROJECT"
     IFS=':' read -r -a WS <<< "$(setting SCV_WORKSPACE_REPOS "")"
     for r in ${WS[@]+"${WS[@]}"}; do [[ "$r" == /* && -d "$r" ]] && take_snap "$r"; done
@@ -1055,19 +1088,20 @@ case "$CMD" in
     # 재는 검사의 물음에 "이대로"로 답했으면 받아들인 값으로 적는다(계획이 없어도).
     # 그 물음일 때만 띄운다 — 선택 답마다 띄우면 답 17개에 1초가 더 든다(2026-11-11 시험 T12 가 잡음).
     [[ "$Q" != *"[재는 검사]"* ]] || bash "$SCRIPT_DIR/pure-bench.sh" accept --question "$Q" --answer "$A" >/dev/null 2>&1 || true
-    # 적을 곳은 이번 턴이 다룬 계획이다(계획 20261124-wookiya1364-choice-record-right-plan) — 진행 중이라는 것만으로 적으면 관계없는 계획에 적힌다(2026-11-24, 12건).
+    # 적을 곳은 묻는 쪽이 적어 둔 계획이고(contracts/choices.md 11), 적어 둔 것이 없으면 이번 턴이 다룬 계획이다
+    # (계획 20261124-wookiya1364-choice-record-right-plan) — 진행 중이라는 것만으로 적으면 관계없는 계획에 적힌다(2026-11-24, 12건).
     # 다룬 계획이 아직 없으면 상태 폴더에 들고 있다가 다음 답 · 턴 끝에 다시 보고, 끝까지 없으면 턴 기록에 남긴다.
     # 세션을 안 넘겨받았으면 가장 최근 턴의 폴더를 쓴다.
     [[ -n "$SID" || ! -s "$JDIR/.turn-latest" ]] || DIR="$(cat "$JDIR/.turn-latest" 2>/dev/null)"
     e="$(scv_tc_choice_entry "${SCV_TODAY:-$(date +%Y-%m-%d)}" "$(date +%H:%M)" "$Q" "$A")"
-    e="${e//$'\x1f'/ }"
-    CF=logged
-    if state_dir "$DIR" && [[ -f "$S/id" ]]; then
-      printf '%s\n' "${e//$'\n'/$'\x1f'}" >> "$S/choices"
+    e="${e//$'\x1f'/ }"; e="${e//$'\n'/$'\x1f'}"
+    CF=logged; TURN=0; state_dir "$DIR" && [[ -f "$S/id" ]] && TURN=1
+    if choice_named "$e"; then :
+    elif [[ $TURN == 1 ]]; then
+      printf '%s\n' "$e" >> "$S/choices"
       choice_flush hold
     else
-      mkdir -p "$JDIR" 2>/dev/null
-      printf '%s\n' "$(scv_tc_choice_log_line "$(date +%Y-%m-%dT%H:%M:%S)" "$e" "")" >> "$JDIR/.turn-plan.log" 2>/dev/null || true
+      choice_log <<< "$e"
     fi
     case "$CF" in
       recorded:*) echo "CHOICE_RECORDED: ${CF#recorded:}" ;;

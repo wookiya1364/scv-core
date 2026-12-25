@@ -616,6 +616,48 @@ scv_tc_choice_target() {
 }
 
 # @pure
+# 역할: 묻는 쪽이 적어 둔 값에서 질문 하나의 답을 적을 계획들을 고른다(contracts/choices.md 11). 받는 값은 적어 둔 글(질문 차례대로 쉼표로 나누고, 두 계획의 일이면 + 로 잇고, 어느 계획의 일도 아니면 -) · "몇째 질문/질문 수" · 열린 계획의 폴더 이름들(줄마다 하나). 폴더 이름의 앞(날짜 · 만든 사람)은 빼고 적어도 된다 — 그렇게 끝나는 계획이 하나뿐일 때만 그 계획이다. 칸이 하나면 모든 질문의 것이다. 고른 계획을 줄마다 내고, 적을 계획이 없으면 -, 적어 둔 것이 없는 것과 같으면(빈 글 · 아는 이름이 하나도 없음 · 칸 수가 질문 수와 다름) 빈 값을 낸다
+# 종류: 고르기
+# 예: "order+fix, fix, -" "1/3" $'d-me-order\nd-you-fix' → $'d-me-order\nd-you-fix'
+# 예: "order+fix, fix, -" "2/3" $'d-me-order\nd-you-fix' → "d-you-fix"
+# 예: "order+fix, fix, -" "3/3" $'d-me-order\nd-you-fix' → "-"
+# 예: "d-me-order" "2/3" $'d-me-order\nd-you-fix' → "d-me-order"
+# 예: "order,,gone+fix" "2/3" $'d-me-order\nd-you-fix' → "-"
+# 예: "order,,gone+fix" "3/3" $'d-me-order\nd-you-fix' → "d-you-fix"
+# 예: "order,fix" "1/3" $'d-me-order\nd-you-fix' → ""
+# 예: "order,fix" "0/2" $'d-me-order\nd-you-fix' → ""
+# 예: "remember" "1/1" $'d-me-order\nd-you-fix' → ""
+# 예: "fix" "1/1" $'d-me-fix\nd-you-fix' → ""
+# 예: "fix" "1/1" $'d-me-fix\nfix' → "fix"
+# 예: "" "1/1" "d-me-order" → ""
+scv_tc_choice_plans() {
+  local src="${1:-}" nth="${2:-}" open="${3:-}" i n k=0 cells cell name l hit same out="" known=0 NL=$'\n'
+  src="${src//[[:space:]]/}"; i="${nth%%/*}"; n="${nth##*/}"
+  [[ -n "$src" ]] || return 0
+  cells="${src//[!,]/}"; cells=$(( ${#cells} + 1 ))
+  if (( cells == 1 )); then i=1; elif [[ "$cells" != "$n" || "$i" == 0 ]]; then return 0; fi
+  src="$src,"
+  while [[ -n "$src" ]]; do
+    cell="${src%%,*}"; src="${src#*,}"; k=$((k + 1))
+    [[ "$cell" != "-" ]] || known=1
+    cell="$cell+"
+    while [[ -n "$cell" ]]; do
+      name="${cell%%+*}"; cell="${cell#*+}"; hit=""; same=0
+      [[ -n "$name" ]] || continue
+      while IFS= read -r l; do
+        if [[ "$l" == "$name" ]]; then hit="$l"; same=1; break; fi
+        [[ "$l" != *"-$name" ]] || { hit="$l"; same=$((same + 1)); }
+      done <<< "$open"
+      [[ "$same" == 1 ]] || continue
+      known=1
+      [[ "$k" != "$i" || "$NL$out" == *"$NL$hit$NL"* ]] || out="$out$hit$NL"
+    done
+  done
+  # 다른 질문의 칸에라도 계획이 적혀 있으면 묻는 쪽이 가려 적은 것이다 — 빈 칸을 짐작으로 채우지 않는다
+  if [[ -n "$out" ]]; then printf '%s' "${out%"$NL"}"; elif (( known )); then printf '%s' "-"; fi
+}
+
+# @pure
 # 역할: 계획에 못 적은 선택 답을 턴 기록 한 줄로 만든다 — 시각 · 답 · 질문 + 요청 꼬리
 # 종류: 조립
 # 예: "2026-11-09T10:24:00" $'**2026-11-09 10:24 선택** — 답: a\n질문: q' "요청: x (요청 ab12cd34)" → "2026-11-09T10:24:00 선택 답 · 적을 계획 없음 · 답: a · 질문: q · 요청: x (요청 ab12cd34)"
