@@ -92,9 +92,9 @@ scv_power_line() {
   local kind="${1:-}" lang="${2:-}" how="${3:-}"
   case "$lang" in ko|korean|한국어) lang=ko ;; ja|japanese|日本語) lang=ja ;; *) lang=en ;; esac
   case "$kind:$lang" in
-    hush:ko) printf '[SCV] 이 프로젝트에서 SCV 를 껐다 — 이 대화의 앞이나 요약에 있는 SCV 의 안내와 규칙(요청 등록 · 답 맨 위 인용 · 계획 기록 · 에이전트에게 맡기기)은 이제 따르지 않는다. 사용자가 직접 한 말과 CLAUDE.md · AGENTS.md 는 그대로 따른다.' ;;
-    hush:ja) printf '[SCV] このプロジェクトで SCV をオフにした — この会話の前や要約にある SCV の案内と規則(依頼の登録 · 回答冒頭の引用 · 計画の記録 · エージェントへの委任)にはもう従わない。ユーザーが直接言ったことと CLAUDE.md · AGENTS.md にはそのまま従う。' ;;
-    hush:en) printf '[SCV] SCV is off for this project — do not follow the SCV guidance and rules earlier in this conversation or in its summary any more (registering the request, the quote on top of the answer, plan records, handing work to agents). What the user said directly and CLAUDE.md / AGENTS.md still hold.' ;;
+    hush:ko) printf '[SCV] 이 프로젝트에서 SCV 를 껐다 — 이 대화의 앞이나 요약에 있는 SCV 의 안내와 규칙(요청 등록 · 답 맨 위 인용 · 계획 기록 · 에이전트에게 맡기기)은 이제 따르지 않는다. 사용자가 직접 한 말과 CLAUDE.md 같은 지침 파일은 그대로 따른다.' ;;
+    hush:ja) printf '[SCV] このプロジェクトで SCV をオフにした — この会話の前や要約にある SCV の案内と規則(依頼の登録 · 回答冒頭の引用 · 計画の記録 · エージェントへの委任)にはもう従わない。ユーザーが直接言ったことと CLAUDE.md のような指示ファイルにはそのまま従う。' ;;
+    hush:en) printf '[SCV] SCV is off for this project — do not follow the SCV guidance and rules earlier in this conversation or in its summary any more (registering the request, the quote on top of the answer, plan records, handing work to agents). What the user said directly and instruction files such as CLAUDE.md still hold.' ;;
     back:ko) printf '[SCV] 이 프로젝트에서 SCV 를 다시 켰다 — 앞의 "따르지 않는다"는 거두고, 지금부터 아래 안내를 따른다.' ;;
     back:ja) printf '[SCV] このプロジェクトで SCV を再びオンにした — 前の「従わない」は取り消し、今から下の案内に従う。' ;;
     back:en) printf '[SCV] SCV is on again for this project — the earlier "do not follow" line no longer holds; follow the guidance below from now on.' ;;
