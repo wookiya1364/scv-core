@@ -212,10 +212,11 @@ eq "T7 그때 허가는 그대로다" 0 "$(uses)"
 denied "$(hook gate-bash "$(call Bash e2 A "$BOTH")")" && bad "T7 같은 명령의 두 번째가 막혔다" || ok "T7 같은 명령의 두 번째는 지나간다"
 eq "T7 지나갈 때 허가를 쓴다" 1 "$(uses)"
 
-# ---------- T8. 물음 앞의 검사는 앞 명령이 바꾼 파일까지 센다 ----------
+# ---------- T8. 물음은 막지 않고, 그 앞에서 앞 명령이 바꾼 파일을 센다 ----------
 new_repo ask; cd "$R" || exit 1
 start; hook gate-bash "$(call Bash q1 "" "$(sh_in 'make build')")" >/dev/null; printf 'q\n' >> src/a.txt
-denied "$(hook gate-any "$(call PickTool q2 "" '{"questions":[]}')")" && ok "T8 셸 명령이 파일을 바꾼 뒤의 물음은 한 번 막힌다" || bad "T8 앞 명령의 변경을 세지 못했다"
+denied "$(hook gate-any "$(call PickTool q2 "" '{"questions":[]}')")" && bad "T8 물음을 막았다" || ok "T8 셸 명령이 파일을 바꾼 뒤의 물음도 막지 않는다"
+eq "T8 물음 앞에서 앞 명령이 바꾼 파일을 센다" "$R/src/a.txt" "$(cat "$S/mine" 2>/dev/null)"
 
 echo; echo "통과 $pass · 실패 $failc"
 [[ "$failc" == 0 ]]
