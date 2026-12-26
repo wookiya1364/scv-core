@@ -91,7 +91,7 @@ the end. Everything between is the agent's. This is the default — a settings f
   written, also when the requirements were confirmed earlier: with the open requirement questions when both are ready,
   alone otherwise. After that yes the work runs to the end question.
 - **A question is never refused.** This section is guidance: a choice-tool call always reaches the person, also in
-  the middle of the work (`contracts/guard.md`, "The choice tool is never refused").
+  the middle of the work. Why: `contracts/guard.md`.
 - **A question from the person gets an answer, not a question.** "What is this value?" · "what are you
   doing now?" is answered in text and the turn ends — never with the choice tool.
 - **The smallest way is always among the options, and it is the recommendation** unless it fails the

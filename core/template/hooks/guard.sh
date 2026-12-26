@@ -419,9 +419,7 @@ if [[ "$MODE" == "gate-any" ]]; then
       [[ -n "${_scv_swhy//[[:space:]]/}" ]] && deny "$_scv_swhy"
     fi
   fi
-  # A call to the choice tool is never refused here: the question must reach the person. Two rules used to refuse
-  # it once and pass the same question sent again, so the person saw every question twice (contracts/guard.md,
-  # "The choice tool is never refused").
+  # No rule here may stop a question to the person (contracts/guard.md, the choice tool's section says why).
   # ---------- Rule L: the lead session hands work over instead of doing it --------------------------
   # The person waits for this session to be free. Each tool use of the main session is marked in the turn's
   # folder (handed · call · shell · wrote); the third working tool without a hand-over is refused once, with
