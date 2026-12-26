@@ -60,7 +60,7 @@
 | 고르기/gear | 여럿 중 일부를 골라내거나 순서를 매긴다 | 2 | [select-gear.md](select-gear.md) |
 | 고르기/install | 여럿 중 일부를 골라내거나 순서를 매긴다 | 1 | [select-install.md](select-install.md) |
 | 고르기/lead | 여럿 중 일부를 골라내거나 순서를 매긴다 | 9 | [select-lead.md](select-lead.md) |
-| 고르기/plan-record | 여럿 중 일부를 골라내거나 순서를 매긴다 | 3 | [select-plan-record.md](select-plan-record.md) |
+| 고르기/plan-record | 여럿 중 일부를 골라내거나 순서를 매긴다 | 4 | [select-plan-record.md](select-plan-record.md) |
 | 고르기/release | 여럿 중 일부를 골라내거나 순서를 매긴다 | 1 | [select-release.md](select-release.md) |
 | 고르기/settings | 여럿 중 일부를 골라내거나 순서를 매긴다 | 1 | [select-settings.md](select-settings.md) |
 | 고르기/turn | 여럿 중 일부를 골라내거나 순서를 매긴다 | 4 | [select-turn.md](select-turn.md) |
@@ -81,7 +81,7 @@
 | 조립/lead | 조각을 받아 정해진 모양의 글을 만든다 — 줄 · 표 · 메시지 | 15 | [build-lead.md](build-lead.md) |
 | 조립/measure | 조각을 받아 정해진 모양의 글을 만든다 — 줄 · 표 · 메시지 | 7 | [build-measure.md](build-measure.md) |
 | 조립/notice | 조각을 받아 정해진 모양의 글을 만든다 — 줄 · 표 · 메시지 | 3 | [build-notice.md](build-notice.md) |
-| 조립/plan-record | 조각을 받아 정해진 모양의 글을 만든다 — 줄 · 표 · 메시지 | 7 | [build-plan-record.md](build-plan-record.md) |
+| 조립/plan-record | 조각을 받아 정해진 모양의 글을 만든다 — 줄 · 표 · 메시지 | 8 | [build-plan-record.md](build-plan-record.md) |
 | 조립/power | 조각을 받아 정해진 모양의 글을 만든다 — 줄 · 표 · 메시지 | 1 | [build-power.md](build-power.md) |
 | 조립/release | 조각을 받아 정해진 모양의 글을 만든다 — 줄 · 표 · 메시지 | 3 | [build-release.md](build-release.md) |
 | 조립/settings | 조각을 받아 정해진 모양의 글을 만든다 — 줄 · 표 · 메시지 | 1 | [build-settings.md](build-settings.md) |
@@ -95,10 +95,10 @@
 | 변환/flow | 한 표기를 다른 표기로 바꾼다 — 경로 · 날짜 · 단위 · 인코딩 | 2 | [convert-flow.md](convert-flow.md) |
 | 변환/gear | 한 표기를 다른 표기로 바꾼다 — 경로 · 날짜 · 단위 · 인코딩 | 3 | [convert-gear.md](convert-gear.md) |
 | 변환/lead | 한 표기를 다른 표기로 바꾼다 — 경로 · 날짜 · 단위 · 인코딩 | 7 | [convert-lead.md](convert-lead.md) |
-| 변환/plan-record | 한 표기를 다른 표기로 바꾼다 — 경로 · 날짜 · 단위 · 인코딩 | 2 | [convert-plan-record.md](convert-plan-record.md) |
+| 변환/plan-record | 한 표기를 다른 표기로 바꾼다 — 경로 · 날짜 · 단위 · 인코딩 | 3 | [convert-plan-record.md](convert-plan-record.md) |
 | 변환/release | 한 표기를 다른 표기로 바꾼다 — 경로 · 날짜 · 단위 · 인코딩 | 1 | [convert-release.md](convert-release.md) |
 | 변환/settle | 한 표기를 다른 표기로 바꾼다 — 경로 · 날짜 · 단위 · 인코딩 | 2 | [convert-settle.md](convert-settle.md) |
 | 변환 | 한 표기를 다른 표기로 바꾼다 — 경로 · 날짜 · 단위 · 인코딩 | 45 | [convert.md](convert.md) |
 | 지문 | 내용에서 짧은 식별값을 만든다 — 해시 · 키 · 이름 | 7 | [fingerprint.md](fingerprint.md) |
 
-전체 696개
+전체 699개

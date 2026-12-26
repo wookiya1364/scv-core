@@ -49,6 +49,7 @@
 - 예: `"화면 조작 막음" → "block"`
 - 예: `"새 계획" → "made"`
 - 예: `"다시 맡김" → "resume"`
+- 예: `"맞춰짐" → "matched"`
 - 예: `whatever → ""`
 
 ### scv_lead_one_name
