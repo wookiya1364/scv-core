@@ -1,6 +1,6 @@
 # 변환 — 한 표기를 다른 표기로 바꾼다 — 경로 · 날짜 · 단위 · 인코딩
 
-> 생성물 — 원본은 각 함수 위 주석(역할 · 종류 · 예). 45개.
+> 생성물 — 원본은 각 함수 위 주석(역할 · 종류 · 예). 47개.
 
 ### below_raw_root
 - 역할: 경로에서 원자료 폴더 뿌리까지를 떼어 낸다 — 뿌리 아래 마디만 연결 검사를 하려고
@@ -43,11 +43,31 @@
 - 예: `$'메모=없음' 300 → ""`
 - 예: `"" 300 → ""`
 
+### scv_cut_bytes
+- 역할: 글을 바이트 수 한도에서 자르되 글자 중간에서는 자르지 않는다 — 걸친 글자는 통째로 뺀다. 깨진 글자가 든 줄은 맥의 sed 가 읽지 못한다
+- 위치: scripts/lib/text.sh · @pure · sh
+- 예: `"가나다" 7 → "가나"`
+- 예: `"가나다" 6 → "가나"`
+- 예: `"a가" 3 → "a"`
+- 예: `"abc" 2 → "ab"`
+- 예: `"가" 10 → "가"`
+- 예: `"" 5 → ""`
+
 ### scv_evidence_build
 - 역할: 사건 줄들을 근거 목록으로 바꾼다 — 실행을 시험 · SCV 기록 · 실행으로 가르고, 실패는 끝 코드 · 출력 표시 · 뒤 실행 알림으로 정한다
 - 위치: scripts/lib/finish-report.sh · @pure · sh
 - 예: `$'T\x1frun\x1f시험 실행\x1fbash tests/test-a.sh | tail\x1f0\x1f1\x1f\x1f' → $'test\x1f시험 실행\x1ffail\x1fbash tests/test-a.sh | tail'`
 - 예: `$'T\x1frun\x1f읽기\x1fgrep -n x tests/test-a.sh\x1f0\x1f0\x1f\x1f' → $'run\x1f읽기\x1fok\x1fgrep -n x tests/test-a.sh'`
+- 예: `"" → ""`
+
+### scv_git_names
+- 역할: git 이 따옴표로 바꿔 적은 파일 이름 줄들을 진짜 이름으로 되돌린다 — 이름 속 탭은 둘째 값으로 바꾼다(안 주면 탭 그대로). 커밋 기록의 줄(: 로 시작)은 첫 탭 뒤가 이름이다. 줄바꿈이 든 이름은 한 줄로 적을 수 없어 그대로 둔다
+- 위치: scripts/lib/text.sh · @deterministic · sh
+- 예: `$'a.js\n"t\\tb.js"' → $'a.js\nt\tb.js'`
+- 예: `'"t\tb.js"' " " → "t b.js"`
+- 예: `'"q\"u\\x.js"' → 'q"u\x.js'`
+- 예: `$':100644 100644 aa bb M\t"q\\"u.js"' → $':100644 100644 aa bb M\tq"u.js'`
+- 예: `'"a\nb"' → '"a\nb"'`
 - 예: `"" → ""`
 
 ### scv_graph_normpath

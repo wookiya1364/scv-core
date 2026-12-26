@@ -11,15 +11,14 @@
 - 예: `"글" → "JSON 이 아니거나 모양이 틀림"`
 
 ### scv_flow_end_gate
-- 역할: 재생 화면이 없거나 낡은 계획의 끝 질문 · 보관을 막을지 정한다 — 질문은 한 턴에 한 번, 보관은 재생 화면이 생길 때까지
+- 역할: 재생 화면이 없거나 낡은 계획의 보관을 막을지 정한다 — 지금 설정과 계획의 표시가 모두 replay 일 때만
 - 위치: scripts/lib/flow.sh · @pure · sh
-- 예: `replay replay missing ask 0 → "deny"`
-- 예: `replay replay missing ask 1 → "allow"`
-- 예: `replay replay stale ask 0 → "deny"`
-- 예: `replay replay ok ask 0 → "allow"`
-- 예: `replay replay missing archive 1 → "deny"`
-- 예: `replay flow missing archive 0 → "allow"`
-- 예: `off replay missing archive 0 → "allow"`
+- 예: `replay replay missing → "deny"`
+- 예: `replay replay stale → "deny"`
+- 예: `replay replay ok → "allow"`
+- 예: `flow replay missing → "allow"`
+- 예: `replay flow missing → "allow"`
+- 예: `off replay missing → "allow"`
 
 ### scv_flow_gate
 - 역할: 흐름 그림이 없는 계획의 코드 쓰기를 막을지 정한다 — 설정이 꺼졌거나, 계획에 표시가 없거나, scv 안 · 프로젝트 밖 파일이면 지나간다
