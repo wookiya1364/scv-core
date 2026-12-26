@@ -53,6 +53,8 @@ LIMIT="${SCV_RECORD_LIMIT:-7}"
 if [[ "${SCV_RECORD_SPENT:-}" =~ ^[1-9][0-9]?$ ]]; then LIMIT=$((LIMIT - SCV_RECORD_SPENT)); [[ "$LIMIT" -ge 1 ]] || LIMIT=1; fi
 unset SCV_RECORD_SPENT
 
+# shellcheck source=lib/text.sh
+source "$SCRIPT_DIR/lib/text.sh" 2>/dev/null || exit 0
 # shellcheck source=lib/plan-record.sh
 source "$SCRIPT_DIR/lib/plan-record.sh" 2>/dev/null || exit 0
 # shellcheck source=lib/plan-link.sh
@@ -177,7 +179,9 @@ git_snapshot() {
   command -v git >/dev/null 2>&1 || return 1
   git rev-parse --is-inside-work-tree >/dev/null 2>&1 || return 1
   local list n f gone=""; local -a have=()
-  list="$({ git -c core.quotepath=off ls-files -m -o -d --exclude-standard; git -c core.quotepath=off diff --cached --name-only --no-renames --relative HEAD; } 2>/dev/null | LC_ALL=C grep -v -e '^scv/' -e '/scv/' | LC_ALL=C sort -u)"
+  # git 이 따옴표로 바꿔 적는 이름(탭 · 따옴표가 든 이름)은 진짜 이름으로 되돌린다
+  list="$({ git -c core.quotepath=off ls-files -m -o -d --exclude-standard; git -c core.quotepath=off diff --cached --name-only --no-renames --relative HEAD; } 2>/dev/null)"
+  list="$(scv_git_names "$list" | LC_ALL=C grep -v -e '^scv/' -e '/scv/' | LC_ALL=C sort -u)"
   n="$(printf '%s\n' "$list" | grep -c . || true)"
   # 한도는 넉넉히 둔다 — 넘으면 셸로 고친 파일을 못 보는 길(tool_table)로 떨어져, 맞게 적은 기록도 안 맞는 것처럼 보인다.
   # 합계는 안 바뀐 파일을 다시 읽지 않으므로(file_sums) 파일 수천 개도 1초 안에 끝난다
@@ -185,10 +189,11 @@ git_snapshot() {
   while IFS= read -r f; do
     # 빗금으로 끝나는 줄은 안에 든 다른 작업 폴더 · 저장소다 — 파일이 아니다
     [[ -n "$f" && "$f" != */ ]] || continue
-    if [[ -f "$f" ]]; then have+=("$f"); else gone="$gone$f${T}gone"$'\n'; fi
+    if [[ -f "$f" ]]; then have+=("$f"); else gone="$gone${f//$T/ }${T}gone"$'\n'; fi
   done <<< "$list"
+  # 이름 속 탭은 빈칸으로 적는다 — 표의 칸을 탭으로 가르고, 쓰기 기록(.lead-files)도 그렇게 적는다
   { printf '%s' "$gone"
-    [[ ${#have[@]} -eq 0 ]] || printf '%s\n' "${have[@]}" | file_sums
+    [[ ${#have[@]} -eq 0 ]] || printf '%s\n' "${have[@]}" | file_sums | LC_ALL=C awk -F'\t' 'NF == 2 { print; next } { s = $NF; sub(/\t[^\t]*$/, ""); gsub(/\t/, " "); print $0 "\t" s }'
   } | LC_ALL=C sort
 }
 
@@ -298,6 +303,8 @@ owed_save() {
   local file="$SNAPDIR/$AGENT.owed"
   [[ ! -L "$SNAPDIR" && ! -L "$file" ]] && mkdir -p "$SNAPDIR" 2>/dev/null || return 0
   { printf 'since\t%s\n' "$RSINCE"
+    # 앞의 빨강이 어느 파일이었는지 모르는 채로 또 안 맞았다 — 이번 파일들이 맞춰져도 앞의 것은 견준 것이 아니다
+    [[ "$RED" != red || -n "$OWED" ]] || printf 'blind\n'
     LC_ALL=C awk -F'\t' '$0 == "\036" { part = 1; next } part == 0 { f[$0] = 1; next } $1 in f { print "row\t" $0 }' <(printf '%s\n\036\n%s\n' "$files" "$changed")
     printf '%s\n' "$allfiles" | LC_ALL=C awk 'NF { print "all\t" $0 }'
   } > "$file" 2>/dev/null || true
@@ -308,20 +315,24 @@ owed_save() {
 owed_merge() {
   local file="$SNAPDIR/$AGENT.owed" rows="" all="" plan name kind sum at path cur keep="" add="" text
   [[ "$RED" == red ]] || return 0
-  if [[ -f "$file" && ! -L "$file" ]]; then
+  [[ ! -f "$file" || -L "$file" ]] || rows="$(LC_ALL=C awk '/^row\t/ { print substr($0, 5) }' "$file")"
+  if [[ -n "$rows" ]]; then
     RSINCE="$(LC_ALL=C awk -F'\t' '$1 == "since" { print $2 + 0; exit }' "$file")"; RSINCE="${RSINCE:-0}"
-    rows="$(LC_ALL=C awk '/^row\t/ { print substr($0, 5) }' "$file")"
     all="$(LC_ALL=C awk '/^all\t/ { print substr($0, 5) }' "$file")"
-    OWED=1
+  elif [[ -f "$file" && ! -L "$file" ]] && grep -qx blind "$file"; then return 0
   else
     plan="$(LC_ALL=C awk -F'\t' -v a="$AGENT" '$1 == "unmatched" && $4 == a && $7 != "unknown" { p = $5 } END { print p }' "$LEDGER")"
-    [[ -n "$plan" && "$plan" != */* && -f "$PROMOTE/$plan/PLAN.md" ]] || return 0
+    [[ -n "$plan" && "$plan" != */* ]] || return 0
+    plan="$PROMOTE/$plan/PLAN.md"; [[ -f "$plan" ]] || plan="${ARCHIVE_DIR:-scv/archive}/${plan#"$PROMOTE/"}"
+    [[ -f "$plan" ]] || return 0
     text="$(LC_ALL=C awk -v a="$AGENT" '/^- \*\*/ { bad = ($0 ~ /안 맞음\*\*/); mine = 0; next } bad && $0 == "  - 에이전트: " a { mine = 1; next }
-      bad && mine && /^  - 파일: / { s = $0; sub(/^  - 파일: /, "", s) } END { print s }' "$PROMOTE/$plan/PLAN.md")"
+      bad && mine && /^  - 파일: / { s = $0; sub(/^  - 파일: /, "", s) } END { print s }' "$plan")"
     [[ -n "$text" ]] || return 0
-    RSINCE=0; OWED=1
-    rows="$(scv_pr_inside "$(scv_pr_canon "$(printf '%s\n' "$text" | tr ',' '\n' | sed 's/^ *//; s/ *$//')" "$ROOTS")" | LC_ALL=C awk 'NF { print $0 "\tU\t?\t-" }')"
+    rows="$(scv_pr_inside "$(scv_pr_canon "$(printf '%s\n' "$text" | tr ',' '\n' | LC_ALL=C sed 's/^ *//; s/ *$//')" "$ROOTS")" | LC_ALL=C awk 'NF { print $0 "\tU\t?\t-" }')"
+    [[ -n "$rows" ]] || return 0
+    RSINCE=0
   fi
+  OWED=1; [[ ! -f "$file" || -L "$file" ]] || ! grep -qx blind "$file" || OWED=""
   while IFS="$T" read -r name kind sum at; do
     [[ -n "$name" ]] || continue
     case $'\n'"$files"$'\n' in *$'\n'"$name"$'\n'*) continue ;; esac
@@ -330,6 +341,8 @@ owed_merge() {
     if [[ "$kind" == X && ! -d "$at" ]]; then kind=K; at="-"; fi
     if [[ "$kind" != K ]]; then
       cur="gone"; [[ ! -f "$path" ]] || cur="$(printf '%s\n' "$path" | file_sums | LC_ALL=C awk -F'\t' '{ print $2; exit }')"
+      # 탭이 든 이름은 빈칸으로 적혀 있어 그 이름의 파일이 없다 — 방금 찍은 모습에서 찾는다
+      [[ "$cur" != gone || "$kind" != U ]] || cur="$(SCV_NAME="$name" LC_ALL=C awk -F'\t' '$1 == ENVIRON["SCV_NAME"] { s = $2 } END { print (s == "" ? "gone" : s) }' <<<"${snap:-}")"
       if [[ "$cur" != "$sum" ]]; then
         [[ "$cur" != gone ]] || continue
         # 내용이 그때와 다른데 커밋 안 한 변화도 없으면 되돌려진 것이다
@@ -423,8 +436,8 @@ gather_changes() {
     if [[ -n "$got" ]] && grep -qxF -- "late$T$p" "$base.more"; then got="$(since_base "$got" "$p")"; fi
     [[ -z "$got" ]] || printf '%s\n' "$got"
   done
-  scv_pr_commits "$(LC_ALL=C awk -F'\t' '$1 == "tip" { print "^" $2 }' "$base.more" \
-    | git -c core.quotepath=off log --ignore-missing --exclude=refs/stash --exclude='refs/scv/*' --all --stdin --cc --raw --no-abbrev --no-renames --format='@%H %ct' -n 2000 2>/dev/null)" "$since" "$PREFIX" \
+  scv_pr_commits "$(scv_git_names "$(LC_ALL=C awk -F'\t' '$1 == "tip" { print "^" $2 }' "$base.more" \
+    | git -c core.quotepath=off log --ignore-missing --exclude=refs/stash --exclude='refs/scv/*' --all --stdin --cc --raw --no-abbrev --no-renames --format='@%H %ct' -n 2000 2>/dev/null)" " ")" "$since" "$PREFIX" \
     | LC_ALL=C awk -F'\t' '{ print $1 "\tK\t" $2 "\t" $3 " " $4 }'
 }
 
@@ -1101,7 +1114,7 @@ case "$CMD" in
     LANDED="${rf%%$'\n'*}"
     named=""; [[ "$rf" == *$'\n'* ]] && named="${rf#*$'\n'}"
     # 전체 경로로 적었거나 다른 작업 폴더의 경로로 적었어도 같은 파일이면 맞는 것으로 본다. 프로젝트 밖 파일은 이 저장소로 알 수 없어 뺀다
-    named="$(scv_pr_inside "$(scv_pr_canon "$named" "$ROOTS")")"
+    named="$(scv_pr_inside "$(scv_pr_canon "${named//$T/ }" "$ROOTS")")"   # 이름 속 탭은 빈칸으로 본다(git_snapshot 과 같게)
     named="$(scv_pr_unglob "$named" "$allfiles")"
     # 지금 계획에도 기록이 있으면 그대로 두고, 스스로 만든 계획에서 자동 계획으로는 되돌아가지 않는다
     land=""
@@ -1134,7 +1147,11 @@ case "$CMD" in
           notice_add "[SCV 기록] 에이전트 $AGENT: 쓰기 도구로 바뀐 파일만 대조했다($why — 셸로 바뀐 파일은 가리지 못함)."
         fi
         take_base
-        red_off "기록과 코드가 맞춰짐"
+        # 앞의 빨강이 무엇이었는지 남아 있지 않으면 이번 통과는 그것을 견준 것이 아니다 — 맞춰짐으로 적지 않는다
+        if [[ "$RED" == red && -z "$OWED" ]]; then notice_add "[SCV 기록] 에이전트 $AGENT: 이번 일은 맞지만, 앞의 '안 맞음'은 어느 파일이었는지 남아 있지 않아 견주지 못했다 — 그 표시는 그대로 둔다."
+          # 이번에 맞춘 파일은 목록에서 비운다 — 남겨 두면 끝날 때마다 같은 파일의 확인을 또 요청한다
+          [[ -L "$SNAPDIR" || -L "$SNAPDIR/$AGENT.owed" ]] || printf 'blind\n' > "$SNAPDIR/$AGENT.owed" 2>/dev/null || true
+        else red_off "기록과 코드가 맞춰짐"; fi
         shape_ask || step_ask
         ;;
       back-record)

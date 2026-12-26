@@ -62,9 +62,11 @@ tc() { (cd "$R" && bash "$TC" "$@"); }
 start() { printf '고쳐 줘' | tc start --session s1; }
 photo() { tc touch --session s1 --kind shell; cat "$S"/pend.*; }   # 셸 명령 앞의 사진
 want() {  # 지문책을 모르는 기대값 — 파일마다 하나씩 새로 읽는다
-  (cd "$R" && { "$REAL_GIT" diff --name-only HEAD; "$REAL_GIT" ls-files -o --exclude-standard; } | LC_ALL=C sort -u | while IFS= read -r f; do
-     if [[ -f "$f" ]]; then printf '%s\t%s\n' "$f" "$("$REAL_GIT" hash-object -- "$f" 2>/dev/null)"; else printf '%s\tgone\n' "$f"; fi
-   done) | LC_ALL=C sort
+  # f 는 진짜 이름(-z), q 는 사진에 적히는 이름이다 — git 이 따옴표로 바꾸는 이름(탭 · 따옴표)만 둘이 다르다
+  (cd "$R" && { "$REAL_GIT" diff --name-only -z HEAD; "$REAL_GIT" ls-files -o -z --exclude-standard; } | while IFS= read -r -d '' f; do
+     q="$f"; case "$f" in *$'\t'*|*\"*) q="$(printf '%s' "$f" | sed -e 's/"/\\"/g' -e $'s/\t/\\\\t/g')"; q="\"$q\"" ;; esac
+     if [[ -f "$f" ]]; then printf '%s\t%s\n' "$q" "$("$REAL_GIT" hash-object -- "$f" 2>/dev/null)"; else printf '%s\tgone\n' "$q"; fi
+   done) | LC_ALL=C sort -u
 }
 same() {  # <이름> — 사진이 새로 읽은 것과 같은가
   local got exp; got="$(photo)"; exp="$(want)"

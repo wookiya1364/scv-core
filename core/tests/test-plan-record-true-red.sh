@@ -133,6 +133,35 @@ eq "R7 확인 못 함도 다음에 통과하면 꺼진다" 1 "$(rows matched)"
 setup old; t_edit "$R/src/a.js"; go_red; rm -f "$R/scv/journal/.record-snap/A1.owed"
 wake; has "R7 적어 둔 것이 없는 옛 빨강은 계획의 안 맞음 줄로 되살린다" "빠짐: src/a.js" "$(chk)"
 
+setup old2; t_edit "$R/src/a.js"; go_red; : > "$R/scv/journal/.record-snap/A1.owed"
+wake; has "R7 적어 둔 것이 비어 있어도 계획의 줄로 되살린다" "빠짐: src/a.js" "$(chk)"
+setup old3; t_edit "$R/src/a.js"; go_red; rm -f "$R/scv/journal/.record-snap/A1.owed"; mkdir -p "$R/scv/archive"; mv "$R/scv/promote/p-real" "$R/scv/archive/p-real"
+wake; t_edit "$R/src/b.js"; has "R7 보관한 계획의 안 맞음 줄로도 되살린다" "빠짐: src/b.js, src/a.js" "$(chk)"
+# 무엇이 안 맞았는지 어디에도 남지 않은 옛 빨강 — 새 일이 통과해도 견준 것이 아니다
+setup lost; printf 'unmatched\t1005\ts1\tA1\tp-real\t2\t-\t-\t옛 안 맞음\n' >> "$R/scv/journal/.lead-ledger"
+t_edit "$R/src/b.js"; note src/b.js; eq "R7 견줄 것이 없는 옛 빨강이 있어도 새 일은 끝난다" "" "$(finish)"
+eq "R7 견주지 못했으면 맞춰짐으로 적지 않는다" 0 "$(rows matched)"
+has "R7 빨강이 왜 남았는지 알린다" "견주지 못했다" "$(rec notice)"
+setup lost2; printf 'unmatched\t1005\ts1\tA1\tp-real\t2\t-\t-\t옛 안 맞음\n' >> "$R/scv/journal/.lead-ledger"
+t_edit "$R/src/a.js"; go_red; wake; note src/a.js; finish >/dev/null
+eq "R7 그 위에 새 안 맞음이 겹쳤다가 맞춰져도 옛 빨강은 끄지 않는다" "2 0" "$(rows unmatched) $(rows matched)"
+eq "R7 그 뒤 고친 것이 없으면 확인을 또 요청하지 않는다" "" "$(chk; wake; chk)"
+t_edit "$R/src/b.js"; note src/b.js; finish >/dev/null
+eq "R7 다음 일이 통과해도 옛 빨강은 그대로다" 0 "$(rows matched)"
+
+# ================= R7b · 이름이 특이한 파일(탭 · 따옴표) =================
+setup odd; ( cd "$R" && printf 'q\n' > 'src/q"u.js' && printf 't\n' > $'src/t\tb.js' && git add -A && git commit -q -m odd ); wake
+t_edit "$R/src/q\"u.js"; has "R7b 따옴표가 든 이름을 제 이름으로 말한다" '빠짐: src/q"u.js' "$(chk)"
+note 'src/q"u.js'; o="$(chk)"; hasnt "R7b 적었으면 남음이 아니다" "남음" "$o"
+has "R7b 확인으로 간다" '읽을 파일: src/q"u.js' "$o"; verdict "$o" 맞음; eq "R7b 끝난다" "" "$(chk)"
+wake; printf 'more\n' >> "$R"/$'src/t\tb.js'; printf 'A1\tsrc/t b.js\n' >> "$R/scv/journal/.lead-files"
+has "R7b 탭은 빈칸으로 말한다(쓰기 기록과 같은 꼴)" "빠짐: src/t b.js" "$(chk)"
+note $'src/t\tb.js'; o="$(chk)"; hasnt "R7b 탭이 든 이름을 적었으면 남음이 아니다" "남음" "$o"; has "R7b 탭이 든 이름도 확인으로 간다" "읽을 파일: src/t b.js" "$o"
+( cd "$R" && git add -A && git commit -q -m odd2 ); has "R7b 커밋한 것도 같은 이름이다" "읽을 파일: src/t b.js" "$(chk)"
+setup odd2; ( cd "$R" && printf 't\n' > $'src/t\tb.js' && git add -A && git commit -q -m odd ); wake
+printf 'more\n' >> "$R"/$'src/t\tb.js'; printf 'A1\tsrc/t b.js\n' >> "$R/scv/journal/.lead-files"; go_red; wake; chk >/dev/null
+eq "R7b 탭이 든 이름의 빨강은 맞추기 전에 꺼지지 않는다" 0 "$(rows matched)"
+
 # ================= R8 · 큰 에이전트 기록 파일은 이어 읽는다 =================
 if command -v perl >/dev/null 2>&1; then
   setup big; export SCV_RECORD_BIG=10
