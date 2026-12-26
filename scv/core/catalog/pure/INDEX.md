@@ -34,7 +34,7 @@
 | 세기 | 개수 · 길이 · 합계를 센다 | 28 | [count.md](count.md) |
 | 비교 | 둘을 비교해 순서나 같음을 낸다 — 버전 · 숫자 · 집합 | 4 | [compare.md](compare.md) |
 | 판정/answer | 답 · 메시지 글을 보고 판정한다 — 표가 있나, 묻는 글인가, 확인인가 | 29 | [judge-answer.md](judge-answer.md) |
-| 판정/ask | 입력을 보고 예/아니오나 판정 이름 하나를 낸다 | 5 | [judge-ask.md](judge-ask.md) |
+| 판정/ask | 입력을 보고 예/아니오나 판정 이름 하나를 낸다 | 4 | [judge-ask.md](judge-ask.md) |
 | 판정/clipboard | 입력을 보고 예/아니오나 판정 이름 하나를 낸다 | 1 | [judge-clipboard.md](judge-clipboard.md) |
 | 판정/dead | 입력을 보고 예/아니오나 판정 이름 하나를 낸다 | 1 | [judge-dead.md](judge-dead.md) |
 | 판정/fanout | 입력을 보고 예/아니오나 판정 이름 하나를 낸다 | 1 | [judge-fanout.md](judge-fanout.md) |
@@ -68,7 +68,6 @@
 | 고르기/wrapup | 여럿 중 일부를 골라내거나 순서를 매긴다 | 3 | [select-wrapup.md](select-wrapup.md) |
 | 고르기 | 여럿 중 일부를 골라내거나 순서를 매긴다 | 49 | [select.md](select.md) |
 | 조립/arrange | 조각을 받아 정해진 모양의 글을 만든다 — 줄 · 표 · 메시지 | 4 | [build-arrange.md](build-arrange.md) |
-| 조립/ask | 조각을 받아 정해진 모양의 글을 만든다 — 줄 · 표 · 메시지 | 1 | [build-ask.md](build-ask.md) |
 | 조립/choice | 조각을 받아 정해진 모양의 글을 만든다 — 줄 · 표 · 메시지 | 1 | [build-choice.md](build-choice.md) |
 | 조립/clipboard | 조각을 받아 정해진 모양의 글을 만든다 — 줄 · 표 · 메시지 | 1 | [build-clipboard.md](build-clipboard.md) |
 | 조립/fanout | 조각을 받아 정해진 모양의 글을 만든다 — 줄 · 표 · 메시지 | 6 | [build-fanout.md](build-fanout.md) |
@@ -101,4 +100,4 @@
 | 변환 | 한 표기를 다른 표기로 바꾼다 — 경로 · 날짜 · 단위 · 인코딩 | 45 | [convert.md](convert.md) |
 | 지문 | 내용에서 짧은 식별값을 만든다 — 해시 · 키 · 이름 | 7 | [fingerprint.md](fingerprint.md) |
 
-전체 696개
+전체 694개
