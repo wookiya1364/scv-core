@@ -670,7 +670,7 @@ case "$CMD" in
     fi
     # 앞 턴이 들고 있던 선택 답은 그 턴의 것이다 — 번호 · 요청 글을 지우기 전에 내려놓는다(다음 턴의 계획에 섞이지 않게).
     [[ -s "$S/choices" ]] && choice_flush drop
-    rm -f "$S"/snap.* "$S"/head.* "$S"/pend.* "$S"/phead.* "$S/pend-roots" "$S/mine" "$S/wrote" "$S/roots" "$S/receipts" "$S/blocks" "$S/exempt" "$S/steps" "$S/write-denied" "$S/shell-denied" "$S/ask-denied" "$S/end-denied" "$S/ended" "$S/stopping" "$S/choices" "$S/plan-sizes" 2>/dev/null
+    rm -f "$S"/snap.* "$S"/head.* "$S"/pend.* "$S"/phead.* "$S/pend-roots" "$S/mine" "$S/wrote" "$S/roots" "$S/receipts" "$S/blocks" "$S/exempt" "$S/steps" "$S/write-denied" "$S/shell-denied" "$S/ended" "$S/stopping" "$S/choices" "$S/plan-sizes" 2>/dev/null
     [[ ! -d "$S/calls" ]] || rm -rf "$S/calls" 2>/dev/null
     printf '%s' "$REQ" > "$S/req"
     od -An -N4 -tx1 /dev/urandom 2>/dev/null | tr -d ' \n' > "$S/id"
@@ -842,58 +842,11 @@ case "$CMD" in
     exit 0
     ;;
 
-  end-gate)
-    # 선택 도구 앞(0.120.0+): 표시가 replay 인 진행 중 계획에 만든 뒤의 재생 화면이 없거나 기록보다 낡았으면, 이 세션이 파일을
-    # 바꾼 뒤의 질문을 한 턴에 한 번 거절할 이유를 낸다 — 끝 확인은 재생 화면을 보며 받는다. 보관은 work.sh 가 언제나 막는다.
-    state_dir "$DIR" || exit 0
-    [[ -f "$S/id" ]] || exit 0
-    [[ -n "${SCV_CHOICE_TOOL:-}" && "$TOOL" == "$SCV_CHOICE_TOOL" ]] || exit 0
-    source "$SCRIPT_DIR/lib/flow.sh" 2>/dev/null || exit 0
-    FMODE="$(scv_review_mode "$(setting SCV_REVIEW_VISUAL "")")"
-    [[ "$FMODE" != off ]] || exit 0
-    EW="$(mine_now | sed "s#^${PROJECT%/}/##" 2>/dev/null || true)"
-    EW="$(scv_tc_filter "$EW" "$(cat "$S/host-exempt" 2>/dev/null)")"
-    [[ -n "$EW" ]] || exit 0
-    ED=0; [[ -e "$S/end-denied" ]] && ED=1
-    for FP in $(active_plans); do
-      FMARK="$(scv_plan_fm_get "$(head -c 16384 "$PROMOTE/$FP/PLAN.md" 2>/dev/null)" review_visual)"
-      [[ "$FMARK" == replay ]] || continue
-      FST="$(bash "$SCRIPT_DIR/flow.sh" state "$PROMOTE/$FP" 2>/dev/null | sed -n 's/^REPLAY: //p')"
-      [[ -n "$FST" ]] || continue
-      if [[ "$(scv_flow_end_gate "$FMODE" "$FMARK" "$FST" ask "$ED")" == deny ]]; then
-        : > "$S/end-denied" 2>/dev/null || exit 0
-        printf '[SCV 재생 화면 먼저] 계획 %s 의 재생 화면이 %s — 끝 확인은 재생 화면을 보며 받는다. 시험과 실행을 bash %s run %s --node <칸들> -- <명령> 으로 돌려 기록한 뒤 bash %s replay %s 로 재생 화면(evidence/replay.html)을 만들고, 질문 카드에 실어 다시 물어라. 이 질문이 끝 확인이 아니면(되돌릴 수 없는 일의 확인 등) 같은 질문을 다시 보내라 — 이 거절은 한 턴에 한 번뿐이다.\n' \
-          "$FP" "$([[ "$FST" == stale ]] && printf '기록보다 낡았다' || printf '없다')" "$SCRIPT_DIR/flow.sh" "$FP" "$SCRIPT_DIR/flow.sh" "$FP"
-        exit 0
-      fi
-    done
-    exit 0
-    ;;
-
   step)
     enabled || exit 0
     state_dir "$DIR" || exit 0
     [[ -f "$S/id" ]] || exit 0
     [[ -n "${SCV_STEP_TOOL:-}" && "$TOOL" == "$SCV_STEP_TOOL" ]] && printf '%s\n' "$TOOL" >> "$S/steps"
-    exit 0
-    ;;
-
-  ask)
-    # 선택 도구 호출 앞에서 가드가 부른다(0.107.0+, 계획 20261129-wookiya1364-one-shot-loop): 처음과 끝만 묻는 방식에서 이번 요청이 이미
-    # 파일을 바꿨으면 일하는 중의 질문이다 — 한 번 거절할 이유를 낸다. 판정은 순수 함수(lib/choices.sh), 여기는 읽기와 표시 하나.
-    # 이번 요청이 바꾼 파일 = 이 세션이 쓴 파일(mine) 가운데 일로 세는 것(기록 폴더 · 호스트 설정 경로는 뺀다).
-    state_dir "$DIR" || exit 0
-    [[ -f "$S/id" ]] || exit 0
-    [[ -n "${SCV_CHOICE_TOOL:-}" && "$TOOL" == "$SCV_CHOICE_TOOL" ]] || exit 0
-    source "$SCRIPT_DIR/lib/choices.sh" 2>/dev/null || exit 0
-    AW="$(mine_now | sed "s#^${PROJECT%/}/##" 2>/dev/null || true)"
-    AW="$(scv_tc_filter "$AW" "$(cat "$S/host-exempt" 2>/dev/null)")"
-    AN=0; [[ -n "$AW" ]] && AN="$(printf '%s\n' "$AW" | grep -c . || true)"
-    AD=0; [[ -e "$S/ask-denied" ]] && AD=1
-    if [[ "$(scv_ask_midwork "$(scv_ask_mode "$(setting SCV_ASK_MODE "")")" "${AN:-0}" "$AD")" == "deny" ]]; then
-      : > "$S/ask-denied" 2>/dev/null || exit 0
-      scv_ask_midwork_reason "$TOOL"
-    fi
     exit 0
     ;;
 
